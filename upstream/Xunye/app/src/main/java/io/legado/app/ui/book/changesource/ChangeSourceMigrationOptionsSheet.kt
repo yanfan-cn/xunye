@@ -72,24 +72,45 @@ fun ChangeSourceMigrationOptionsSheet(
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
-            CheckboxItem("阅读进度", checked = migrateReadingProgress) {
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_reading_progress),
+                checked = migrateReadingProgress
+            ) {
                 migrateReadingProgress = it
             }
             if (migrateReadingProgress) {
                 AppText(
-                    text = "若新源总章节比进度更少，阅读进度将调整至最后一章。",
+                    text = stringResource(R.string.x_book_import_migrate_reading_progress_desc),
                     style = LegadoTheme.typography.bodySmall,
                     color = LegadoTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp)
                 )
             }
-            CheckboxItem("分组和排序", checked = migrateGroup) { migrateGroup = it }
-            CheckboxItem("自定义封面", checked = migrateCover) { migrateCover = it }
-            CheckboxItem("分类与标签", checked = migrateCategory) { migrateCategory = it }
-            CheckboxItem("备注和自定义简介", checked = migrateRemark) { migrateRemark = it }
-            CheckboxItem("阅读设置", checked = migrateReadConfig) { migrateReadConfig = it }
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_group_sort),
+                checked = migrateGroup
+            ) { migrateGroup = it }
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_cover),
+                checked = migrateCover
+            ) { migrateCover = it }
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_category_tags),
+                checked = migrateCategory
+            ) { migrateCategory = it }
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_remark),
+                checked = migrateRemark
+            ) { migrateRemark = it }
+            CheckboxItem(
+                stringResource(R.string.x_book_import_migrate_read_settings),
+                checked = migrateReadConfig
+            ) { migrateReadConfig = it }
             if (showDeleteDownloaded) {
-                CheckboxItem("删除已下载章节", checked = deleteDownloadedChapters) {
+                CheckboxItem(
+                    stringResource(R.string.x_book_import_migrate_delete_downloaded),
+                    checked = deleteDownloadedChapters
+                ) {
                     deleteDownloadedChapters = it
                 }
             }

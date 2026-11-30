@@ -2,6 +2,7 @@ package io.legado.app.ui.book.manage
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.BookType
 import io.legado.app.data.entities.Book
@@ -323,7 +324,10 @@ class BookshelfManageScreenViewModel(
 
             is BookshelfManageScreenIntent.SetExportUseReplace -> {
                 updateExportSetting { it.copy(exportUseReplace = intent.enabled) }
-                val msg = if (intent.enabled) "替换净化功能已开启" else "替换净化功能已关闭"
+                val msg = context.getString(
+                    if (intent.enabled) R.string.x_book_detail_replace_enabled
+                    else R.string.x_book_detail_replace_disabled
+                )
                 _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage(msg))
             }
 
@@ -507,7 +511,10 @@ class BookshelfManageScreenViewModel(
                     .keys
                 val failureMsgs = downloadState.books.mapNotNull { (bookUrl, bookState) ->
                     val message = bookState.failureMessage ?: if (bookState.failedIndices.isNotEmpty()) {
-                        "${bookState.failedIndices.size} 章"
+                        context.getString(
+                            R.string.x_book_detail_chapter_count,
+                            bookState.failedIndices.size
+                        )
                     } else {
                         null
                     }
@@ -698,15 +705,28 @@ class BookshelfManageScreenViewModel(
             }.onSuccess { count ->
                 if (count <= 0) {
                     pendingDownloadBookUrls.remove(book.bookUrl)
-                    downloadFailureMessages[book.bookUrl] = "没有可缓存的章节"
+                    downloadFailureMessages[book.bookUrl] =
+                        context.getString(R.string.x_book_detail_no_chapters_to_cache)
                     emitBookChanged(book.bookUrl)
-                    _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("没有可缓存的章节"))
+                    _effects.tryEmit(
+                        BookshelfManageScreenEffect.ShowMessage(
+                            context.getString(R.string.x_book_detail_no_chapters_to_cache)
+                        )
+                    )
                 }
             }.onError { error ->
                 pendingDownloadBookUrls.remove(book.bookUrl)
-                downloadFailureMessages[book.bookUrl] = error.localizedMessage ?: "未知错误"
+                downloadFailureMessages[book.bookUrl] = error.localizedMessage
+                    ?: context.getString(R.string.x_browser_download_unknown_error)
                 emitBookChanged(book.bookUrl)
-                _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("缓存失败\n${error.localizedMessage}"))
+                _effects.tryEmit(
+                    BookshelfManageScreenEffect.ShowMessage(
+                        context.getString(
+                            R.string.x_book_detail_cache_failed,
+                            error.localizedMessage
+                        )
+                    )
+                )
             }.onFinally {
                 syncDownloadRunning()
             }
@@ -719,7 +739,14 @@ class BookshelfManageScreenViewModel(
         execute {
             updateBooksGroupUseCase.replaceGroup(bookUrls, safeGroupId)
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("移动分组失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_detail_move_group_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }
     }
 
@@ -736,9 +763,17 @@ class BookshelfManageScreenViewModel(
             if (remaining.size != _uiState.value.selectedBookUrls.size) {
                 applySelection(remaining)
             }
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("删除成功"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_deleted)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("删除失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_delete_failed, it.localizedMessage)
+                )
+            )
         }
     }
 
@@ -751,9 +786,20 @@ class BookshelfManageScreenViewModel(
                 cacheCounts[bookUrl] = 0
                 emitBookChanged(bookUrl)
             }
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("缓存已清理"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_cache_cleared)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("清理缓存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_detail_clear_cache_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }
     }
 
@@ -777,7 +823,14 @@ class BookshelfManageScreenViewModel(
         execute {
             bookRepository.update(*reorderedBooks.toTypedArray())
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("排序保存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_detail_save_order_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }
     }
 
@@ -792,13 +845,25 @@ class BookshelfManageScreenViewModel(
             )
         }.onSuccess { count ->
             if (count > 0) {
-                _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("已加入缓存队列: $count 本"))
+                _effects.tryEmit(
+                    BookshelfManageScreenEffect.ShowMessage(
+                        context.getString(R.string.x_book_detail_added_to_cache_queue, count)
+                    )
+                )
             } else {
-                _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("没有可缓存的书籍"))
+                _effects.tryEmit(
+                    BookshelfManageScreenEffect.ShowMessage(
+                        context.getString(R.string.x_book_detail_no_books_to_cache)
+                    )
+                )
             }
             syncDownloadRunning()
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("批量缓存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_batch_cache_failed, it.localizedMessage)
+                )
+            )
         }
     }
 
@@ -817,9 +882,17 @@ class BookshelfManageScreenViewModel(
             cacheCounts.remove(result.oldBookUrl)
             cacheCounts[result.book.bookUrl] = 0
             emitBookChanged(result.book.bookUrl)
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("换源完成"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_change_source_done)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("换源失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_change_source_failed, it.localizedMessage)
+                )
+            )
         }
     }
 
@@ -829,11 +902,15 @@ class BookshelfManageScreenViewModel(
         options: ChangeSourceMigrationOptions,
     ) {
         if (bookUrls.isEmpty()) {
-            _uiState.update { it.copy(changeSourceError = "未选择书籍") }
+            _uiState.update {
+                it.copy(changeSourceError = context.getString(R.string.x_book_detail_no_book_selected))
+            }
             return
         }
         if (sources.isEmpty()) {
-            _uiState.update { it.copy(changeSourceError = "未选择书源") }
+            _uiState.update {
+                it.copy(changeSourceError = context.getString(R.string.x_book_detail_no_source_selected))
+            }
             return
         }
         execute {
@@ -842,7 +919,12 @@ class BookshelfManageScreenViewModel(
                 it.copy(
                     isChangingSource = true,
                     changeSourceProgress = "0 / ${bookUrls.size}",
-                    changeSourceMessage = "开始查找：${bookUrls.size} 本，${sources.size} 个书源，并发 $concurrency",
+                    changeSourceMessage = context.getString(
+                        R.string.x_book_detail_batch_search_started,
+                        bookUrls.size,
+                        sources.size,
+                        concurrency
+                    ),
                     changeSourceError = null,
                     batchChangeOptions = options,
                     batchChangePreviewItems = emptyList()
@@ -873,15 +955,29 @@ class BookshelfManageScreenViewModel(
             val notFoundCount = previewItems.size - matchedCount - skippedCount
             _uiState.update {
                 it.copy(
-                    changeSourceMessage = "查找完成：可迁移 $matchedCount 本，未找到 $notFoundCount 本，跳过 $skippedCount 本",
+                    changeSourceMessage = context.getString(
+                        R.string.x_book_detail_batch_search_done,
+                        matchedCount,
+                        notFoundCount,
+                        skippedCount
+                    ),
                     changeSourceError = null
                 )
             }
         }.onError {
             val progress = uiState.value.changeSourceProgress.orEmpty()
+            val progressSuffix = if (progress.isBlank()) {
+                ""
+            } else {
+                context.getString(R.string.x_book_detail_progress_suffix, progress)
+            }
             _uiState.update { state ->
                 state.copy(
-                    changeSourceError = "批量换源查找失败${if (progress.isBlank()) "" else "\n进度：$progress"}\n${it.localizedMessage}"
+                    changeSourceError = context.getString(
+                        R.string.x_book_detail_batch_search_failed,
+                        progressSuffix,
+                        it.localizedMessage
+                    )
                 )
             }
         }.onFinally {
@@ -916,9 +1012,17 @@ class BookshelfManageScreenViewModel(
             cacheCounts[result.book.bookUrl] = 0
             removePreviewItem(oldBookUrl)
             emitBookChanged(result.book.bookUrl)
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("迁移完成"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_migration_done)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("迁移失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_migration_failed, it.localizedMessage)
+                )
+            )
         }
     }
 
@@ -1005,9 +1109,20 @@ class BookshelfManageScreenViewModel(
             bookRepository.insertChapters(*chapters.toTypedArray())
             candidate.book
         }.onSuccess {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("已添加到书架"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_added_to_bookshelf)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("添加书籍失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_detail_add_book_failed_with_reason,
+                        it.localizedMessage
+                    )
+                )
+            )
         }
     }
 
@@ -1060,9 +1175,20 @@ class BookshelfManageScreenViewModel(
         }.onSuccess {
             cacheCounts.clear()
             _uiState.update { it.copy(batchChangePreviewItems = emptyList()) }
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("批量迁移完成"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_batch_migration_done)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("批量迁移失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_detail_batch_migration_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             _uiState.update {
                 it.copy(
@@ -1099,9 +1225,17 @@ class BookshelfManageScreenViewModel(
             }
         }.onSuccess {
             _uiState.update { it.copy(batchChangePreviewItems = emptyList()) }
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("批量添加完成"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_batch_add_done)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookshelfManageScreenEffect.ShowMessage("批量添加失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfManageScreenEffect.ShowMessage(
+                    context.getString(R.string.x_book_detail_batch_add_failed, it.localizedMessage)
+                )
+            )
         }.onFinally {
             _uiState.update {
                 it.copy(

@@ -1,6 +1,8 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.legado.app.R
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -14,12 +16,12 @@ import org.json.JSONArray
 import java.io.File
 
 /** SPEC-082: time range for clear-browsing-data. */
-enum class BrowserClearTimeRange(val storage: String, val label: String) {
-    LastHour("1h", "过去一小时"),
-    LastDay("24h", "过去 24 小时"),
-    LastWeek("7d", "过去 7 天"),
-    LastFourWeeks("4w", "过去 4 周"),
-    AllTime("all", "全部时间"),
+enum class BrowserClearTimeRange(val storage: String, @StringRes val labelRes: Int) {
+    LastHour("1h", R.string.x_browser_clear_range_hour),
+    LastDay("24h", R.string.x_browser_clear_range_day),
+    LastWeek("7d", R.string.x_browser_clear_range_week),
+    LastFourWeeks("4w", R.string.x_browser_clear_range_four_weeks),
+    AllTime("all", R.string.x_browser_clear_range_all),
     ;
 
     fun sinceMs(now: Long = System.currentTimeMillis()): Long = when (this) {
@@ -98,39 +100,39 @@ object BrowserClearDataHelper {
 
     fun summaryHistory(context: Context, range: BrowserClearTimeRange): String {
         val n = BrowseStore(context).historyCountInRange(range.sinceMs())
-        return if (n <= 0) "无" else "$n 条"
+        return if (n <= 0) context.getString(R.string.x_browser_clear_none) else context.getString(R.string.x_browser_clear_count_records, n)
     }
 
-    fun summaryCookies(): String = "将使你从大多数网站退出登录。"
+    fun summaryCookies(context: Context): String = context.getString(R.string.x_browser_clear_cookies_summary)
 
     fun summaryCache(context: Context): String {
         val bytes = estimateCacheBytes(context.applicationContext)
         return if (bytes < 1024L * 1024L) {
-            "小于 1 MB。下次访问时，某些网站的加载速度可能会变慢。"
+            context.getString(R.string.x_browser_clear_cache_small)
         } else {
             val mb = bytes / (1024L * 1024L)
-            "约 ${mb} MB。下次访问时，某些网站的加载速度可能会变慢。"
+            context.getString(R.string.x_browser_clear_cache_size, mb)
         }
     }
 
-    fun summaryTabs(): String {
+    fun summaryTabs(context: Context): String {
         val n = BrowserTabManager.tabs.value.size
-        return "此设备上的 ${n} 个选项卡"
+        return context.getString(R.string.x_browser_clear_tabs_count, n)
     }
 
     fun summaryPasswords(context: Context, range: BrowserClearTimeRange): String {
         val n = BrowserPasswordStore(context).countInRange(range.sinceMs())
-        return if (n <= 0) "无" else "$n 项"
+        return if (n <= 0) context.getString(R.string.x_browser_clear_none) else context.getString(R.string.x_browser_clear_count_items, n)
     }
 
     fun summaryAutofill(context: Context, range: BrowserClearTimeRange): String {
         val n = BrowserAutofillStore(context).countInRange(range.sinceMs())
-        return if (n <= 0) "无" else "$n 项"
+        return if (n <= 0) context.getString(R.string.x_browser_clear_none) else context.getString(R.string.x_browser_clear_count_items, n)
     }
 
     fun summarySiteSettings(context: Context, range: BrowserClearTimeRange): String {
         val n = BrowserSiteSettingsStore(context).countInRange(range.sinceMs())
-        return if (n <= 0) "无" else "$n 项"
+        return if (n <= 0) context.getString(R.string.x_browser_clear_none) else context.getString(R.string.x_browser_clear_count_items, n)
     }
 
     fun installClearOnExit(appContext: Context) {
@@ -180,7 +182,11 @@ object BrowserClearDataHelper {
             clearCookies()
         }
         if (BrowserClearCategory.Tabs in categories) {
-            Handler(Looper.getMainLooper()).post { BrowserTabManager.closeAll() }
+            Handler(Looper.getMainLooper()).post {
+                // SPEC-282: clearing browsing data is a privacy wipe, so locks do not
+                // preserve tabs here.
+                BrowserTabManager.closeAll(keepLocked = false)
+            }
         }
     }
 

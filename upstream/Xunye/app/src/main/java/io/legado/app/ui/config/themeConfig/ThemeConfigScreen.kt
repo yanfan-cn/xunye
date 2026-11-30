@@ -295,7 +295,7 @@ fun ThemeConfigScreen(
                     )
                     ClickableSettingItem(
                         title = stringResource(R.string.background_image),
-                        description = "日间/夜间背景图与背景虚化",
+                        description = stringResource(R.string.x_settings_background_image_desc),
                         onClick = {
                             onIntent(
                                 ThemeConfigIntent.ShowSheet(
@@ -567,8 +567,8 @@ fun ThemeConfigScreen(
         onDismissRequest = { onIntent(ThemeConfigIntent.DismissSheet) },
         title = when (backgroundImageTarget) {
             BackgroundImageTarget.App -> stringResource(R.string.background_image)
-            BackgroundImageTarget.LargeContainer -> "大容器背景图片"
-            BackgroundImageTarget.Item -> "项目背景图片"
+            BackgroundImageTarget.LargeContainer -> stringResource(R.string.x_settings_large_container_background)
+            BackgroundImageTarget.Item -> stringResource(R.string.x_settings_item_background)
             null -> ""
         },
         lightPath = when (backgroundImageTarget) {
@@ -585,8 +585,8 @@ fun ThemeConfigScreen(
         },
         extraOption = when (backgroundImageTarget) {
             BackgroundImageTarget.App -> BackgroundImageExtraOption.Blur(
-                lightTitle = "日间背景图片虚化",
-                darkTitle = "夜间背景图片虚化",
+                lightTitle = stringResource(R.string.x_settings_day_background_blur),
+                darkTitle = stringResource(R.string.x_settings_night_background_blur),
                 lightValue = theme.backgroundImageBlurring,
                 darkValue = theme.backgroundImageDarkBlurring,
                 onLightChange = { value -> updateTheme { it.copy(backgroundImageBlurring = value) } },
@@ -594,13 +594,13 @@ fun ThemeConfigScreen(
             )
 
             BackgroundImageTarget.LargeContainer -> BackgroundImageExtraOption.Opacity(
-                title = "大容器背景图透明度",
+                title = stringResource(R.string.x_settings_large_container_background_opacity),
                 value = theme.appColumnBackgroundOpacity,
                 onValueChange = { value -> updateTheme { it.copy(appColumnBackgroundOpacity = value) } },
             )
 
             BackgroundImageTarget.Item -> BackgroundImageExtraOption.Opacity(
-                title = "项目背景图透明度",
+                title = stringResource(R.string.x_settings_item_background_opacity),
                 value = theme.glassCardBackgroundOpacity,
                 onValueChange = { value -> updateTheme { it.copy(glassCardBackgroundOpacity = value) } },
             )

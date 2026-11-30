@@ -1115,7 +1115,11 @@ class ReadBookViewModel(
                             chapterInput.chapter.getFileName("nr")
                         )
                     ) {
-                        _effects.tryEmit(ReadBookEffect.ShowToast("未找到可移除的重复标题"))
+                        _effects.tryEmit(
+                            ReadBookEffect.ShowToast(
+                                context.getString(R.string.x_reader_no_duplicate_title)
+                            )
+                        )
                     }
                 }
                 reverseRemoveSameTitle()
@@ -1906,7 +1910,7 @@ class ReadBookViewModel(
         val styleState = readBookStyleConfigRepository.currentState
         return ReadBookStyleConfig(
             styleSelect = config.styleSelect,
-            styleName = dur.name.ifBlank { "文字" },
+            styleName = dur.name.ifBlank { context.getString(R.string.text) },
             bgAlpha = config.bgAlpha.toFloat(),
             bgType = dur.bgType,
             bgStr = dur.bgStr,
@@ -2267,7 +2271,7 @@ class ReadBookViewModel(
             onSuccess()
         }.onError {
             AppLog.put("添加书籍到书架失败", it)
-            _effects.tryEmit(ReadBookEffect.ShowToast("添加书籍失败"))
+            _effects.tryEmit(ReadBookEffect.ShowToast(context.getString(R.string.book_add_failed)))
         }
     }
 
@@ -2440,9 +2444,13 @@ class ReadBookViewModel(
             )
             if (!success) throw NoStackTraceException("保存到相册失败")
         }.onError {
-            _effects.tryEmit(ReadBookEffect.ShowToast("保存图片失败: ${it.localizedMessage}"))
+            _effects.tryEmit(
+                ReadBookEffect.ShowToast(
+                    context.getString(R.string.x_reader_save_image_failed, it.localizedMessage)
+                )
+            )
         }.onSuccess {
-            _effects.tryEmit(ReadBookEffect.ShowToast("已保存到相册"))
+            _effects.tryEmit(ReadBookEffect.ShowToast(context.getString(R.string.saved_to_album)))
         }
     }
 
@@ -2733,7 +2741,7 @@ class ReadBookViewModel(
             success?.invoke()
         }.onError {
             AppLog.put("添加书籍到书架失败", it)
-            _effects.tryEmit(ReadBookEffect.ShowToast("添加书籍失败"))
+            _effects.tryEmit(ReadBookEffect.ShowToast(context.getString(R.string.book_add_failed)))
         }
     }
 

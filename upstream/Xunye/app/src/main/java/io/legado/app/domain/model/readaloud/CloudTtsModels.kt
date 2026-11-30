@@ -1,5 +1,8 @@
 package io.legado.app.domain.model.readaloud
 
+import io.legado.app.R
+import splitties.init.appCtx
+
 data class CloudTtsEngine(
     val id: String,
     val name: String,
@@ -35,7 +38,7 @@ data class CloudTtsProviderProfile(
     val displayName: String,
     val defaultModel: String = "",
     val apiKeyLabel: String = "API Key",
-    val modelLabel: String = "模型",
+    val modelLabel: String = "Model",
     val modelOptions: List<String> = emptyList(),
     val regionOptions: List<String> = emptyList(),
     val audioFormats: List<String> = listOf("mp3"),
@@ -74,12 +77,13 @@ val CloudTtsProviderType.profile: CloudTtsProviderProfile
         CloudTtsProviderType.Mimo -> CloudTtsProviderProfile(
             displayName = "Xiaomi MiMo",
             defaultModel = "mimo-v2.5-tts",
+            modelLabel = appCtx.getString(R.string.x_infra_tts_model),
             audioFormats = listOf("wav"),
         )
         CloudTtsProviderType.AzureSpeech -> CloudTtsProviderProfile(
             displayName = "Microsoft Azure Speech",
             apiKeyLabel = "Speech Key",
-            modelLabel = "模型（可选）",
+            modelLabel = appCtx.getString(R.string.x_infra_tts_model_optional),
             regionOptions = listOf(
                 "eastasia", "southeastasia", "australiaeast", "northeurope", "westeurope",
                 "eastus", "eastus2", "southcentralus", "westus2", "westus3",
@@ -99,7 +103,7 @@ val CloudTtsProviderType.profile: CloudTtsProviderProfile
             displayName = "Amazon Polly",
             defaultModel = "neural",
             apiKeyLabel = "Access Key ID",
-            modelLabel = "合成引擎",
+            modelLabel = appCtx.getString(R.string.x_infra_tts_synthesis_engine),
             modelOptions = listOf("standard", "neural", "long-form", "generative"),
             regionOptions = listOf(
                 "us-east-1", "us-east-2", "us-west-2", "ca-central-1",
@@ -113,7 +117,7 @@ val CloudTtsProviderType.profile: CloudTtsProviderProfile
         CloudTtsProviderType.Volcengine -> CloudTtsProviderProfile(
             displayName = "Volcengine Speech",
             apiKeyLabel = "Access Token",
-            modelLabel = "模型（可选）",
+            modelLabel = appCtx.getString(R.string.x_infra_tts_model_optional),
             audioFormats = listOf("mp3", "ogg_opus", "wav", "pcm"),
             voiceCatalogType = CloudTtsVoiceCatalogType.Partial,
         )

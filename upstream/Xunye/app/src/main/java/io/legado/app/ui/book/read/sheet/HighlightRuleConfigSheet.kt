@@ -259,7 +259,8 @@ private fun HighlightRuleItem(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val configLabel = rule.configName?.configNames()?.joinToString("、") ?: "全局"
+    val configLabel = rule.configName?.configNames()?.joinToString("、")
+        ?: stringResource(R.string.general)
     TinySettingItem(
         title = rule.name.ifBlank { rule.displayPattern() },
         description = "${rule.styleSummary()} · $configLabel",

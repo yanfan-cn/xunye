@@ -2,6 +2,7 @@ package io.legado.app.ui.book.readaloud.cache
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
@@ -56,10 +57,30 @@ class TtsCacheViewModel : ViewModel() {
                 it.copy(
                     detailTitle = intent.name,
                     detailContent = buildString {
-                        append("分片文字:\n${intent.text}\n\n")
-                        append("文件大小: ${formatSize(intent.sizeBytes)}\n")
-                        append("创建时间: ${detailDateFormat.format(Date(intent.lastModified))}\n")
-                        append("文件名: ${intent.name}.mp3")
+                        append(
+                            appCtx.getString(
+                                R.string.x_readaloud_cache_detail_text,
+                                intent.text,
+                            )
+                        )
+                        append(
+                            appCtx.getString(
+                                R.string.x_readaloud_cache_detail_size,
+                                formatSize(intent.sizeBytes),
+                            )
+                        )
+                        append(
+                            appCtx.getString(
+                                R.string.x_readaloud_cache_detail_created,
+                                detailDateFormat.format(Date(intent.lastModified)),
+                            )
+                        )
+                        append(
+                            appCtx.getString(
+                                R.string.x_readaloud_cache_detail_name,
+                                intent.name,
+                            )
+                        )
                     },
                     showDetail = true,
                 )
@@ -168,7 +189,7 @@ class TtsCacheViewModel : ViewModel() {
             val file = File(dir, "$name.mp3")
             if (file.exists() && file.delete()) {
                 removeFromTextIndex(name)
-                _effects.tryEmit(TtsCacheEffect.ShowToast("已删除"))
+                _effects.tryEmit(TtsCacheEffect.ShowToast(appCtx.getString(R.string.x_readaloud_cache_deleted)))
                 loadCache()
             }
         }
@@ -182,7 +203,7 @@ class TtsCacheViewModel : ViewModel() {
                 dir.listFiles()?.forEach { it.delete() }
             }
             textIndexFile?.delete()
-            _effects.tryEmit(TtsCacheEffect.ShowToast("缓存已清除"))
+            _effects.tryEmit(TtsCacheEffect.ShowToast(appCtx.getString(R.string.x_readaloud_cache_cleared)))
             loadCache()
         }
     }

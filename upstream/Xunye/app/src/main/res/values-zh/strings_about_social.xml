@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-281: generic Chinese fallback for the about-page social row. -->
+    <string name="about_social_douyin">抖音</string>
+    <string name="about_social_xiaohongshu">小红书</string>
+    <string name="about_social_coolapk">酷安</string>
+    <string name="about_social_bilibili">哔哩哔哩</string>
+    <string name="about_social_not_installed">未安装%1$s，已打开网页版</string>
+    <string name="about_social_open_failed">打开主页失败，请稍后重试</string>
+</resources>

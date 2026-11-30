@@ -3,6 +3,7 @@ package io.legado.app.ui.association
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.MutableLiveData
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.AppPattern.bookFileRegex
@@ -36,7 +37,10 @@ class FileAssociationViewModel(application: Application) : BaseAssociationViewMo
             }
         }.onError {
             it.printOnDebug()
-            val msg = "无法打开文件\n${it.localizedMessage}"
+            val msg = context.getString(
+                R.string.x_finish_a_cannot_open_file,
+                it.localizedMessage
+            )
             errorLive.postValue(msg)
             AppLog.put(msg, it)
         }

@@ -51,6 +51,7 @@ class BrowserDownloadStore(context: Context) {
                             }.getOrDefault(BrowserDownloadStatus.QUEUED),
                             bytesDownloaded = o.optLong("bytesDownloaded"),
                             totalBytes = o.optLong("totalBytes", -1L),
+                            totalBytesEstimated = o.optBoolean("totalBytesEstimated", false),
                             mimeType = o.optString("mimeType").ifBlank { null },
                             error = o.optString("error").ifBlank { null },
                             createdAt = o.optLong("createdAt"),
@@ -82,6 +83,7 @@ class BrowserDownloadStore(context: Context) {
                     .put("status", e.status.name)
                     .put("bytesDownloaded", e.bytesDownloaded)
                     .put("totalBytes", e.totalBytes)
+                    .put("totalBytesEstimated", e.totalBytesEstimated)
                     .put("mimeType", e.mimeType ?: "")
                     .put("error", e.error ?: "")
                     .put("createdAt", e.createdAt)

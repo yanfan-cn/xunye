@@ -113,7 +113,7 @@ fun CoverConfigScreen(
         }
         CoverPaletteStore.addGalleryUri(context, uri.toString())
         galleryUris = CoverPaletteStore.galleryUris(context)
-        context.toastOnUi("已添加相册封面")
+        context.toastOnUi(context.getString(R.string.x_settings_album_cover_added))
     }
 
     AppScaffold(
@@ -154,8 +154,8 @@ fun CoverConfigScreen(
                 )
 
                 SwitchSettingItem(
-                    title = "随机匹配封面",
-                    description = "关闭后可勾选仅使用哪些配色封面",
+                    title = stringResource(R.string.x_settings_random_match_cover),
+                    description = stringResource(R.string.x_settings_random_match_cover_desc),
                     checked = randomMatch,
                     onCheckedChange = { value ->
                         randomMatch = value
@@ -194,14 +194,14 @@ fun CoverConfigScreen(
                                 onCheckedChange = null,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = preset.label)
+                            Text(text = stringResource(preset.labelRes))
                         }
                     }
                 }
 
                 ClickableSettingItem(
-                    title = "从相册选择封面",
-                    description = "加入可用封面池；点缩略图可移除",
+                    title = stringResource(R.string.x_settings_pick_cover_from_gallery),
+                    description = stringResource(R.string.x_settings_pick_cover_from_gallery_desc),
                     onClick = {
                         pickCoverLauncher.launch(
                             androidx.activity.result.PickVisualMediaRequest(
@@ -450,7 +450,7 @@ private fun CoverPaletteCarousel(
 ) {
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
         Text(
-            text = "配色封面",
+            text = stringResource(R.string.x_settings_palette_covers),
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
@@ -476,7 +476,7 @@ private fun CoverPaletteCarousel(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = preset.label,
+                        text = stringResource(preset.labelRes),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )
@@ -489,7 +489,7 @@ private fun CoverPaletteCarousel(
                 ) {
                     AsyncImage(
                         model = uri,
-                        contentDescription = "相册封面",
+                        contentDescription = stringResource(R.string.x_settings_album_cover),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .width(72.dp)
@@ -499,7 +499,7 @@ private fun CoverPaletteCarousel(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "相册",
+                        text = stringResource(R.string.x_settings_album),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                     )

@@ -159,7 +159,7 @@ private fun BookCacheManageScreen(
                     if (!active) searchKey = ""
                 },
                 onSearchQueryChange = { searchKey = it },
-                searchPlaceholder = "筛选书名/作者",
+                searchPlaceholder = stringResource(R.string.x_book_import_filter_title_author),
                 onClearSelection = {},
                 topBarActions = {
                     Box {

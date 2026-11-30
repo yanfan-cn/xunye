@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: 平板浏览器栏（简体中文回退） -->
+    <string name="x_browser_e_open_page_first">請先開啟網頁</string>
+    <string name="x_browser_e_no_copy_link">當前沒有可複製的連結</string>
+</resources>

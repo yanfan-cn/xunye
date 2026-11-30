@@ -197,15 +197,13 @@ fun PeriodSelector(
     selectedPeriod: ReadPeriod,
     onPeriodSelected: (ReadPeriod) -> Unit
 ) {
-    val periods = remember {
-        listOf(
-            ReadPeriod.DAY to "日",
-            ReadPeriod.WEEK to "周",
-            ReadPeriod.MONTH to "月",
-            ReadPeriod.YEAR to "年",
-            ReadPeriod.ALL to "总"
-        )
-    }
+    val periods = listOf(
+        ReadPeriod.DAY to stringResource(R.string.x_reader_period_day),
+        ReadPeriod.WEEK to stringResource(R.string.x_reader_period_week),
+        ReadPeriod.MONTH to stringResource(R.string.x_reader_period_month),
+        ReadPeriod.YEAR to stringResource(R.string.x_reader_period_year),
+        ReadPeriod.ALL to stringResource(R.string.x_reader_period_all),
+    )
 
     AppTabRow(
         tabTitles = periods.map { it.second },
@@ -248,7 +246,9 @@ fun DateNavigator(
             label = "DateNavigator"
         ) { targetDate ->
             val text = when (period) {
-                ReadPeriod.DAY -> targetDate.format(DateTimeFormatter.ofPattern("yyyy年M月d日"))
+                ReadPeriod.DAY -> targetDate.format(
+                    DateTimeFormatter.ofPattern(stringResource(R.string.x_reader_date_day))
+                )
                 ReadPeriod.WEEK -> {
                     val start = targetDate.with(java.time.DayOfWeek.MONDAY)
                     val end = targetDate.with(java.time.DayOfWeek.SUNDAY)
@@ -259,8 +259,12 @@ fun DateNavigator(
                     }"
                 }
 
-                ReadPeriod.MONTH -> targetDate.format(DateTimeFormatter.ofPattern("yyyy年M月"))
-                ReadPeriod.YEAR -> targetDate.format(DateTimeFormatter.ofPattern("yyyy年"))
+                ReadPeriod.MONTH -> targetDate.format(
+                    DateTimeFormatter.ofPattern(stringResource(R.string.x_reader_date_month))
+                )
+                ReadPeriod.YEAR -> targetDate.format(
+                    DateTimeFormatter.ofPattern(stringResource(R.string.x_reader_date_year))
+                )
                 ReadPeriod.ALL -> ""
             }
             AppText(
@@ -445,7 +449,15 @@ fun ReadingCalendarCard(
             Spacer(modifier = Modifier.height(16.dp))
             
             Row(modifier = Modifier.fillMaxWidth()) {
-                val days = listOf("日", "一", "二", "三", "四", "五", "六")
+                val days = listOf(
+                    stringResource(R.string.x_reader_weekday_sun),
+                    stringResource(R.string.x_reader_weekday_mon),
+                    stringResource(R.string.x_reader_weekday_tue),
+                    stringResource(R.string.x_reader_weekday_wed),
+                    stringResource(R.string.x_reader_weekday_thu),
+                    stringResource(R.string.x_reader_weekday_fri),
+                    stringResource(R.string.x_reader_weekday_sat),
+                )
                 days.forEach { day ->
                     AppText(
                         text = day,

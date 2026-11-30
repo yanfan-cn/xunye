@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: 浏览器书签 / 历史 / 链接菜单 / 净读模式 / 标签菜单（简体中文回退） -->
+    <string name="x_browser_c_import_file_too_large">檔案過大（上限 8MB）</string>
+    <string name="x_browser_c_import_read_failed">無法讀取所選檔案</string>
+    <string name="x_browser_c_import_no_bookmarks">未在檔案中解析到書籤</string>
+    <string name="x_browser_c_select_bookmarks_first">請先選擇書籤</string>
+    <string name="x_browser_c_bookmark_missing">書籤不存在</string>
+    <string name="x_browser_c_book_not_found">未找到對應書籍</string>
+    <string name="x_browser_c_search_favorites">搜尋收藏</string>
+    <string name="x_browser_c_search_bookmarks">搜尋書籤</string>
+    <string name="x_browser_c_no_favorites_yet">還沒有收藏</string>
+    <string name="x_browser_c_no_bookmarks_yet">還沒有書籤</string>
+    <string name="x_browser_c_no_matching_favorites">無匹配收藏</string>
+    <string name="x_browser_c_no_matching_bookmarks">無匹配書籤</string>
+    <string name="x_browser_c_added_to_home">已新增至主頁</string>
+    <string name="x_browser_c_invalid_url">請輸入有效網址</string>
+    <string name="x_browser_c_new_folder">新建資料夾</string>
+    <string name="x_browser_c_create">建立</string>
+    <string name="x_browser_c_delete_folder">刪除資料夾</string>
+    <string name="x_browser_c_delete_folder_message">將刪除「%1$s」及其下 %2$d 個子資料夾、%3$d 條書籤，且不可恢復。</string>
+    <string name="x_browser_c_import_bookmarks">匯入書籤</string>
+    <string name="x_browser_c_bookmark_file">書籤檔案</string>
+    <string name="x_browser_c_import_preview_message">從「%1$s」解析到 %2$d 條書籤、%3$d 個資料夾。\n網址已存在的將跳過，其餘匯入收藏頁。</string>
+    <string name="x_browser_c_import_overwrite">覆蓋已存在的網址（更新標題並移入對應資料夾）</string>
+    <string name="x_browser_c_import_result">已匯入 %1$d 條</string>
+    <string name="x_browser_c_import_result_skipped">，跳過重複 %1$d 條</string>
+    <string name="x_browser_c_import_result_overwritten">，覆蓋 %1$d 條</string>
+    <string name="x_browser_c_import_result_truncated">；已達上限，剩餘未匯入</string>
+    <string name="x_browser_c_import_failed">匯入失敗</string>
+    <string name="x_browser_c_move_to">移動到…</string>
+    <string name="x_browser_c_root_folder">根目錄</string>
+    <string name="x_browser_c_no_folders">暫無資料夾，請先新建</string>
+    <string name="x_browser_c_delete_selected">刪除所選</string>
+    <string name="x_browser_c_add_to_home">新增至主頁</string>
+    <string name="x_browser_c_segment_favorites">收藏</string>
+    <string name="x_browser_c_segment_bookmarks">書籤</string>
+    <string name="x_browser_c_segment_favorites_count">收藏 (%1$d)</string>
+    <string name="x_browser_c_segment_bookmarks_count">書籤 (%1$d)</string>
+    <string name="x_browser_c_select">選擇</string>
+    <string name="x_browser_c_open_new_tab">在新標籤頁中開啟</string>
+    <string name="x_browser_c_open_incognito_tab">在無痕標籤頁中開啟</string>
+    <string name="x_browser_c_untitled">未命名</string>
+    <string name="x_browser_c_reading_bookmark">淨讀書籤</string>
+    <string name="x_browser_c_edit_favorite">編輯收藏</string>
+    <string name="x_browser_c_import_other_browser">匯入其他瀏覽器書籤</string>
+
+    <string name="x_browser_c_search_history">搜尋歷史記錄</string>
+    <string name="x_browser_c_no_history">暫無歷史記錄</string>
+    <string name="x_browser_c_delete_history_record">刪除這條記錄？</string>
+    <string name="x_browser_c_today">今天</string>
+    <string name="x_browser_c_yesterday">昨天</string>
+
+    <string name="x_browser_c_open_incognito">在無痕瀏覽中開啟</string>
+    <string name="x_browser_c_open_new_window">在新視窗中開啟</string>
+    <string name="x_browser_c_copy_link_address">複製連結地址</string>
+    <string name="x_browser_c_copy_link_text">複製連結文字</string>
+    <string name="x_browser_c_download_image">下載圖片</string>
+
+    <string name="x_browser_c_auto_reader_mode">自動開啟淨讀模式</string>
+    <string name="x_browser_c_extreme_purge">極致淨化</string>
+    <string name="x_browser_c_text_mode">文字模式</string>
+    <string name="x_browser_c_image_mode">圖片模式</string>
+    <string name="x_browser_c_mixed_mode">圖文混合</string>
+
+    <string name="x_browser_c_close_all_tabs">關閉所有標籤頁</string>
+    <string name="x_browser_c_clipboard_link">剪貼簿連結</string>
+    <string name="x_browser_c_fill_search_box">填入搜尋框</string>
+</resources>

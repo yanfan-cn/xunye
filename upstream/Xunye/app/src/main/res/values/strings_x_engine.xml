@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: browser engine labels, generated-cover presets and engine messages (English) -->
+
+    <!-- Browser UA -->
+    <string name="x_engine_ua_mobile">Phone</string>
+    <string name="x_engine_ua_desktop">Desktop</string>
+
+    <!-- Reader auto-open trigger -->
+    <string name="x_engine_trigger_manual">Manual</string>
+    <string name="x_engine_trigger_auto_detect">Auto-detect</string>
+    <string name="x_engine_trigger_site_auto">Reader sites</string>
+
+    <!-- Bookmark sort -->
+    <string name="x_engine_sort_manual">Manual order</string>
+    <string name="x_engine_sort_newest">Newest first</string>
+    <string name="x_engine_sort_oldest">Oldest first</string>
+    <string name="x_engine_sort_last_opened">Last opened</string>
+    <string name="x_engine_sort_title_az">Title A-Z</string>
+    <string name="x_engine_sort_title_za">Title Z-A</string>
+
+    <!-- Bookmark folders and tabs -->
+    <string name="x_engine_unnamed_folder">Unnamed folder</string>
+    <string name="x_engine_new_folder">New folder</string>
+    <string name="x_engine_new_tab">New tab</string>
+
+    <!-- Search engine and shortcut brands -->
+    <string name="x_engine_brand_baidu">Baidu</string>
+    <string name="x_engine_brand_bing">Bing</string>
+    <string name="x_engine_brand_google">Google</string>
+    <string name="x_engine_brand_sogou">Sogou</string>
+    <string name="x_engine_brand_douyin">Douyin</string>
+    <string name="x_engine_brand_so360">360</string>
+    <string name="x_engine_brand_bilibili">Bilibili</string>
+    <string name="x_engine_brand_trending">Trending</string>
+    <string name="x_engine_brand_ithome">ITHome</string>
+    <string name="x_engine_brand_thepaper">The Paper</string>
+    <string name="x_engine_brand_xunye">Xunye</string>
+
+    <!-- NTP news sources -->
+    <string name="x_engine_news_sina">Sina</string>
+    <string name="x_engine_news_netease">NetEase</string>
+    <string name="x_engine_news_tencent">Tencent</string>
+    <string name="x_engine_news_bbc_zh">BBC Chinese</string>
+    <string name="x_engine_news_sspai">SSPAI</string>
+
+    <!-- NTP wallpapers -->
+    <string name="x_engine_wallpaper_blue_sky">Blue sky</string>
+    <string name="x_engine_wallpaper_green">Meadow</string>
+    <string name="x_engine_wallpaper_cherry">Falling cherry</string>
+    <string name="x_engine_wallpaper_morning">Morning paper</string>
+    <string name="x_engine_wallpaper_mist">Mist</string>
+    <string name="x_engine_wallpaper_linen">Linen</string>
+    <string name="x_engine_wallpaper_cyber">Cyber</string>
+    <string name="x_engine_wallpaper_neon">Neon</string>
+    <string name="x_engine_wallpaper_album">Album</string>
+
+    <!-- Storage cache categories -->
+    <string name="x_engine_cache_cover_title">Cover cache</string>
+    <string name="x_engine_cache_cover_desc">Book covers and cover images</string>
+    <string name="x_engine_cache_manga_title">Manga cache</string>
+    <string name="x_engine_cache_manga_desc">Manga images and preview thumbnails</string>
+    <string name="x_engine_cache_media_title">Playback cache</string>
+    <string name="x_engine_cache_media_desc">Temporary audio/video data for video and read-aloud</string>
+    <string name="x_engine_cache_kernel_http_title">Browser web cache</string>
+    <string name="x_engine_cache_kernel_http_desc">Web resources cached by the browser engine; pages may load slower the first time after clearing</string>
+    <string name="x_engine_cache_kernel_diag_title">Browser metrics and crash data</string>
+    <string name="x_engine_cache_kernel_diag_desc">Local metrics logs and crash dumps; clearing does not affect use</string>
+    <string name="x_engine_cache_other_title">Other cache</string>
+    <string name="x_engine_cache_other_desc">Temporary files and uncategorized cache</string>
+    <string name="x_engine_size_less_than_1mb">Less than 1 MB</string>
+
+    <!-- Generated cover presets -->
+    <string name="x_engine_cover_hai_mu">Sea dusk</string>
+    <string name="x_engine_cover_qiu_ye">Autumn leaves</string>
+    <string name="x_engine_cover_ye_ying">Night cherry</string>
+    <string name="x_engine_cover_zhu_ying">Bamboo shade</string>
+    <string name="x_engine_cover_shuang_tian">Frost sky</string>
+    <string name="x_engine_cover_hu_po">Amber</string>
+    <string name="x_engine_cover_qian_hui">Light gray</string>
+    <string name="x_engine_cover_nai_you">Cream</string>
+
+    <!-- Download errors -->
+    <string name="x_engine_page_content_empty">Page content is empty</string>
+    <string name="x_engine_save_page_failed">Failed to save page</string>
+    <string name="x_engine_download_failed">Download failed</string>
+    <string name="x_engine_hls_playlist_parse_failed">Could not parse the video playlist</string>
+    <string name="x_engine_hls_no_segments">No segments in the video playlist</string>
+    <string name="x_engine_hls_segment_failed">Segment download failed (HTTP %1$d)</string>
+    <string name="x_engine_hls_playlist_failed">Could not load the video playlist (HTTP %1$d)</string>
+
+    <!-- DLNA cast -->
+    <string name="x_engine_dlna_device">DLNA device</string>
+    <string name="x_engine_dlna_default_title">Video</string>
+    <string name="x_engine_dlna_action_failed">DLNA %1$s failed (%2$d)</string>
+</resources>

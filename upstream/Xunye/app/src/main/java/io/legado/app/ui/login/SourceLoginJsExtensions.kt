@@ -17,6 +17,7 @@ import io.legado.app.utils.showDialogFragment
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.launch
+import splitties.init.appCtx
 import java.io.File
 import java.lang.ref.WeakReference
 
@@ -48,7 +49,7 @@ class SourceLoginJsExtensions(
     override fun open(name: String, url: String?, title: String?, origin: String?) {
         if (name == "login") {
             if (activityRef.get() is MainActivity && MainActivity.hasActiveSourceLoginRoute) {
-                activityRef.get()?.toastOnUi("已在登录界面")
+                activityRef.get()?.toastOnUi(appCtx.getString(R.string.x_infra_already_in_login))
             } else {
                 super.open(name, url, title, origin)
             }

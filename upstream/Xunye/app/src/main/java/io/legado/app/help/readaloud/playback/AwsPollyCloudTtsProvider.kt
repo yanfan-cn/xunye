@@ -1,5 +1,6 @@
 package io.legado.app.help.readaloud.playback
 
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -9,6 +10,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import splitties.init.appCtx
 import java.net.URI
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -61,9 +63,13 @@ internal class AwsPollyCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(request.text.isNotBlank()) { "朗读文本不能为空" }
+        require(request.text.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_error_empty_text)
+        }
         val format = request.format.lowercase().let { if (it == "wav") "pcm" else it }
-        require(format in FORMATS) { "Amazon Polly 不支持音频格式：${request.format}" }
+        require(format in FORMATS) {
+            appCtx.getString(R.string.x_readaloud_aws_format_unsupported, request.format)
+        }
         val body = JSONObject().apply {
             put("Engine", engine.model.ifBlank { "neural" })
             put("OutputFormat", format)
@@ -79,7 +85,9 @@ internal class AwsPollyCloudTtsProvider : CloudTtsProvider {
             .build()
         return cloudTtsHttpClient.newCall(httpRequest).execute().use { response ->
             val bytes = response.requireCloudTtsSuccessful("Amazon Polly").body.bytes()
-            require(bytes.isNotEmpty()) { "Amazon Polly 没有返回音频数据" }
+            require(bytes.isNotEmpty()) {
+                appCtx.getString(R.string.x_readaloud_aws_no_audio)
+            }
             if (format == "pcm") {
                 val sampleRate = request.sampleRate ?: 24_000
                 CloudTtsAudio(pcm16MonoToWav(bytes, sampleRate), "wav", sampleRate)
@@ -93,9 +101,15 @@ internal class AwsPollyCloudTtsProvider : CloudTtsProvider {
         url: String,
         body: ByteArray,
     ): Request.Builder {
-        require(engine.apiKey.isNotBlank()) { "AWS Access Key ID 不能为空" }
-        require(engine.secretKey.isNotBlank()) { "AWS Secret Access Key 不能为空" }
-        require(engine.region.isNotBlank()) { "AWS 区域不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_aws_access_key_required)
+        }
+        require(engine.secretKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_aws_secret_key_required)
+        }
+        require(engine.region.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_aws_region_required)
+        }
         val now = Date()
         val amzDate = UTC_DATE_TIME.format(now)
         val date = UTC_DATE.format(now)
@@ -124,7 +138,9 @@ internal class AwsPollyCloudTtsProvider : CloudTtsProvider {
 
     private fun endpoint(engine: CloudTtsEngine): String = engine.baseUrl.trim().trimEnd('/')
         .ifBlank {
-            require(engine.region.isNotBlank()) { "AWS 区域不能为空" }
+            require(engine.region.isNotBlank()) {
+                appCtx.getString(R.string.x_readaloud_aws_region_required)
+            }
             "https://polly.${engine.region}.amazonaws.com"
         }
 

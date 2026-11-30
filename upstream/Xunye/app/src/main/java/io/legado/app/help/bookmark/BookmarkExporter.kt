@@ -2,9 +2,11 @@ package io.legado.app.help.bookmark
 
 import android.content.Context
 import android.net.Uri
+import io.legado.app.R
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.utils.GSON
 import io.legado.app.utils.writeToOutputStream
+import splitties.init.appCtx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -13,7 +15,7 @@ object BookmarkExporter {
     fun formatToMarkdown(bookName: String, author: String?, bookmarks: List<Bookmark>): String {
         return buildString {
             append("# $bookName\n")
-            if (!author.isNullOrBlank()) append("作者：$author\n")
+            if (!author.isNullOrBlank()) append(appCtx.getString(R.string.x_misc_bookmark_author, author))
             append("\n---\n\n")
 
             bookmarks.forEach {

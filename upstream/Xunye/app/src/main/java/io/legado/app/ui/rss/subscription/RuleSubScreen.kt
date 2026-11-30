@@ -257,7 +257,7 @@ fun RuleSubEditDialog(
                 )
 
                 AppText(
-                    text = "订阅类型",
+                    text = stringResource(R.string.x_rss_subscription_type),
                     style = LegadoTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 8.dp)
                 )

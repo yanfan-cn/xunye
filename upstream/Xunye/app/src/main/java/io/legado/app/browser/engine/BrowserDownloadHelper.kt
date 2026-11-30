@@ -1,6 +1,7 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import io.legado.app.R
 
 /**
  * SPEC-058/064: filename helpers + enqueue into [BrowserDownloadRepository].
@@ -57,9 +58,9 @@ object BrowserDownloadHelper {
         referer: String? = null,
     ): Result {
         val clean = url.trim()
-        if (clean.isEmpty()) return Result(false, "没有可下载的链接")
+        if (clean.isEmpty()) return Result(false, context.getString(R.string.x_browser_download_no_link))
         if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
-            return Result(false, "暂不支持此类型的下载")
+            return Result(false, context.getString(R.string.x_browser_download_unsupported))
         }
         return try {
             val cookie = cookieFor(clean, incognito)
@@ -97,9 +98,9 @@ object BrowserDownloadHelper {
                     requestHeadersJson = headersJson,
                 )
             }
-            Result(true, "已开始下载 ${item.fileName}", item.fileName, item.id)
+            Result(true, context.getString(R.string.x_browser_download_started, item.fileName), item.fileName, item.id)
         } catch (t: Throwable) {
-            Result(false, "下载失败：${t.message ?: "未知错误"}")
+            Result(false, context.getString(R.string.x_browser_download_failed, t.message ?: context.getString(R.string.x_browser_download_unknown_error)))
         }
     }
 

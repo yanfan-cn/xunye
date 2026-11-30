@@ -157,7 +157,7 @@ object LocalBook {
         list.forEachIndexed { index, bookChapter ->
             bookChapter.index = index
             if (bookChapter.title.isEmpty()) {
-                bookChapter.title = "无标题章节"
+                bookChapter.title = appCtx.getString(R.string.x_infra_book_untitled_chapter)
             }
         }
         val replaceRules = ContentProcessor.get(book).getTitleReplaceRules()
@@ -205,7 +205,7 @@ object LocalBook {
         } catch (e: Exception) {
             e.printOnDebug()
             AppLog.put("获取本地书籍内容失败\n${e.localizedMessage}", e)
-            "获取本地书籍内容失败\n${e.localizedMessage}"
+            appCtx.getString(R.string.x_infra_book_content_failed, e.localizedMessage)
         }
         if (book.isEpub) {
             content ?: return null

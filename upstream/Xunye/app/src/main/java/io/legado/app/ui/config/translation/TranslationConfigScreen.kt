@@ -1,8 +1,12 @@
 package io.legado.app.ui.config.translation
 
+import android.os.Build
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,6 +50,18 @@ fun TranslationConfigScreen(
     onNavigateToAi: () -> Unit,
 ) {
     val settings = state.settings
+    val providerEntries = TranslationConstants.providerEntries(Build.VERSION.SDK_INT)
+    // SPEC-274: provider / target-language labels come from resources so English users see English.
+    val providerLabels = providerEntries.map { (value, fallback) ->
+        when (value) {
+            TranslationConstants.PROVIDER_BERGAMOT -> stringResource(R.string.x_translation_provider_bergamot)
+            TranslationConstants.PROVIDER_APP_AI -> stringResource(R.string.x_translation_provider_app_ai)
+            else -> fallback
+        }
+    }
+    val targetLanguageLabels = TranslationConstants.targetLanguages.map { (code, fallback) ->
+        if (code == "zh") stringResource(R.string.x_translation_lang_zh_simplified) else fallback
+    }
     val scrollBehavior = GlassTopAppBarDefaults.defaultScrollBehavior()
     AppScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -69,9 +85,19 @@ fun TranslationConfigScreen(
                     DropdownListSettingItem(
                         title = stringResource(R.string.llm_provider),
                         selectedValue = settings.provider,
-                        displayEntries = TranslationConstants.providerDisplayNames.toTypedArray(),
-                        entryValues = TranslationConstants.providerValues.toTypedArray(),
+                        displayEntries = providerLabels.toTypedArray(),
+                        entryValues = providerEntries.map { it.first }.toTypedArray(),
                         onValueChange = { onIntent(TranslationConfigIntent.SetProvider(it)) },
+                    )
+                }
+            }
+            if (!TranslationConstants.isBergamotSupported(Build.VERSION.SDK_INT)) {
+                item {
+                    Text(
+                        text = stringResource(R.string.x_settings_bergamot_unsupported),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -80,21 +106,21 @@ fun TranslationConfigScreen(
                     DropdownListSettingItem(
                         title = stringResource(R.string.llm_target_language),
                         selectedValue = settings.targetLanguage,
-                        displayEntries = TranslationConstants.targetLanguages.map { it.second }.toTypedArray(),
+                        displayEntries = targetLanguageLabels.toTypedArray(),
                         entryValues = TranslationConstants.targetLanguages.map { it.first }.toTypedArray(),
                         onValueChange = { onIntent(TranslationConfigIntent.SetTargetLanguage(it)) },
                     )
                     SwitchSettingItem(
-                        title = "网页自动翻译",
-                        description = "打开外文网页时自动页内翻译（默认关闭）",
+                        title = stringResource(R.string.x_settings_webpage_auto_translate),
+                        description = stringResource(R.string.x_settings_webpage_auto_translate_desc),
                         checked = settings.autoTranslateWebpage,
                         onCheckedChange = {
                             onIntent(TranslationConfigIntent.SetAutoTranslateWebpage(it))
                         },
                     )
                     SwitchSettingItem(
-                        title = "净读自动翻译",
-                        description = "进入净读时自动翻译全文（默认关闭）",
+                        title = stringResource(R.string.x_settings_reader_fulltext_auto_translate),
+                        description = stringResource(R.string.x_settings_reader_fulltext_auto_translate_desc),
                         checked = settings.autoTranslateJingdu,
                         onCheckedChange = {
                             onIntent(TranslationConfigIntent.SetAutoTranslateJingdu(it))

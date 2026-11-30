@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -200,7 +201,7 @@ class PdfFile(var book: Book) {
                     val chapter = BookChapter()
                     chapter.index = it
                     chapter.bookUrl = book.bookUrl
-                    chapter.title = "分段_${it}"
+                    chapter.title = appCtx.getString(R.string.x_infra_book_segment_title, it)
                     chapter.url = "pdf_${it}"
                     chapterList.add(chapter)
                 }
@@ -232,7 +233,7 @@ class PdfFile(var book: Book) {
     private fun upBookInfo() {
         if (pdfRenderer == null) {
             pFile = null
-            book.intro = "书籍导入异常"
+            book.intro = appCtx.getString(R.string.x_infra_book_import_failed)
         } else {
             upBookCover()
             if (book.name.isEmpty()) {

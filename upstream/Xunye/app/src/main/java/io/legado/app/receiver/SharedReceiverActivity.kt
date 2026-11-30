@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowseStore
 import io.legado.app.browser.engine.BrowserOpenBridge
 import io.legado.app.ui.main.MainActivity
@@ -59,14 +60,14 @@ class SharedReceiverActivity : AppCompatActivity() {
     private fun disposeFavorite(text: String) {
         val url = firstHttpUrl(text)
         if (url == null) {
-            Toast.makeText(this, "无法收藏", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.x_infra_cannot_favorite, Toast.LENGTH_SHORT).show()
             return
         }
         val title = runCatching {
             URI(url).host?.removePrefix("www.").orEmpty()
         }.getOrNull().orEmpty().ifBlank { url }
         BrowseStore(this).addBookmark(url, title)
-        Toast.makeText(this, "已加入收藏", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.x_infra_added_to_favorites, Toast.LENGTH_SHORT).show()
     }
 
     private fun disposeSearch(text: String) {

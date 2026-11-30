@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
@@ -240,7 +241,9 @@ class RemoteBookViewModel(
                     onSuccess()
                 } else {
                     val defaultWebDav = repository.getDefaultBookWebDav()
-                        ?: throw NoStackTraceException("webDav没有配置")
+                        ?: throw NoStackTraceException(
+                            context.getString(R.string.x_book_import_webdav_not_configured)
+                        )
                     _state.update {
                         it.copy(
                             remoteBookWebDav = defaultWebDav,
@@ -251,7 +254,14 @@ class RemoteBookViewModel(
                     onSuccess()
                 }
             } catch (e: Exception) {
-                _effects.tryEmit(RemoteBookEffect.ShowToast("初始化webDav出错:${e.localizedMessage}"))
+                _effects.tryEmit(
+                    RemoteBookEffect.ShowToast(
+                        context.getString(
+                            R.string.x_book_import_init_webdav_failed,
+                            e.localizedMessage
+                        )
+                    )
+                )
                 _state.update { it.copy(interaction = it.interaction.copy(isLoading = false)) }
             }
         }
@@ -262,14 +272,23 @@ class RemoteBookViewModel(
         viewModelScope.launch {
             try {
                 val webDav = _state.value.remoteBookWebDav
-                    ?: throw NoStackTraceException("没有配置webDav")
+                    ?: throw NoStackTraceException(
+                        context.getString(R.string.x_book_import_webdav_not_configured)
+                    )
                 val bookList = withContext(Dispatchers.IO) {
                     repository.loadBooks(webDav, path)
                 }
                 _state.update { it.copy(remoteBooks = bookList) }
             } catch (e: Exception) {
                 AppLog.put("获取webDav书籍出错\n${e.localizedMessage}", e)
-                _effects.tryEmit(RemoteBookEffect.ShowToast("获取webDav书籍出错\n${e.localizedMessage}"))
+                _effects.tryEmit(
+                    RemoteBookEffect.ShowToast(
+                        context.getString(
+                            R.string.x_book_import_load_remote_books_failed,
+                            e.localizedMessage
+                        )
+                    )
+                )
             } finally {
                 _state.update { it.copy(interaction = it.interaction.copy(isLoading = false)) }
             }
@@ -280,7 +299,9 @@ class RemoteBookViewModel(
         _state.update { it.copy(interaction = it.interaction.copy(isUploading = true)) }
         return try {
             val webDav = _state.value.remoteBookWebDav
-                ?: throw NoStackTraceException("没有配置webDav")
+                ?: throw NoStackTraceException(
+                    context.getString(R.string.x_book_import_webdav_not_configured)
+                )
 
             withContext(Dispatchers.IO) {
                 remoteBooks.forEach { remoteBook ->
@@ -301,7 +322,14 @@ class RemoteBookViewModel(
             Result.failure(e)
         } catch (e: Exception) {
             AppLog.put("导入出错\n${e.localizedMessage}", e)
-            _effects.tryEmit(RemoteBookEffect.ShowToast("导入出错\n${e.localizedMessage}"))
+            _effects.tryEmit(
+                RemoteBookEffect.ShowToast(
+                    context.getString(
+                        R.string.x_book_import_import_failed,
+                        e.localizedMessage
+                    )
+                )
+            )
             Result.failure(e)
         } finally {
             _state.update { it.copy(interaction = it.interaction.copy(isUploading = false)) }

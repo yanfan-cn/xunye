@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: browser UI -->
+    <string name="x_browser_privacy_title">Privacy &amp; security</string>
+    <string name="x_browser_privacy_cookies">Cookies</string>
+    <string name="x_browser_privacy_allow_cookies">Allow cookies</string>
+    <string name="x_browser_privacy_allow_cookies_desc">When off, sites cannot read or write cookies (may affect sign-in).</string>
+    <string name="x_browser_privacy_allow_third_party">Allow third-party cookies</string>
+    <string name="x_browser_privacy_allow_third_party_desc">Turning this off reduces cross-site tracking; some embedded sign-ins may be affected.</string>
+    <string name="x_browser_privacy_security">Security</string>
+    <string name="x_browser_privacy_safe_browsing">Safe Browsing</string>
+    <string name="x_browser_privacy_safe_browsing_desc">Blocks known dangerous sites when the engine supports it; some Aloha builds may not expose this API.</string>
+    <string name="x_browser_privacy_clear_data">Clear browsing data</string>
+    <string name="x_browser_privacy_clear_data_desc">Cookies, cache, history and more</string>
+    <string name="x_browser_clear_title">Delete browsing data</string>
+    <string name="x_browser_clear_on_exit">Clear browsing data on exit</string>
+    <string name="x_browser_clear_on">On</string>
+    <string name="x_browser_clear_off">Off</string>
+    <string name="x_browser_clear_time_range">Time range</string>
+    <string name="x_browser_clear_range_hour">Last hour</string>
+    <string name="x_browser_clear_range_day">Last 24 hours</string>
+    <string name="x_browser_clear_range_week">Last 7 days</string>
+    <string name="x_browser_clear_range_four_weeks">Last 4 weeks</string>
+    <string name="x_browser_clear_range_all">All time</string>
+    <string name="x_browser_clear_none">None</string>
+    <string name="x_browser_clear_count_records">%1$d records</string>
+    <string name="x_browser_clear_count_items">%1$d items</string>
+    <string name="x_browser_clear_cookies_summary">Signs you out of most websites.</string>
+    <string name="x_browser_clear_cache_small">Less than 1 MB. Some sites may load more slowly next time.</string>
+    <string name="x_browser_clear_cache_size">About %1$d MB. Some sites may load more slowly next time.</string>
+    <string name="x_browser_clear_tabs_count">%1$d tabs on this device</string>
+    <string name="x_browser_clear_select_one">Select at least one item</string>
+    <string name="x_browser_clear_deleted">Selected data deleted</string>
+    <string name="x_browser_clear_failed">Delete failed</string>
+    <string name="x_browser_clear_delete">Delete data</string>
+    <string name="x_browser_clear_cat_history">Browsing history</string>
+    <string name="x_browser_clear_cat_cookies">Cookies and site data</string>
+    <string name="x_browser_clear_cat_cache">Cached images and files</string>
+    <string name="x_browser_clear_cat_tabs">Tabs</string>
+    <string name="x_browser_clear_cat_passwords">Saved passwords</string>
+    <string name="x_browser_clear_cat_autofill">Autofill form data</string>
+    <string name="x_browser_clear_cat_site_settings">Site settings</string>    <string name="x_browser_download_no_link">No downloadable link</string>
+    <string name="x_browser_download_unsupported">This download type is not supported yet</string>
+    <string name="x_browser_download_started">Download started: %1$s</string>
+    <string name="x_browser_download_failed">Download failed: %1$s</string>
+    <string name="x_browser_download_unknown_error">Unknown error</string></resources>

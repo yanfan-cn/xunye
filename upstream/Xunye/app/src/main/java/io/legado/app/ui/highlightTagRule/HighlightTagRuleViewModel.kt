@@ -2,6 +2,7 @@ package io.legado.app.ui.highlightTagRule
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseRuleViewModel
 import io.legado.app.data.entities.HighlightTagRule
 import io.legado.app.data.repository.HighlightTagRuleRepository
@@ -139,7 +140,7 @@ class HighlightTagRuleViewModel(
         return when {
             text.isJsonArray() -> GSON.fromJsonArray<HighlightTagRule>(text).getOrThrow()
             text.isJsonObject() -> listOf(GSON.fromJsonObject<HighlightTagRule>(text).getOrThrow())
-            else -> throw Exception("格式不正确")
+            else -> throw Exception(context.getString(R.string.x_misc_invalid_format))
         }
     }
 
@@ -209,13 +210,15 @@ class HighlightTagRuleViewModel(
     fun pasteRule(): HighlightTagRule? {
         val text = context.getClipText()
         if (text.isNullOrBlank()) {
-            _effects.tryEmit(HighlightTagRuleEffect.ShowMessage("剪贴板没有内容"))
+            _effects.tryEmit(
+                HighlightTagRuleEffect.ShowMessage(context.getString(R.string.x_misc_clipboard_empty))
+            )
             return null
         }
         return try {
             GSON.fromJsonObject<HighlightTagRule>(text).getOrThrow()
         } catch (e: Exception) {
-            _effects.tryEmit(HighlightTagRuleEffect.ShowMessage("格式不对"))
+            _effects.tryEmit(HighlightTagRuleEffect.ShowMessage(context.getString(R.string.x_misc_invalid_format)))
             null
         }
     }

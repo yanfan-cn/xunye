@@ -23,6 +23,7 @@ sealed interface AboutIntent {
     data object ShowCrashLogs : AboutIntent
     data object SaveLog : AboutIntent
     data object CreateHeapDump : AboutIntent
+    data class OpenSocial(val platform: AboutSocialPlatform) : AboutIntent
     data class OpenUrl(val url: String) : AboutIntent
     data object ClearCrashLogs : AboutIntent
     data class ReadCrashFile(val fileDoc: FileDoc) : AboutIntent
@@ -30,5 +31,6 @@ sealed interface AboutIntent {
 
 sealed interface AboutEffect {
     data class OpenUrl(val url: String) : AboutEffect
+    data class OpenSocial(val platform: AboutSocialPlatform) : AboutEffect
     data class ShowToast(val message: String) : AboutEffect
 }

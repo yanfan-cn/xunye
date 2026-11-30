@@ -22,8 +22,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.model.Debug
 import io.legado.app.ui.about.MarkdownSheet
 import io.legado.app.ui.theme.LegadoTheme
@@ -68,13 +70,13 @@ fun BookSourceDebugScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             GlassMediumFlexibleTopAppBar(
-                title = "调试",
+                title = stringResource(R.string.x_rss_debug_title),
                 navigationIcon = { TopBarNavigationButton(onClick = onBack) },
                 actions = {
                     TopBarActionButton(
                         onClick = { onIntent(BookSourceDebugIntent.Clear) },
                         symbol = Symbols.ClearAll,
-                        contentDescription = "清空日志",
+                        contentDescription = stringResource(R.string.x_rss_clear_log),
                     )
                 },
                 scrollBehavior = scrollBehavior,
@@ -89,7 +91,11 @@ fun BookSourceDebugScreen(
                     )
                 },
                 icon = if (state.status == BookSourceDebugStatus.Running) Symbols.Stop else Symbols.PlayArrow,
-                tooltipText = if (state.status == BookSourceDebugStatus.Running) "停止" else "开始调试",
+                tooltipText = if (state.status == BookSourceDebugStatus.Running) {
+                    stringResource(R.string.x_rss_stop)
+                } else {
+                    stringResource(R.string.x_rss_start_debug)
+                },
             )
         },
     ) { padding ->
@@ -121,7 +127,11 @@ fun BookSourceDebugScreen(
             if (visibleEntries.isEmpty()) {
                 item(key = "empty") {
                     EmptyMessage(
-                        message = if (state.status == BookSourceDebugStatus.Running) "等待调试日志…" else "输入内容并开始调试",
+                        message = if (state.status == BookSourceDebugStatus.Running) {
+                            stringResource(R.string.x_book_import_debug_waiting)
+                        } else {
+                            stringResource(R.string.x_rss_debug_input_hint)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(240.dp),
@@ -279,36 +289,44 @@ fun DebugEntryCard(
 }
 
 private val Debug.EventKind.title: String
-    get() = when (this) {
-        Debug.EventKind.Message -> "过程"
-        Debug.EventKind.SearchSource -> "搜索/发现响应"
-        Debug.EventKind.InfoSource -> "详情响应"
-        Debug.EventKind.TocSource -> "目录响应"
-        Debug.EventKind.ContentSource -> "正文响应"
-        Debug.EventKind.Error -> "错误"
-        Debug.EventKind.Completed -> "完成"
-    }
+    @Composable get() = stringResource(
+        when (this) {
+            Debug.EventKind.Message -> R.string.x_book_import_steps
+            Debug.EventKind.SearchSource -> R.string.x_book_import_kind_search_source
+            Debug.EventKind.InfoSource -> R.string.x_book_import_kind_info_source
+            Debug.EventKind.TocSource -> R.string.x_book_import_kind_toc_source
+            Debug.EventKind.ContentSource -> R.string.x_book_import_kind_content_source
+            Debug.EventKind.Error -> R.string.x_book_import_error
+            Debug.EventKind.Completed -> R.string.x_book_import_completed
+        }
+    )
 
-private val BookSourceDebugTarget.title
-    get() = when (this) {
-        BookSourceDebugTarget.Search -> "搜索"
-        BookSourceDebugTarget.Explore -> "发现"
-        BookSourceDebugTarget.Info -> "详情"
-        BookSourceDebugTarget.Toc -> "目录"
-        BookSourceDebugTarget.Content -> "正文"
-    }
-private val BookSourceDebugTarget.hint
-    get() = when (this) {
-        BookSourceDebugTarget.Search -> "搜索关键字"
-        BookSourceDebugTarget.Explore -> "发现 URL"
-        BookSourceDebugTarget.Info -> "详情页 URL"
-        BookSourceDebugTarget.Toc -> "目录页 URL"
-        BookSourceDebugTarget.Content -> "正文页 URL"
-    }
-private val BookSourceDebugFilter.title
-    get() = when (this) {
-        BookSourceDebugFilter.All -> "全部"
-        BookSourceDebugFilter.Messages -> "过程"
-        BookSourceDebugFilter.Sources -> "响应"
-        BookSourceDebugFilter.Errors -> "错误"
-    }
+private val BookSourceDebugTarget.title: String
+    @Composable get() = stringResource(
+        when (this) {
+            BookSourceDebugTarget.Search -> R.string.x_rss_search
+            BookSourceDebugTarget.Explore -> R.string.x_book_import_target_explore
+            BookSourceDebugTarget.Info -> R.string.x_book_import_target_info
+            BookSourceDebugTarget.Toc -> R.string.x_book_import_target_toc
+            BookSourceDebugTarget.Content -> R.string.x_web_reader_chapter_body
+        }
+    )
+private val BookSourceDebugTarget.hint: String
+    @Composable get() = stringResource(
+        when (this) {
+            BookSourceDebugTarget.Search -> R.string.x_rss_search_keyword
+            BookSourceDebugTarget.Explore -> R.string.x_book_import_hint_explore_url
+            BookSourceDebugTarget.Info -> R.string.x_book_import_hint_info_url
+            BookSourceDebugTarget.Toc -> R.string.x_book_import_hint_toc_url
+            BookSourceDebugTarget.Content -> R.string.x_book_import_hint_content_url
+        }
+    )
+private val BookSourceDebugFilter.title: String
+    @Composable get() = stringResource(
+        when (this) {
+            BookSourceDebugFilter.All -> R.string.x_rss_filter_all
+            BookSourceDebugFilter.Messages -> R.string.x_book_import_steps
+            BookSourceDebugFilter.Sources -> R.string.x_book_import_filter_responses
+            BookSourceDebugFilter.Errors -> R.string.x_book_import_error
+        }
+    )

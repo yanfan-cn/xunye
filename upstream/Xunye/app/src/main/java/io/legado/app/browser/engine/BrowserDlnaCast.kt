@@ -2,6 +2,7 @@ package io.legado.app.browser.engine
 
 import android.content.Context
 import android.net.wifi.WifiManager
+import io.legado.app.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
@@ -17,6 +18,7 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import splitties.init.appCtx
 
 /**
  * SPEC-136: lightweight DLNA MediaRenderer discovery + AVTransport SetAVTransportURI/Play.
@@ -88,7 +90,10 @@ object BrowserDlnaCast {
     suspend fun castUrl(device: Device, mediaUrl: String, title: String = ""): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val meta = didlLite(mediaUrl, title.ifBlank { "Video" })
+                val meta = didlLite(
+                    mediaUrl,
+                    title.ifBlank { appCtx.getString(R.string.x_engine_dlna_default_title) },
+                )
                 soap(
                     device.controlUrl,
                     "SetAVTransportURI",
@@ -126,7 +131,7 @@ object BrowserDlnaCast {
         val factory = XmlPullParserFactory.newInstance()
         val parser = factory.newPullParser()
         parser.setInput(xml.reader())
-        var friendly = "DLNA 设备"
+        var friendly = appCtx.getString(R.string.x_engine_dlna_device)
         var controlUrl: String? = null
         var inAvTransport = false
         var eventType = parser.eventType
@@ -195,7 +200,7 @@ object BrowserDlnaCast {
         stream?.let { BufferedReader(InputStreamReader(it)).use { r -> r.readText() } }
         conn.disconnect()
         if (code !in 200..299) {
-            error("DLNA $action 失败 ($code)")
+            error(appCtx.getString(R.string.x_engine_dlna_action_failed, action, code))
         }
     }
 

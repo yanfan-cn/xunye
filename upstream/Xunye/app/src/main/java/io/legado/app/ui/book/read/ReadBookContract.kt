@@ -3,6 +3,7 @@ package io.legado.app.ui.book.read
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import io.legado.app.R
 import io.legado.app.constant.ReadMenuBlurMode
 import io.legado.app.constant.ReadMenuBlurStyle
 import io.legado.app.data.entities.Book
@@ -31,6 +32,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlin.uuid.Uuid
+import splitties.init.appCtx
 
 @Stable
 data class ReminderUiState(
@@ -71,7 +73,7 @@ sealed interface ReadBookMenuRoute {
 @Stable
 data class ReadBookStyleConfig(
     val styleSelect: Int = 0,
-    val styleName: String = "文字",
+    val styleName: String = appCtx.getString(R.string.text),
     val bgAlpha: Float = 1f,
     // Day mode
     val bgType: Int = 0,

@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.legado.app.R
 import io.legado.app.browser.engine.NtpWallpaperStore
+import io.legado.app.domain.gateway.AppLocaleGateway
 import io.legado.app.domain.gateway.AppShellSettingsGateway
 import io.legado.app.domain.gateway.ThemeSettingsGateway
 import io.legado.app.help.config.LocalConfig
+import io.legado.app.help.storage.LocalizedAssets
 import io.legado.app.help.config.ThemeConfigStore
 import io.legado.app.ui.theme.ChromeSurfaceStyle
 import io.legado.app.ui.theme.ChromeSurfaceStylePolicy
@@ -21,6 +23,7 @@ import splitties.init.appCtx
 class OnboardingViewModel(
     private val themeSettingsGateway: ThemeSettingsGateway,
     private val appShellSettingsGateway: AppShellSettingsGateway,
+    private val appLocaleGateway: AppLocaleGateway,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -29,6 +32,7 @@ class OnboardingViewModel(
             featuresIntro = readAsset("onboardingFeatures.md"),
             theme = themeSettingsGateway.currentSettings,
             themeMode = appShellSettingsGateway.currentSettings.themeMode,
+            language = appLocaleGateway.currentLanguage,
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -48,6 +52,18 @@ class OnboardingViewModel(
                 _uiState.update { it.copy(themeMode = shell.themeMode) }
             }
         }
+        // SPEC-275: 语言变化后重新读取本地化资产，并同步入口选中态。
+        viewModelScope.launch {
+            appLocaleGateway.language.collect { language ->
+                _uiState.update {
+                    it.copy(
+                        language = language,
+                        privacyPolicy = readAsset("privacyPolicy.md"),
+                        featuresIntro = readAsset("onboardingFeatures.md"),
+                    )
+                }
+            }
+        }
     }
 
     fun onIntent(intent: OnboardingIntent) {
@@ -55,6 +71,7 @@ class OnboardingViewModel(
             OnboardingIntent.Next -> nextPage()
             OnboardingIntent.Prev -> previousPage()
             is OnboardingIntent.SelectTheme -> selectTheme(intent.value)
+            is OnboardingIntent.SetLanguage -> appLocaleGateway.setLanguage(intent.value)
             is OnboardingIntent.SetThemeMode -> viewModelScope.launch {
                 appShellSettingsGateway.update { it.copy(themeMode = intent.value) }
                 _effects.tryEmit(OnboardingEffect.ApplyDayNight)
@@ -120,7 +137,5 @@ class OnboardingViewModel(
     }
 
     private fun readAsset(fileName: String): String =
-        runCatching {
-            appCtx.assets.open(fileName).bufferedReader().use { it.readText() }
-        }.getOrDefault("")
+        LocalizedAssets.readText(appCtx, fileName)
 }

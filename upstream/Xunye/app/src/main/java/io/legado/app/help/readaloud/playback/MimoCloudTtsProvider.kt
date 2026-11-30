@@ -1,6 +1,7 @@
 package io.legado.app.help.readaloud.playback
 
 import android.util.Base64
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -11,6 +12,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import splitties.init.appCtx
 import java.io.ByteArrayOutputStream
 
 internal class MimoCloudTtsProvider : CloudTtsProvider {
@@ -22,9 +24,15 @@ internal class MimoCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.apiKey.isNotBlank()) { "MiMo API Key 不能为空" }
-        require(engine.model.isNotBlank()) { "MiMo 模型不能为空" }
-        require(request.text.isNotBlank()) { "朗读文本不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_mimo_key_required)
+        }
+        require(engine.model.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_mimo_model_required)
+        }
+        require(request.text.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_error_empty_text)
+        }
         val expression = request.style.takeIf(String::isNotBlank)?.let { "($it)" }.orEmpty()
         val messages = JSONArray().apply {
             request.instructions.takeIf(String::isNotBlank)?.let { instruction ->
@@ -64,7 +72,9 @@ internal class MimoCloudTtsProvider : CloudTtsProvider {
                 }
             }
             val bytes = pcm.toByteArray()
-            require(bytes.isNotEmpty()) { "MiMo TTS 没有返回音频数据" }
+            require(bytes.isNotEmpty()) {
+                appCtx.getString(R.string.x_readaloud_mimo_no_audio)
+            }
             CloudTtsAudio(pcm16MonoToWav(bytes, SAMPLE_RATE), "wav", SAMPLE_RATE)
         }
     }
@@ -75,7 +85,12 @@ internal class MimoCloudTtsProvider : CloudTtsProvider {
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
         val STYLES = listOf("开心", "悲伤", "愤怒", "惊讶", "恐惧", "厌恶", "小声", "平静")
         val BUILT_IN_VOICES = listOf(
-            CloudTtsVoiceDescriptor("mimo_default", "MiMo 默认", styles = STYLES, sampleRate = SAMPLE_RATE),
+            CloudTtsVoiceDescriptor(
+                "mimo_default",
+                appCtx.getString(R.string.x_readaloud_mimo_default_voice),
+                styles = STYLES,
+                sampleRate = SAMPLE_RATE,
+            ),
             CloudTtsVoiceDescriptor("冰糖", "冰糖", "zh-CN", "Female", STYLES, sampleRate = SAMPLE_RATE),
             CloudTtsVoiceDescriptor("茉莉", "茉莉", "zh-CN", "Female", STYLES, sampleRate = SAMPLE_RATE),
             CloudTtsVoiceDescriptor("苏打", "苏打", "zh-CN", "Male", STYLES, sampleRate = SAMPLE_RATE),

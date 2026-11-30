@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: 浏览器 UI 中文回退（简体） -->
+    <string name="x_browser_privacy_title">隐私与安全</string>
+    <string name="x_browser_privacy_cookies">Cookie</string>
+    <string name="x_browser_privacy_allow_cookies">允许 Cookie</string>
+    <string name="x_browser_privacy_allow_cookies_desc">关闭后网站将无法读写 Cookie（可能影响登录状态）</string>
+    <string name="x_browser_privacy_allow_third_party">允许第三方 Cookie</string>
+    <string name="x_browser_privacy_allow_third_party_desc">关闭可减少跨站跟踪；部分嵌入登录可能受影响</string>
+    <string name="x_browser_privacy_security">安全</string>
+    <string name="x_browser_privacy_safe_browsing">安全浏览（Safe Browsing）</string>
+    <string name="x_browser_privacy_safe_browsing_desc">在内核支持时拦截已知危险网站；部分 Aloha 构建可能无此接口</string>
+    <string name="x_browser_privacy_clear_data">清除浏览数据</string>
+    <string name="x_browser_privacy_clear_data_desc">Cookie、缓存、历史等</string>
+    <string name="x_browser_clear_title">删除浏览数据</string>
+    <string name="x_browser_clear_on_exit">在退出时清除浏览数据</string>
+    <string name="x_browser_clear_on">开</string>
+    <string name="x_browser_clear_off">关</string>
+    <string name="x_browser_clear_time_range">时间范围</string>
+    <string name="x_browser_clear_range_hour">过去一小时</string>
+    <string name="x_browser_clear_range_day">过去 24 小时</string>
+    <string name="x_browser_clear_range_week">过去 7 天</string>
+    <string name="x_browser_clear_range_four_weeks">过去 4 周</string>
+    <string name="x_browser_clear_range_all">全部时间</string>
+    <string name="x_browser_clear_none">无</string>
+    <string name="x_browser_clear_count_records">%1$d 条</string>
+    <string name="x_browser_clear_count_items">%1$d 项</string>
+    <string name="x_browser_clear_cookies_summary">将使你从大多数网站退出登录。</string>
+    <string name="x_browser_clear_cache_small">小于 1 MB。下次访问时，某些网站的加载速度可能会变慢。</string>
+    <string name="x_browser_clear_cache_size">约 %1$d MB。下次访问时，某些网站的加载速度可能会变慢。</string>
+    <string name="x_browser_clear_tabs_count">此设备上的 %1$d 个选项卡</string>
+    <string name="x_browser_clear_select_one">请至少选择一项</string>
+    <string name="x_browser_clear_deleted">已删除所选数据</string>
+    <string name="x_browser_clear_failed">删除失败</string>
+    <string name="x_browser_clear_delete">删除数据</string>
+    <string name="x_browser_clear_cat_history">浏览历史记录</string>
+    <string name="x_browser_clear_cat_cookies">Cookie 和站点数据</string>
+    <string name="x_browser_clear_cat_cache">缓存的图像和文件</string>
+    <string name="x_browser_clear_cat_tabs">标签页</string>
+    <string name="x_browser_clear_cat_passwords">保存的密码</string>
+    <string name="x_browser_clear_cat_autofill">自动填充表单数据</string>
+    <string name="x_browser_clear_cat_site_settings">网站设置</string>    <string name="x_browser_download_no_link">没有可下载的链接</string>
+    <string name="x_browser_download_unsupported">暂不支持此类型的下载</string>
+    <string name="x_browser_download_started">已开始下载 %1$s</string>
+    <string name="x_browser_download_failed">下载失败：%1$s</string>
+    <string name="x_browser_download_unknown_error">未知错误</string></resources>

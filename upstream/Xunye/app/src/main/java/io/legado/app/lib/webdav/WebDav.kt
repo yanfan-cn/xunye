@@ -2,6 +2,7 @@ package io.legado.app.lib.webdav
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.http.newCallResponse
@@ -27,6 +28,7 @@ import okhttp3.Response
 import org.intellij.lang.annotations.Language
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
+import splitties.init.appCtx
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -47,7 +49,8 @@ open class WebDav(
     companion object {
 
         fun fromPath(path: String): WebDav {
-            val id = AnalyzeUrl(path).serverID ?: throw WebDavException("没有serverID")
+            val id = AnalyzeUrl(path).serverID
+                ?: throw WebDavException(appCtx.getString(R.string.x_infra_webdav_no_server_id))
             val authorization = Authorization(id)
             return WebDav(path, authorization)
         }
@@ -388,10 +391,12 @@ open class WebDav(
     suspend fun upload(file: File, contentType: String = DEFAULT_CONTENT_TYPE) {
         kotlin.runCatching {
             withContext(IO) {
-                if (!file.exists()) throw WebDavException("文件不存在")
+                if (!file.exists()) throw WebDavException(
+                    appCtx.getString(R.string.x_infra_webdav_file_not_exist)
+                )
                 // 务必注意RequestBody不要嵌套，不然上传时内容可能会被追加多余的文件信息
                 val fileBody = file.asRequestBody(contentType.toMediaType())
-                val url = httpUrl ?: throw WebDavException("url不能为空")
+                val url = httpUrl ?: throw WebDavException(appCtx.getString(R.string.x_infra_webdav_url_empty))
                 webDavClient.newCallResponse {
                     url(url)
                     put(fileBody)
@@ -402,7 +407,9 @@ open class WebDav(
         }.onFailure {
             currentCoroutineContext().ensureActive()
             AppLog.put("WebDav上传失败\n${it.localizedMessage}", it)
-            throw WebDavException("WebDav上传失败\n${it.localizedMessage}")
+            throw WebDavException(
+                appCtx.getString(R.string.x_infra_webdav_upload_failed, it.localizedMessage)
+            )
         }
     }
 
@@ -412,7 +419,7 @@ open class WebDav(
         kotlin.runCatching {
             withContext(IO) {
                 val fileBody = byteArray.toRequestBody(contentType.toMediaType())
-                val url = httpUrl ?: throw NoStackTraceException("url不能为空")
+                val url = httpUrl ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_webdav_url_empty))
                 webDavClient.newCallResponse {
                     url(url)
                     put(fileBody)
@@ -423,7 +430,9 @@ open class WebDav(
         }.onFailure {
             currentCoroutineContext().ensureActive()
             AppLog.put("WebDav上传失败\n${it.localizedMessage}", it)
-            throw WebDavException("WebDav上传失败\n${it.localizedMessage}")
+            throw WebDavException(
+                appCtx.getString(R.string.x_infra_webdav_upload_failed, it.localizedMessage)
+            )
         }
     }
 
@@ -433,7 +442,7 @@ open class WebDav(
         kotlin.runCatching {
             withContext(IO) {
                 val fileBody = uri.toRequestBody(contentType.toMediaType())
-                val url = httpUrl ?: throw NoStackTraceException("url不能为空")
+                val url = httpUrl ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_webdav_url_empty))
                 webDavClient.newCallResponse {
                     url(url)
                     put(fileBody)
@@ -444,13 +453,17 @@ open class WebDav(
         }.onFailure {
             currentCoroutineContext().ensureActive()
             AppLog.put("WebDav上传失败\n${it.localizedMessage}", it)
-            throw WebDavException("WebDav上传失败\n${it.localizedMessage}")
+            throw WebDavException(
+                appCtx.getString(R.string.x_infra_webdav_upload_failed, it.localizedMessage)
+            )
         }
     }
 
     @Throws(WebDavException::class)
     suspend fun downloadInputStream(): InputStream {
-        val url = httpUrl ?: throw WebDavException("WebDav下载出错\nurl为空")
+        val url = httpUrl ?: throw WebDavException(
+            appCtx.getString(R.string.x_infra_webdav_download_url_empty)
+        )
         val byteStream = webDavClient.newCallResponse {
             url(url)
         }.apply {
@@ -505,7 +518,12 @@ open class WebDav(
                     message ?: "$path doesn't exist. code:${response.code}"
                 )
             }
-            throw WebDavException(message ?: "未知错误 code:${response.code}")
+            throw WebDavException(
+                message ?: appCtx.getString(
+                    R.string.x_infra_webdav_unknown_error_code,
+                    response.code,
+                )
+            )
         }
     }
 

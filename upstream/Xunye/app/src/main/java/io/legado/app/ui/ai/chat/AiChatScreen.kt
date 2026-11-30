@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import splitties.init.appCtx
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -857,11 +858,11 @@ private fun formatRelativeTime(timestamp: Long): String {
     val hours = TimeUnit.MILLISECONDS.toHours(diff)
     val days = TimeUnit.MILLISECONDS.toDays(diff)
     return when {
-        minutes < 1 -> "刚刚"
-        minutes < 60 -> "${minutes}分钟前"
-        hours < 24 -> "${hours}小时前"
-        days < 7 -> "${days}天前"
-        days < 30 -> "${days / 7}周前"
+        minutes < 1 -> appCtx.getString(R.string.x_ai_just_now)
+        minutes < 60 -> appCtx.getString(R.string.x_ai_minutes_ago, minutes)
+        hours < 24 -> appCtx.getString(R.string.x_ai_hours_ago, hours)
+        days < 7 -> appCtx.getString(R.string.x_ai_days_ago, days)
+        days < 30 -> appCtx.getString(R.string.x_ai_weeks_ago, days / 7)
         else -> {
             val sdf = SimpleDateFormat("MM/dd", Locale.getDefault())
             sdf.format(Date(timestamp))

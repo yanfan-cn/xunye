@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -33,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -41,8 +41,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -361,18 +364,33 @@ internal fun ToolButtonItem(
         }
         if (state.menuConfig.readMenuIconShowText) {
             Spacer(Modifier.height(2.dp))
-            Text(
-                text = button.description,
-                style = LegadoTheme.typography.labelSmall.copy(
-                    shadow = menuTextShadow
-                ),
-                color = labelColor,
-                maxLines = 1,
-                modifier = Modifier.wrapContentWidth(
-                    align = Alignment.CenterHorizontally,
-                    unbounded = true,
-                ),
-            )
+            // SPEC-277: 固定两行高度（含系统字体缩放），标签换行不再顶起图标，
+            // 同一行所有功能键的图标保持同一高度。
+            val labelHeight = with(LocalDensity.current) { 22.sp.toDp() }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(labelHeight),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Text(
+                    text = button.description,
+                    style = LegadoTheme.typography.labelSmall.copy(
+                        shadow = menuTextShadow
+                    ),
+                    fontSize = 9.sp,
+                    lineHeight = 11.sp,
+                    color = labelColor,
+                    maxLines = 2,
+                    softWrap = true,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    // SPEC-276: 文字限制在本格宽度内并留边距，禁止向相邻键溢出。
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp),
+                )
+            }
         }
     }
 }

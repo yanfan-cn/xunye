@@ -63,12 +63,13 @@ data class BrowserShortcut(
 
 /** Customizable NTP shortcuts (Chrome-like speed dial). */
 class BrowserShortcutStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun list(): List<BrowserShortcut> {
         migrateDefaultsIfNeeded()
         val raw = prefs.getString(KEY, null)
-        if (raw.isNullOrBlank()) return defaultShortcuts()
+        if (raw.isNullOrBlank()) return defaultShortcuts(appContext)
         return try {
             val arr = JSONArray(raw)
             buildList {
@@ -84,7 +85,7 @@ class BrowserShortcutStore(context: Context) {
                 }
             }
         } catch (_: Throwable) {
-            defaultShortcuts()
+            defaultShortcuts(appContext)
         }
     }
 
@@ -116,7 +117,7 @@ class BrowserShortcutStore(context: Context) {
     /** SPEC-117 B1: force-replace defaults for installed users once. */
     fun migrateDefaultsIfNeeded() {
         if (!prefs.getBoolean(KEY_SPEC117, false)) {
-            saveAll(defaultShortcuts())
+            saveAll(defaultShortcuts(appContext))
             prefs.edit().putBoolean(KEY_SPEC117, true).apply()
         }
         // SPEC-160: append 巡页 default once without wiping user-edited shortcuts.
@@ -127,7 +128,7 @@ class BrowserShortcutStore(context: Context) {
         if (prefs.getBoolean(KEY_SPEC160_XUNYE, false)) return
         val current = listWithoutMigration()
         if (current.none { it.id == "xunye" }) {
-            saveAll(current + xunyeShortcut())
+            saveAll(current + xunyeShortcut(appContext))
         }
         prefs.edit().putBoolean(KEY_SPEC160_XUNYE, true).apply()
     }
@@ -135,7 +136,7 @@ class BrowserShortcutStore(context: Context) {
     /** Read persisted list without running migrations (avoids recursion). */
     private fun listWithoutMigration(): List<BrowserShortcut> {
         val raw = prefs.getString(KEY, null)
-        if (raw.isNullOrBlank()) return defaultShortcuts()
+        if (raw.isNullOrBlank()) return defaultShortcuts(appContext)
         return try {
             val arr = JSONArray(raw)
             buildList {
@@ -151,7 +152,7 @@ class BrowserShortcutStore(context: Context) {
                 }
             }
         } catch (_: Throwable) {
-            defaultShortcuts()
+            defaultShortcuts(appContext)
         }
     }
 
@@ -182,23 +183,39 @@ class BrowserShortcutStore(context: Context) {
         /** SPEC-152: 快捷书签变更版本号；NTP 订阅此流实现跨界面即时刷新。 */
         val version = kotlinx.coroutines.flow.MutableStateFlow(0L)
 
-        fun xunyeShortcut(): BrowserShortcut = BrowserShortcut(
+        fun xunyeShortcut(context: Context): BrowserShortcut = BrowserShortcut(
             id = "xunye",
-            title = "巡页",
+            title = context.getString(R.string.x_engine_brand_xunye),
             url = "https://share.feijipan.com/u/xcUCqQCUN",
         )
 
-        fun defaultShortcuts(): List<BrowserShortcut> = listOf(
-            BrowserShortcut("baidu", "百度", "https://www.baidu.com/"),
+        fun defaultShortcuts(context: Context): List<BrowserShortcut> = listOf(
+            BrowserShortcut(
+                "baidu",
+                context.getString(R.string.x_engine_brand_baidu),
+                "https://www.baidu.com/",
+            ),
             BrowserShortcut(
                 "bilibili",
-                "哔哩哔哩",
+                context.getString(R.string.x_engine_brand_bilibili),
                 "https://m.bilibili.com/?uc_biz_str=OPT%3ABACK_BTN_STYLE%400%7COPT%3ATOOLBAR_STYLE%401",
             ),
-            BrowserShortcut("rebang", "热榜", "https://rebang.open2hub.com"),
-            BrowserShortcut("ithome", "IT之家", "https://www.ithome.com/"),
-            BrowserShortcut("thepaper", "澎湃", "https://www.thepaper.cn/"),
-            xunyeShortcut(),
+            BrowserShortcut(
+                "rebang",
+                context.getString(R.string.x_engine_brand_trending),
+                "https://rebang.open2hub.com",
+            ),
+            BrowserShortcut(
+                "ithome",
+                context.getString(R.string.x_engine_brand_ithome),
+                "https://www.ithome.com/",
+            ),
+            BrowserShortcut(
+                "thepaper",
+                context.getString(R.string.x_engine_brand_thepaper),
+                "https://www.thepaper.cn/",
+            ),
+            xunyeShortcut(context),
         )
     }
 }

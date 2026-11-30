@@ -92,13 +92,13 @@ data class SearchBook(
         origins.add(origin)
     }
 
-    fun getDisplayLastChapterTitle(): String {
+    fun getDisplayLastChapterTitle(context: Context): String {
         latestChapterTitle?.let {
             if (it.isNotEmpty()) {
                 return it
             }
         }
-        return "无最新章节"
+        return context.getString(R.string.x_misc_no_latest_chapter)
     }
 
     fun trimIntro(context: Context): String {

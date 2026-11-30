@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274: web reader / web manga extraction (generated book metadata + in-place translate status) -->
+    <string name="x_web_reader_default_article_title">Web page article</string>
+    <string name="x_web_reader_default_manga_title">Web manga</string>
+    <string name="x_web_reader_author_web">Web</string>
+    <string name="x_web_reader_origin_browser">Browser</string>
+    <string name="x_web_reader_chapter_index">Chapter %1$d</string>
+    <string name="x_web_reader_chapter_default_title">Chapter</string>
+    <string name="x_web_reader_chapter_body">Content</string>
+    <string name="x_web_reader_current_chapter">Current chapter</string>
+
+    <string name="x_web_reader_translate_restored">Original text restored</string>
+    <string name="x_web_reader_translate_analyzing">Analyzing page…</string>
+    <string name="x_web_reader_translate_read_failed">Could not read the page text</string>
+    <string name="x_web_reader_translate_no_text">No translatable text on this page</string>
+    <string name="x_web_reader_translate_analyze_failed">Page analysis failed</string>
+    <string name="x_web_reader_translate_already_target">Page is already in the target language</string>
+    <string name="x_web_reader_translate_progress">Translating %1$d/%2$d…</string>
+    <string name="x_web_reader_translate_leftover">Translating leftover English…</string>
+    <string name="x_web_reader_translate_done_failed">Translation complete (%1$d segments failed or were retranslated)</string>
+    <string name="x_web_reader_translate_done">Translation complete</string>
+    <string name="x_web_reader_translate_need_android9">On-device translation requires Android 9 or later. Use Google or App AI instead.</string>
+    <string name="x_web_reader_translate_retrying">Retrying translation…</string>
+    <string name="x_web_reader_translate_unsupported_provider">Unsupported translation provider</string>
+    <string name="x_web_reader_translate_patched">Translated %1$d leftover segments</string>
+</resources>

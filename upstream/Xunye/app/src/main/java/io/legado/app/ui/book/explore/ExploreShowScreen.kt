@@ -228,12 +228,12 @@ fun ExploreShowScreen(
             horizontalArrangement = Arrangement.Center
         ) {
             AppText(
-                text = "布局列数",
+                text = stringResource(R.string.x_book_import_grid_columns),
                 style = LegadoTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Spacer(modifier = Modifier.width(12.dp))
             TextCard(
-                text = "${state.gridCount} 列",
+                text = stringResource(R.string.x_book_import_columns_count, state.gridCount),
                 textStyle = LegadoTheme.typography.titleSmall,
                 backgroundColor = LegadoTheme.colorScheme.onSheetContent,
                 verticalPadding = 4.dp,

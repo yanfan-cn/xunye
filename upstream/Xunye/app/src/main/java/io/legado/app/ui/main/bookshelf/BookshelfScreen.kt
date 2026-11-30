@@ -343,11 +343,15 @@ fun BookshelfScreen(
         openBook(bookUi.book, null)
     }
 
+    val uploadActionLabel = stringResource(R.string.x_settings_copy_link)
+    val uploadSuccessMessage = uiState.pendingUploadUrl?.let { url ->
+        stringResource(R.string.book_source_upload_success, url)
+    }
     LaunchedEffect(uiState.pendingUploadUrl) {
         val url = uiState.pendingUploadUrl ?: return@LaunchedEffect
         val result = snackbarHostState.showSnackbar(
-            message = "上传成功: $url",
-            actionLabel = "复制链接",
+            message = uploadSuccessMessage.orEmpty(),
+            actionLabel = uploadActionLabel,
             withDismissAction = true,
         )
         if (result == SnackbarResult.ActionPerformed) {
@@ -769,9 +773,7 @@ fun BookshelfScreen(
                         ) {
                             val selectedTabIndex =
                                 pagerState.currentPage.coerceIn(0, uiState.groups.size - 1)
-                            val tabTitles = remember(uiState.groups) {
-                                uiState.groups.map { it.groupName }
-                            }
+                            val tabTitles = uiState.groups.map { it.displayName() }
 
                             AppTabRow(
                                 tabTitles = tabTitles,
@@ -804,7 +806,7 @@ fun BookshelfScreen(
                                     ) { dismiss ->
                                         uiState.groups.forEachIndexed { index, group ->
                                             RoundDropdownMenuItem(
-                                                text = group.groupName,
+                                                text = group.displayName(),
                                                 onClick = {
                                                     if (uiState.isSearch) {
                                                         onIntent(BookshelfIntent.ChangeGroup(group.groupId))
@@ -851,7 +853,7 @@ fun BookshelfScreen(
 
                                                 allGroup?.let { group ->
                                                     RoundDropdownMenuItem(
-                                                        text = group.groupName,
+                                                        text = group.displayName(),
                                                         onClick = {
                                                             onIntent(BookshelfIntent.ChangeGroup(group.groupId))
                                                             dismiss()
@@ -869,7 +871,7 @@ fun BookshelfScreen(
 
                                                 hiddenGroups.forEach { group ->
                                                     RoundDropdownMenuItem(
-                                                        text = group.groupName,
+                                                        text = group.displayName(),
                                                         onClick = {
                                                             onIntent(BookshelfIntent.ChangeGroup(group.groupId))
                                                             dismiss()
@@ -1259,7 +1261,7 @@ fun BookshelfScreen(
                         ) { dismiss ->
                             uiState.groups.forEach { group ->
                                 RoundDropdownMenuItem(
-                                    text = group.groupName,
+                                    text = group.displayName(),
                                     onClick = {
                                         val targetIndex =
                                             uiState.groups.indexOfFirst { it.groupId == group.groupId }
@@ -1362,7 +1364,7 @@ private fun BookshelfTopBar(
                     TopBarNavigationButton(
                         onClick = onNavigateBackToBrowser,
                         symbol = Symbols.ArrowBack,
-                        contentDescription = "返回浏览器"
+                        contentDescription = stringResource(R.string.x_settings_back_to_browser)
                     )
                 }
             }

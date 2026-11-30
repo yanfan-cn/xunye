@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: RSS 文章 / 阅读 / 订阅源 / 订阅（简体中文回退） -->
+    <string name="x_rss_source_not_found">源不存在</string>
+    <string name="x_rss_source_variable_comment">源变量可在js中通过source.getVariable()获取</string>
+    <string name="x_rss_redirect_policy_updated">重定向策略已更新</string>
+    <string name="x_rss_search">搜索</string>
+    <string name="x_rss_save_failed">保存失败: %1$s</string>
+    <string name="x_rss_content_load_failed">加载正文失败\n%1$s</string>
+    <string name="x_rss_rss_source_not_found">订阅源不存在</string>
+    <string name="x_rss_save_to_gallery_failed">保存到相册失败</string>
+    <string name="x_rss_save_image_failed">保存图片失败: %1$s</string>
+    <string name="x_rss_saved_to_gallery">已保存到相册</string>
+    <string name="x_rss_redirect_allow_all">允许所有跳转</string>
+    <string name="x_rss_redirect_ask_always">总是询问</string>
+    <string name="x_rss_redirect_ask_cross_origin">跨域询问</string>
+    <string name="x_rss_redirect_ask_same_domain_block_cross">同域询问，跨域拦截</string>
+    <string name="x_rss_redirect_block_cross_origin">拦截跨域</string>
+    <string name="x_rss_redirect_block_all">拦截所有</string>
+    <string name="x_rss_login_not_configured">源未配置登录</string>
+    <string name="x_rss_redirect_request_title">重定向请求</string>
+    <string name="x_rss_redirect_request_message">是否允许页面跳转？\n\n来源：%1$s\n目标：%2$s</string>
+    <string name="x_rss_unknown">未知</string>
+    <string name="x_rss_allow">允许</string>
+    <string name="x_rss_deny">拒绝</string>
+    <string name="x_rss_redirect_blocked">已阻止重定向</string>
+    <string name="x_rss_cross_origin_redirect_blocked">已阻止跨域重定向</string>
+    <string name="x_rss_off_domain_navigation_blocked">已阻止域外跳转</string>
+    <string name="x_rss_selected_text_empty">未获取到选中文本，请重试</string>
+    <string name="x_rss_system_webview_disabled">系统 WebView 已禁用（巡页使用 Aloha 主浏览器）</string>
+
+    <string name="x_rss_debug_title">调试</string>
+    <string name="x_rss_clear_log">清空日志</string>
+    <string name="x_rss_stop">停止</string>
+    <string name="x_rss_start_debug">开始调试</string>
+    <string name="x_rss_debug_input_hint">输入内容并开始调试</string>
+    <string name="x_rss_log_details">日志详情</string>
+    <string name="x_rss_target_sort">分类</string>
+    <string name="x_rss_target_content">内容</string>
+    <string name="x_rss_search_keyword">搜索关键字</string>
+    <string name="x_rss_sort_url_hint">分类 URL</string>
+    <string name="x_rss_content_url_hint">内容页 URL 或 @js 链接</string>
+    <string name="x_rss_filter_all">全部</string>
+    <string name="x_rss_filter_messages">过程</string>
+    <string name="x_rss_filter_sources">响应</string>
+    <string name="x_rss_filter_errors">错误</string>
+    <string name="x_rss_rss_source_not_loaded">未获取到订阅源</string>
+    <string name="x_rss_debug_content_empty">调试内容不能为空</string>
+    <string name="x_rss_example_mine">我的</string>
+    <string name="x_rss_example_system">系统</string>
+
+    <string name="x_rss_clipboard_empty">剪贴板为空</string>
+    <string name="x_rss_type_value">类型：%1$s</string>
+    <string name="x_rss_layout_value">布局：%1$s</string>
+    <string name="x_rss_format_invalid">格式不对</string>
+    <string name="x_rss_format_incorrect">格式不正确</string>
+    <string name="x_rss_url_redirect_intercept_js">URL 跳转拦截 JS</string>
+    <string name="x_rss_group_manage">分组管理</string>
+    <string name="x_rss_subscription_type">订阅类型</string>
+</resources>

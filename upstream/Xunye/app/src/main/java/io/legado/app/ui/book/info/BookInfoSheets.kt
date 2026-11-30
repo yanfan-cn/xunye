@@ -257,7 +257,7 @@ fun ChangeCoverSheet(
             // SPEC-160: shared color / gradient templates (NTP + book info).
             item(span = { GridItemSpan(3) }) {
                 AppText(
-                    text = "配色封面",
+                    text = stringResource(R.string.x_book_detail_color_covers),
                     style = LegadoTheme.typography.titleSmallEmphasized,
                 )
             }
@@ -293,7 +293,7 @@ fun ChangeCoverSheet(
             if (galleryCovers.isNotEmpty()) {
                 item(span = { GridItemSpan(3) }) {
                     AppText(
-                        text = "相册封面",
+                        text = stringResource(R.string.x_book_detail_gallery_covers),
                         style = LegadoTheme.typography.titleSmallEmphasized,
                     )
                 }
@@ -308,7 +308,7 @@ fun ChangeCoverSheet(
                     ) {
                         AsyncImage(
                             model = uri,
-                            contentDescription = "相册封面",
+                            contentDescription = stringResource(R.string.x_book_detail_gallery_covers),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -316,7 +316,7 @@ fun ChangeCoverSheet(
                                 .clip(RoundedCornerShape(4.dp)),
                         )
                         AppText(
-                            text = "相册",
+                            text = stringResource(R.string.x_book_detail_album),
                             style = LegadoTheme.typography.labelSmallEmphasized,
                             maxLines = 1,
                         )
@@ -326,7 +326,7 @@ fun ChangeCoverSheet(
             if (pageCover != null) {
                 item(span = { GridItemSpan(3) }) {
                     AppText(
-                        text = "网页封面",
+                        text = stringResource(R.string.x_book_detail_web_covers),
                         style = LegadoTheme.typography.titleSmallEmphasized,
                     )
                 }
@@ -348,7 +348,7 @@ fun ChangeCoverSheet(
                                 .aspectRatio(5f / 7f),
                         )
                         AppText(
-                            text = "使用网页图片",
+                            text = stringResource(R.string.x_book_detail_use_web_image),
                             style = LegadoTheme.typography.labelSmallEmphasized,
                             maxLines = 2,
                         )
@@ -357,7 +357,7 @@ fun ChangeCoverSheet(
             }
             item(span = { GridItemSpan(3) }) {
                 AppText(
-                    text = "搜索封面",
+                    text = stringResource(R.string.x_book_detail_search_covers),
                     style = LegadoTheme.typography.titleSmallEmphasized,
                 )
             }

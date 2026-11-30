@@ -2,6 +2,7 @@ package io.legado.app.ui.rss.article
 
 import android.app.Application
 import androidx.lifecycle.MutableLiveData
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.data.entities.RssArticle
 import io.legado.app.data.entities.RssReadRecord
@@ -54,7 +55,7 @@ class RssSortViewModel(
     suspend fun loadSorts(sortUrl: String? = null, searchKey: String? = null): List<Pair<String, String>> {
         if (searchKey != null) {
             return rssSource?.searchUrl?.takeIf { it.isNotBlank() }?.let {
-                listOf("搜索" to it)
+                listOf(appCtx.getString(R.string.x_rss_search) to it)
             }.orEmpty()
         }
         sortUrl?.takeIf { it.isNotBlank() }?.let { url ->
@@ -139,7 +140,7 @@ class RssSortViewModel(
             rssRepository.updateRedirectPolicy(sourceUrl, redirectPolicy)
             rssSource?.redirectPolicy = redirectPolicy
         }.onError {
-            appCtx.toastOnUi("保存失败: ${it.localizedMessage}")
+            appCtx.toastOnUi(appCtx.getString(R.string.x_rss_save_failed, it.localizedMessage))
         }
     }
 }

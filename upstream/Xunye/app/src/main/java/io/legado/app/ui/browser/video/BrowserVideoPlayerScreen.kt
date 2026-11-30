@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,6 +105,7 @@ import kotlinx.coroutines.launch
 fun BrowserVideoPlayerScreen(
     offer: BrowserVideoOffer,
     inPipMode: Boolean = false,
+    playlistEnabled: Boolean = true,
     onClose: () -> Unit,
     onPrepared: () -> Unit = {},
     onVideoViewReady: (VideoView) -> Unit,
@@ -135,7 +137,15 @@ fun BrowserVideoPlayerScreen(
     var dlnaDevices by remember { mutableStateOf<List<BrowserDlnaCast.Device>>(emptyList()) }
     // SPEC-143: multi-video — sniffed list for the page + currently loaded entry.
     var playlistMenu by remember { mutableStateOf(false) }
-    val playlist by BrowserVideoOfferBus.offers.collectAsState()
+    val allOffers by BrowserVideoOfferBus.offers.collectAsState()
+    // SPEC-283: only the current page's videos; external launches have no playlist.
+    val playlist = remember(allOffers, offer.pageUrl, playlistEnabled) {
+        if (!playlistEnabled || offer.pageUrl.isBlank()) {
+            emptyList()
+        } else {
+            allOffers.filter { BrowserVideoOfferBus.belongsToPage(it, offer.pageUrl) }
+        }
+    }
     var currentOffer by remember { mutableStateOf(offer) }
     // SPEC-145 R2/R3: 更多菜单 + 分辨率档位。
     var moreMenu by remember { mutableStateOf(false) }
@@ -144,6 +154,9 @@ fun BrowserVideoPlayerScreen(
     var selectedQualityHeight by remember { mutableStateOf<Int?>(null) }
     // SPEC-147 R8/R9: 视频实际宽高（onPrepared 后提取），画中画/截图按此比例。
     var videoSize by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var videoRotation by remember { mutableIntStateOf(0) }
+    // SPEC-283: encoded (pre-rotation) size used as PixelCopy destination.
+    var videoCaptureSize by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val audioManager = remember { context.getSystemService(AudioManager::class.java) }
     var windowBrightness by remember {
         mutableFloatStateOf(
@@ -207,33 +220,58 @@ fun BrowserVideoPlayerScreen(
         if (vv == null) return
         var bestW = 0
         var bestH = 0
+        var bestRotation = 0
+        var bestEncodedW = 0
+        var bestEncodedH = 0
+        var selectedW = 0
+        var selectedH = 0
+        var selectedRotation = 0
+        var selectedEncodedW = 0
+        var selectedEncodedH = 0
         qualities = runCatching {
             val groups = vv.availableTracks?.get(RendererType.VIDEO) ?: return@runCatching emptyList()
             val list = mutableListOf<VideoQualityOption>()
             for (g in 0 until groups.length) {
                 val group = groups.get(g)
+                val selected = runCatching { vv.getSelectedTrackIndex(RendererType.VIDEO, g) }
+                    .getOrDefault(-1)
                 for (t in 0 until group.length) {
                     val format = group.getFormat(t)
                     val height = format.height
                     if (height > 0) list.add(VideoQualityOption(height, g, t))
                     val rotation = runCatching { format.rotationDegrees }.getOrDefault(0)
-                    val displayW = if (rotation % 180 == 0) format.width else format.height
-                    val displayH = if (rotation % 180 == 0) format.height else format.width
+                    val ratio = format.pixelWidthHeightRatio.takeIf { it > 0f } ?: 1f
+                    val encodedW = (format.width * ratio).toInt()
+                    val encodedH = format.height
+                    val displayW = if (rotation % 180 == 0) encodedW else encodedH
+                    val displayH = if (rotation % 180 == 0) encodedH else encodedW
                     if (displayW > 0 && displayH > 0 && displayW > bestW) {
                         bestW = displayW
                         bestH = displayH
+                        bestRotation = rotation
+                        bestEncodedW = encodedW
+                        bestEncodedH = encodedH
+                    }
+                    if (t == selected && displayW > 0 && displayH > 0) {
+                        selectedW = displayW
+                        selectedH = displayH
+                        selectedRotation = rotation
+                        selectedEncodedW = encodedW
+                        selectedEncodedH = encodedH
                     }
                 }
             }
             list.distinctBy { it.height }.sortedByDescending { it.height }
         }.getOrDefault(emptyList())
-        videoSize = if (bestW > 0 && bestH > 0) {
-            bestW to bestH
-        } else {
-            null
-        }
-        if (bestW > 0 && bestH > 0) {
-            activity.setVideoSize(bestW, bestH)
+        val useW = if (selectedW > 0) selectedW else bestW
+        val useH = if (selectedH > 0) selectedH else bestH
+        videoSize = if (useW > 0 && useH > 0) useW to useH else null
+        videoRotation = if (selectedW > 0) selectedRotation else bestRotation
+        val captureW = if (selectedW > 0) selectedEncodedW else bestEncodedW
+        val captureH = if (selectedW > 0) selectedEncodedH else bestEncodedH
+        videoCaptureSize = if (captureW > 0 && captureH > 0) captureW to captureH else null
+        if (useW > 0 && useH > 0) {
+            activity.setVideoSize(useW, useH)
         }
     }
 
@@ -248,14 +286,22 @@ fun BrowserVideoPlayerScreen(
                 vv.setTrack(RendererType.VIDEO, option.groupIndex, option.trackIndex)
             }
         }.onFailure {
-            Toast.makeText(context, it.message ?: "切换失败", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                it.message ?: context.getString(R.string.x_browser_d_quality_switch_failed),
+                Toast.LENGTH_SHORT,
+            ).show()
             return
         }
         if (resumeAt > 0L) vv.seekTo(resumeAt)
         selectedQualityHeight = option?.height
         Toast.makeText(
             context,
-            if (option == null) "已恢复自动分辨率" else "已切换至 ${option.height}P",
+            if (option == null) {
+                context.getString(R.string.x_browser_d_quality_auto_restored)
+            } else {
+                context.getString(R.string.x_browser_d_quality_switched, option.height)
+            },
             Toast.LENGTH_SHORT,
         ).show()
     }
@@ -372,6 +418,8 @@ fun BrowserVideoPlayerScreen(
             // SPEC-152: 换视频复位画面旋转与截图比例（feed 类连播避免用上一部的比例裁错）。
             LaunchedEffect(currentOffer.url) {
                 videoSize = null
+                videoRotation = 0
+                videoCaptureSize = null
             }
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
@@ -426,7 +474,12 @@ fun BrowserVideoPlayerScreen(
                                 vv.start()
                                 playing = true
                                 onPlayingChanged(true)
-                                onBackgroundService(true, currentOffer.title.ifBlank { "视频播放中" })
+                                onBackgroundService(
+                                    true,
+                                    currentOffer.title.ifBlank {
+                                        context.getString(R.string.x_browser_d_video_playing)
+                                    },
+                                )
                             } else {
                                 vv.pause()
                                 playing = false
@@ -448,7 +501,7 @@ fun BrowserVideoPlayerScreen(
                                     desktopUaRetry = true
                                     return true
                                 }
-                                errorText = "播放失败，请返回网页重试"
+                                errorText = context.getString(R.string.x_browser_d_playback_failed)
                                 return true
                             }
                         })
@@ -466,7 +519,8 @@ fun BrowserVideoPlayerScreen(
                             if (!desktopUaRetry) {
                                 desktopUaRetry = true
                             } else {
-                                errorText = err.message ?: "无法打开视频"
+                                errorText = err.message
+                                    ?: context.getString(R.string.x_browser_d_cannot_open_video)
                             }
                         }
                         videoViewRef = vv
@@ -489,8 +543,13 @@ fun BrowserVideoPlayerScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 val speedLabel = formatBandwidthLabel(bitrateEstimateBps)
+                val loadingText = if (bufferPercent > 0) {
+                    stringResource(R.string.x_browser_d_buffering, bufferPercent)
+                } else {
+                    stringResource(R.string.x_browser_d_loading)
+                }
                 val status = buildString {
-                    append(if (bufferPercent > 0) "缓冲 $bufferPercent%" else "加载中")
+                    append(loadingText)
                     if (speedLabel != null) {
                         append(" · ")
                         append(speedLabel)
@@ -615,14 +674,20 @@ fun BrowserVideoPlayerScreen(
                                         val lp = activity.window.attributes
                                         lp.screenBrightness = next
                                         activity.window.attributes = lp
-                                        gestureHint = "亮度 ${(next * 100).toInt()}%"
+                                        gestureHint = context.getString(
+                                            R.string.x_browser_d_brightness_percent,
+                                            (next * 100).toInt(),
+                                        )
                                     }
                                     GestureMode.Volume -> {
                                         val max = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
                                         val next = (startVol + (-totalDy / size.height * max).toInt())
                                             .coerceIn(0, max)
                                         audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
-                                        gestureHint = "音量 ${((next * 100f) / max).toInt()}%"
+                                        gestureHint = context.getString(
+                                            R.string.x_browser_d_volume_percent,
+                                            ((next * 100f) / max).toInt(),
+                                        )
                                     }
                                     GestureMode.Seek -> {
                                         if (!seekFired && abs(totalDx) > 48f) {
@@ -669,10 +734,17 @@ fun BrowserVideoPlayerScreen(
             val failed = item.status == BrowserDownloadStatus.FAILED
             val percent = item.progressPercent
             val label = when (item.status) {
-                BrowserDownloadStatus.COMPLETED -> "下载完成"
-                BrowserDownloadStatus.FAILED -> "下载失败"
-                BrowserDownloadStatus.PAUSED -> "下载已暂停"
-                else -> if (percent >= 0) "下载中 $percent%" else "下载中"
+                BrowserDownloadStatus.COMPLETED ->
+                    stringResource(R.string.x_browser_d_download_completed)
+                BrowserDownloadStatus.FAILED ->
+                    stringResource(R.string.x_browser_d_download_failed)
+                BrowserDownloadStatus.PAUSED ->
+                    stringResource(R.string.x_browser_d_download_paused)
+                else -> if (percent >= 0) {
+                    stringResource(R.string.x_browser_d_downloading_percent, percent)
+                } else {
+                    stringResource(R.string.x_browser_d_downloading)
+                }
             }
             AnimatedVisibility(
                 visible = true,
@@ -744,7 +816,7 @@ fun BrowserVideoPlayerScreen(
                         IconButton(onClick = { activeDownloadId = null }) {
                             SymbolIcon(
                                 Symbols.Close,
-                                "关闭",
+                                stringResource(R.string.close),
                                 tint = scheme.onSurface,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -764,7 +836,9 @@ fun BrowserVideoPlayerScreen(
             ) {
                 Text(text = err, color = Color.White)
                 Spacer(modifier = Modifier.height(12.dp))
-                TextButton(onClick = onClose) { Text("返回", color = Color.White) }
+                TextButton(onClick = onClose) {
+                    Text(stringResource(R.string.back), color = Color.White)
+                }
             }
         }
 
@@ -781,7 +855,12 @@ fun BrowserVideoPlayerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onClose) {
-                    SymbolIcon(Symbols.ArrowBack, "返回", tint = Color.White, modifier = Modifier.size(24.dp))
+                    SymbolIcon(
+                        Symbols.ArrowBack,
+                        stringResource(R.string.back),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
                 Text(
                     text = currentOffer.title.ifBlank { Uri.parse(currentOffer.url).host.orEmpty() },
@@ -795,7 +874,12 @@ fun BrowserVideoPlayerScreen(
                 if (playlist.size > 1) {
                     Box {
                         IconButton(onClick = { playlistMenu = true }) {
-                            SymbolIcon(playlistSymbol, "选集", tint = Color.White, modifier = Modifier.size(24.dp))
+                            SymbolIcon(
+                                playlistSymbol,
+                                stringResource(R.string.x_browser_d_playlist),
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                         DropdownMenu(
                             expanded = playlistMenu,
@@ -818,7 +902,10 @@ fun BrowserVideoPlayerScreen(
                                     },
                                     trailingIcon = {
                                         if (item.url == currentOffer.url) {
-                                            SymbolIcon(Symbols.PlayArrow, "当前播放")
+                                            SymbolIcon(
+                                                Symbols.PlayArrow,
+                                                stringResource(R.string.x_browser_d_now_playing),
+                                            )
                                         }
                                     },
                                     onClick = {
@@ -844,7 +931,12 @@ fun BrowserVideoPlayerScreen(
                 // SPEC-145 R2: 更多菜单（投屏/下载/分辨率/重新播放）。
                 Box {
                     IconButton(onClick = { moreMenu = true }) {
-                        SymbolIcon(moreSymbol, "更多", tint = Color.White, modifier = Modifier.size(24.dp))
+                        SymbolIcon(
+                            moreSymbol,
+                            stringResource(R.string.more),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                     DropdownMenu(
                         expanded = moreMenu,
@@ -853,15 +945,23 @@ fun BrowserVideoPlayerScreen(
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         DropdownMenuItem(
-                            text = { Text("加入收藏") },
+                            text = { Text(stringResource(R.string.browser_add_favorite)) },
                             leadingIcon = {
-                                SymbolIcon(Symbols.BookmarkAdd, "加入收藏", modifier = Modifier.size(22.dp))
+                                SymbolIcon(
+                                    Symbols.BookmarkAdd,
+                                    stringResource(R.string.browser_add_favorite),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             },
                             onClick = {
                                 moreMenu = false
                                 val page = currentOffer.pageUrl.trim()
                                 if (!page.startsWith("http")) {
-                                    Toast.makeText(context, "当前没有可收藏的链接", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.x_browser_d_no_favorite_link),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
                                 } else {
                                     BrowseStore(context).addBookmark(
                                         page,
@@ -876,9 +976,43 @@ fun BrowserVideoPlayerScreen(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("投屏") },
+                            text = { Text(stringResource(R.string.x_browser_d_listen_video)) },
                             leadingIcon = {
-                                SymbolIcon(Symbols.Cast, "投屏", modifier = Modifier.size(22.dp))
+                                SymbolIcon(
+                                    Symbols.Headphones,
+                                    stringResource(R.string.x_browser_d_listen_video),
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            },
+                            onClick = {
+                                moreMenu = false
+                                val vv = videoViewRef ?: return@DropdownMenuItem
+                                val audioTracks = vv.availableTracks?.get(RendererType.AUDIO)
+                                if (audioTracks != null && audioTracks.length == 0) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.x_browser_d_no_audio_track),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                    return@DropdownMenuItem
+                                }
+                                BrowserVideoPlaybackService.startAudio(
+                                    context = context,
+                                    offer = currentOffer,
+                                    startPositionMs = vv.currentPosition,
+                                    fromVideo = true,
+                                )
+                                activity.finish()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.x_browser_d_cast)) },
+                            leadingIcon = {
+                                SymbolIcon(
+                                    Symbols.Cast,
+                                    stringResource(R.string.x_browser_d_cast),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             },
                             onClick = {
                                 moreMenu = false
@@ -892,9 +1026,13 @@ fun BrowserVideoPlayerScreen(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("下载") },
+                            text = { Text(stringResource(R.string.action_download)) },
                             leadingIcon = {
-                                SymbolIcon(Symbols.Download, "下载", modifier = Modifier.size(22.dp))
+                                SymbolIcon(
+                                    Symbols.Download,
+                                    stringResource(R.string.action_download),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             },
                             onClick = {
                                 moreMenu = false
@@ -924,16 +1062,24 @@ fun BrowserVideoPlayerScreen(
                         )
                         DropdownMenuItem(
                             text = {
+                                val qualityHeight = selectedQualityHeight
                                 Text(
-                                    if (selectedQualityHeight == null) {
-                                        "分辨率 · 自动"
+                                    if (qualityHeight == null) {
+                                        stringResource(R.string.x_browser_d_quality_auto)
                                     } else {
-                                        "分辨率 · ${selectedQualityHeight}P"
+                                        stringResource(
+                                            R.string.x_browser_d_quality_current,
+                                            qualityHeight,
+                                        )
                                     },
                                 )
                             },
                             leadingIcon = {
-                                SymbolIcon(Symbols.Hd, "分辨率", modifier = Modifier.size(22.dp))
+                                SymbolIcon(
+                                    Symbols.Hd,
+                                    stringResource(R.string.x_browser_d_quality),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             },
                             onClick = {
                                 moreMenu = false
@@ -941,9 +1087,13 @@ fun BrowserVideoPlayerScreen(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text("重新播放") },
+                            text = { Text(stringResource(R.string.x_browser_d_replay)) },
                             leadingIcon = {
-                                SymbolIcon(Symbols.Replay, "重新播放", modifier = Modifier.size(22.dp))
+                                SymbolIcon(
+                                    Symbols.Replay,
+                                    stringResource(R.string.x_browser_d_replay),
+                                    modifier = Modifier.size(22.dp),
+                                )
                             },
                             onClick = {
                                 moreMenu = false
@@ -960,16 +1110,19 @@ fun BrowserVideoPlayerScreen(
                         if (qualities.size <= 1) {
                             // SPEC-145 拍板：MP4 单档显示「自动」+提示。
                             DropdownMenuItem(
-                                text = { Text("当前视频仅一种清晰度") },
+                                text = { Text(stringResource(R.string.x_browser_d_single_quality)) },
                                 onClick = { qualityMenu = false },
                                 enabled = false,
                             )
                         } else {
                             DropdownMenuItem(
-                                text = { Text("自动") },
+                                text = { Text(stringResource(R.string.x_browser_d_auto)) },
                                 trailingIcon = {
                                     if (selectedQualityHeight == null) {
-                                        SymbolIcon(Symbols.Check, "当前")
+                                        SymbolIcon(
+                                            Symbols.Check,
+                                            stringResource(R.string.x_browser_d_current),
+                                        )
                                     }
                                 },
                                 onClick = {
@@ -982,7 +1135,10 @@ fun BrowserVideoPlayerScreen(
                                     text = { Text("${option.height}P") },
                                     trailingIcon = {
                                         if (selectedQualityHeight == option.height) {
-                                            SymbolIcon(Symbols.Check, "当前")
+                                            SymbolIcon(
+                                                Symbols.Check,
+                                                stringResource(R.string.x_browser_d_current),
+                                            )
                                         }
                                     },
                                     onClick = {
@@ -1007,13 +1163,33 @@ fun BrowserVideoPlayerScreen(
                 IconButton(
                     onClick = {
                         val vv = videoViewRef ?: return@IconButton
-                        BrowserVideoCapture.captureToPictures(vv, currentOffer.title, videoAspect = videoSize) { result ->
+                        val size = videoCaptureSize
+                        if (size == null) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.x_browser_d_capture_no_ratio),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            return@IconButton
+                        }
+                        BrowserVideoCapture.captureToPictures(
+                            root = vv,
+                            titleHint = currentOffer.title,
+                            captureWidth = size.first,
+                            captureHeight = size.second,
+                            rotationDegrees = videoRotation,
+                        ) { result ->
                             result.onSuccess {
-                                Toast.makeText(context, "截图已保存", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.x_browser_d_screenshot_saved),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    it.message ?: "截图失败",
+                                    it.message
+                                        ?: context.getString(R.string.x_browser_d_screenshot_failed),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }
@@ -1023,7 +1199,12 @@ fun BrowserVideoPlayerScreen(
                         .size(48.dp)
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape),
                 ) {
-                    SymbolIcon(photoSymbol, "截图", tint = Color.White, modifier = Modifier.size(24.dp))
+                    SymbolIcon(
+                        photoSymbol,
+                        stringResource(R.string.x_browser_d_screenshot),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
                 IconButton(
                     onClick = { toggleOrientation() },
@@ -1031,7 +1212,12 @@ fun BrowserVideoPlayerScreen(
                         .size(48.dp)
                         .background(Color.Black.copy(alpha = 0.5f), CircleShape),
                 ) {
-                    SymbolIcon(rotateSymbol, "旋转", tint = Color.White, modifier = Modifier.size(24.dp))
+                    SymbolIcon(
+                        rotateSymbol,
+                        stringResource(R.string.x_browser_d_rotate),
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
                 }
             }
 
@@ -1101,7 +1287,12 @@ fun BrowserVideoPlayerScreen(
                 ) {
                     Box {
                         IconButton(onClick = { speedMenu = true }) {
-                            SymbolIcon(speedSymbol, "倍速", tint = Color.White, modifier = Modifier.size(26.dp))
+                            SymbolIcon(
+                                speedSymbol,
+                                stringResource(R.string.x_browser_d_speed),
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp),
+                            )
                         }
                         DropdownMenu(expanded = speedMenu, onDismissRequest = { speedMenu = false }, shape = RoundedCornerShape(24.dp)) {
                             BrowserVideoSpeed.STEPS.forEach { speed ->
@@ -1117,7 +1308,12 @@ fun BrowserVideoPlayerScreen(
                         }
                     }
                     IconButton(onClick = { seekBy(-20_000L) }) {
-                        SymbolIcon(rewindSymbol, "后退20秒", tint = Color.White, modifier = Modifier.size(28.dp))
+                        SymbolIcon(
+                            rewindSymbol,
+                            stringResource(R.string.x_browser_d_rewind_20s),
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
                     IconButton(
                         onClick = {
@@ -1130,23 +1326,42 @@ fun BrowserVideoPlayerScreen(
                                 vv.start()
                                 playing = true
                                 onPlayingChanged(true)
-                                onBackgroundService(true, currentOffer.title.ifBlank { "视频播放中" })
+                                onBackgroundService(
+                                    true,
+                                    currentOffer.title.ifBlank {
+                                        context.getString(R.string.x_browser_d_video_playing)
+                                    },
+                                )
                             }
                         },
                     ) {
                         SymbolIcon(
                             if (playing) Symbols.Pause else Symbols.PlayArrow,
-                            if (playing) "暂停" else "播放",
+                            if (playing) {
+                                stringResource(R.string.pause)
+                            } else {
+                                stringResource(R.string.audio_play)
+                            },
                             tint = Color.White,
                             modifier = Modifier.size(36.dp),
                         )
                     }
                     IconButton(onClick = { seekBy(20_000L) }) {
-                        SymbolIcon(forwardSymbol, "前进20秒", tint = Color.White, modifier = Modifier.size(28.dp))
+                        SymbolIcon(
+                            forwardSymbol,
+                            stringResource(R.string.x_browser_d_forward_20s),
+                            tint = Color.White,
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
                     // SPEC-145 R4: 右下角截图键 → 画中画键（截图移至右侧侧栏）。
                     IconButton(onClick = { activity.enterPipMode() }) {
-                        SymbolIcon(pipSymbol, "画中画", tint = Color.White, modifier = Modifier.size(26.dp))
+                        SymbolIcon(
+                            pipSymbol,
+                            stringResource(R.string.x_browser_d_pip),
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
                     }
                 }
             }
@@ -1158,17 +1373,17 @@ fun BrowserVideoPlayerScreen(
             onDismissRequest = { dlnaDialog = false },
             // SPEC-147 R4: M3 Expressive 圆角。
             shape = RoundedCornerShape(24.dp),
-            title = { Text("投屏到电视") },
+            title = { Text(stringResource(R.string.x_browser_d_cast_to_tv)) },
             text = {
                 when {
                     dlnaLoading -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppCircularProgressIndicator(modifier = Modifier.size(24.dp))
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("正在搜索 DLNA 设备…")
+                            Text(stringResource(R.string.x_browser_d_dlna_searching))
                         }
                     }
-                    dlnaDevices.isEmpty() -> Text("未发现可用设备，请确认电视与手机在同一 Wi-Fi")
+                    dlnaDevices.isEmpty() -> Text(stringResource(R.string.x_browser_d_dlna_none))
                     else -> {
                         Column {
                             dlnaDevices.forEach { device ->
@@ -1185,10 +1400,17 @@ fun BrowserVideoPlayerScreen(
                                                 )
                                                 dlnaDialog = false
                                                 val msg = if (r.isSuccess) {
-                                                    "已发送到 ${device.friendlyName}"
+                                                    context.getString(
+                                                        R.string.x_browser_d_cast_sent,
+                                                        device.friendlyName,
+                                                    )
                                                 } else {
-                                                    val err = r.exceptionOrNull()?.message ?: "未知错误"
-                                                    "投屏失败：$err"
+                                                    val err = r.exceptionOrNull()?.message
+                                                        ?: context.getString(R.string.unknown_error)
+                                                    context.getString(
+                                                        R.string.x_browser_d_cast_failed,
+                                                        err,
+                                                    )
                                                 }
                                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                             }
@@ -1201,7 +1423,9 @@ fun BrowserVideoPlayerScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { dlnaDialog = false }) { Text("关闭") }
+                TextButton(onClick = { dlnaDialog = false }) {
+                    Text(stringResource(R.string.close))
+                }
             },
         )
     }

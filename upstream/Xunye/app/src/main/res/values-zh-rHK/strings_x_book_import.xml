@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: 书籍导入 / 缓存 / 书源调试 / 搜索内容 / 换源 / 发现 / 封面 / 搜索（简体中文回退） -->
+    <string name="x_book_import_manga_folder_added">漫畫目錄已加入書架</string>
+    <string name="x_book_import_manga_folder_failed">導入漫畫目錄失敗</string>
+    <string name="x_book_import_bookshelf_failed_reselect_folder">添加書架失敗，請嘗試重新選擇文件夾</string>
+    <string name="x_book_import_bookshelf_success">添加書架成功</string>
+    <string name="x_book_import_bookshelf_failed_reselect_file">添加書架失敗，請重新選擇書籍文件</string>
+    <string name="x_book_import_select_folder_first">請先選擇文件夾</string>
+    <string name="x_book_import_no_supported_files">未找到支持的書籍/漫畫文件</string>
+    <string name="x_book_import_scan_folder_failed">掃描文件夾出錯\n%1$s</string>
+    <string name="x_book_import_list_files_failed">獲取文件列表出錯\n%1$s</string>
+
+    <string name="x_book_import_reimport_title">是否重新加入閲讀列表？</string>
+    <string name="x_book_import_reimport_message">將會覆蓋書籍</string>
+    <string name="x_book_import_remote_books">遠程書籍</string>
+    <string name="x_book_import_sort_by_name">按名稱排序</string>
+    <string name="x_book_import_sort_by_time">按時間排序</string>
+    <string name="x_book_import_add_to_reading_list">添加至閲讀列表</string>
+    <string name="x_book_import_no_content">沒有內容</string>
+    <string name="x_book_import_backup_webdav_config">應用備份的 WebDav 配置</string>
+    <string name="x_book_import_name">名稱</string>
+    <string name="x_book_import_username">用户名</string>
+    <string name="x_book_import_password">密碼</string>
+    <string name="x_book_import_save">保存</string>
+    <string name="x_book_import_update">更新</string>
+    <string name="x_book_import_add">加入</string>
+
+    <string name="x_book_import_webdav_not_configured">沒有配置webDav</string>
+    <string name="x_book_import_init_webdav_failed">初始化webDav出錯:%1$s</string>
+    <string name="x_book_import_load_remote_books_failed">獲取webDav書籍出錯\n%1$s</string>
+    <string name="x_book_import_import_failed">導入出錯\n%1$s</string>
+    <string name="x_book_import_save_failed">保存出錯\n%1$s</string>
+
+    <string name="x_book_import_filter_title_author">篩選書名/作者</string>
+    <string name="x_book_import_content_downloaded">正文已下載</string>
+    <string name="x_book_import_downloading_content">下載正文</string>
+    <string name="x_book_import_downloading_images">下載圖片</string>
+    <string name="x_book_import_images_progress">圖片 %1$d/%2$d</string>
+    <string name="x_book_import_cache_queue_added">已加入緩存隊列: %1$d 章</string>
+    <string name="x_book_import_cache_queue_failed">加入緩存隊列失敗\n%1$s</string>
+    <string name="x_book_import_cache_deleted">緩存已刪除</string>
+    <string name="x_book_import_delete_cache_failed">刪除緩存失敗\n%1$s</string>
+    <string name="x_book_import_chapter_cache_queued">章節已加入緩存隊列</string>
+    <string name="x_book_import_chapter_cache_failed">章節緩存失敗\n%1$s</string>
+    <string name="x_book_import_chapter_cache_deleted">章節緩存已刪除</string>
+    <string name="x_book_import_delete_chapter_cache_failed">刪除章節緩存失敗\n%1$s</string>
+    <string name="x_book_import_download_summary">下載中:%1$d | 等待:%2$d | 暫停:%3$d | 失敗:%4$d | 已緩存:%5$d</string>
+
+    <string name="x_book_import_debug_waiting">等待調試日誌…</string>
+    <string name="x_book_import_steps">過程</string>
+    <string name="x_book_import_kind_search_source">搜索/發現響應</string>
+    <string name="x_book_import_kind_info_source">詳情響應</string>
+    <string name="x_book_import_kind_toc_source">目錄響應</string>
+    <string name="x_book_import_kind_content_source">正文響應</string>
+    <string name="x_book_import_error">錯誤</string>
+    <string name="x_book_import_completed">完成</string>
+    <string name="x_book_import_target_explore">發現</string>
+    <string name="x_book_import_target_info">詳情</string>
+    <string name="x_book_import_target_toc">目錄</string>
+    <string name="x_book_import_hint_explore_url">發現 URL</string>
+    <string name="x_book_import_hint_info_url">詳情頁 URL</string>
+    <string name="x_book_import_hint_toc_url">目錄頁 URL</string>
+    <string name="x_book_import_hint_content_url">正文頁 URL</string>
+    <string name="x_book_import_filter_responses">響應</string>
+    <string name="x_book_import_source_not_found">未獲取到書源</string>
+
+    <string name="x_book_import_wrong_format">格式不對</string>
+
+    <string name="x_book_import_results_count">共 %1$d 條結果</string>
+    <string name="x_book_import_search_content">搜索內容</string>
+    <string name="x_book_import_replace_on">替換開啓</string>
+    <string name="x_book_import_replace_off">替換關閉</string>
+    <string name="x_book_import_regex_on">正則開啓</string>
+    <string name="x_book_import_regex_off">正則關閉</string>
+    <string name="x_book_import_stop_search">停止搜索</string>
+    <string name="x_book_import_jump_current_chapter">跳轉到當前章節</string>
+    <string name="x_book_import_unknown_error">發生未知錯誤</string>
+    <string name="x_book_import_no_results">沒有找到相關內容！</string>
+    <string name="x_book_import_search_history">搜索歷史</string>
+    <string name="x_book_import_this_book_only">僅本書</string>
+    <string name="x_book_import_no_search_history">暫無搜索歷史</string>
+    <string name="x_book_import_clear_search_history">清除搜索歷史</string>
+
+    <string name="x_book_import_toc_load_failed">獲取目錄失敗</string>
+    <string name="x_book_import_content_load_failed">獲取正文出錯</string>
+
+    <string name="x_book_import_migrate_reading_progress">閲讀進度</string>
+    <string name="x_book_import_migrate_reading_progress_desc">若新源總章節比進度更少，閲讀進度將調整至最後一章。</string>
+    <string name="x_book_import_migrate_group_sort">分組和排序</string>
+    <string name="x_book_import_migrate_cover">自定義封面</string>
+    <string name="x_book_import_migrate_category_tags">分類與標籤</string>
+    <string name="x_book_import_migrate_remark">備註和自定義簡介</string>
+    <string name="x_book_import_migrate_read_settings">閲讀設置</string>
+    <string name="x_book_import_migrate_delete_downloaded">刪除已下載章節</string>
+
+    <string name="x_book_import_grid_columns">佈局列數</string>
+    <string name="x_book_import_columns_count">%1$d 列</string>
+    <string name="x_book_import_default_cover">默認封面</string>
+</resources>

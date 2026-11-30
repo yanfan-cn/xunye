@@ -1,6 +1,7 @@
 package io.legado.app.browser.reader
 
 import android.content.Context
+import io.legado.app.R
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -17,6 +18,7 @@ import com.google.gson.annotations.SerializedName
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import splitties.init.appCtx
 
 /**
  * Builds an ephemeral online image book from web-extracted image URLs
@@ -57,7 +59,9 @@ object WebMangaBookFactory {
             val filtered = WebMangaImageFilter.filter(candidates)
             AnalyzeResult(
                 kind = kind,
-                title = root.get("title")?.asString?.trim().orEmpty().ifBlank { "网页漫画" },
+                title = root.get("title")?.asString?.trim().orEmpty().ifBlank {
+                    appCtx.getString(R.string.x_web_reader_default_manga_title)
+                },
                 images = filtered.map { it.url },
                 candidates = filtered,
                 textLen = root.get("textLen")?.asInt ?: 0,
@@ -73,7 +77,9 @@ object WebMangaBookFactory {
                         "novel" -> Kind.Novel
                         else -> Kind.Unknown
                     },
-                    title = o.title?.trim().orEmpty().ifBlank { "网页漫画" },
+                    title = o.title?.trim().orEmpty().ifBlank {
+                        appCtx.getString(R.string.x_web_reader_default_manga_title)
+                    },
                     images = emptyList(),
                     textLen = o.textLen ?: 0,
                     imgCount = o.imgCount ?: 0,
@@ -166,10 +172,10 @@ object WebMangaBookFactory {
 
         val book = Book(
             bookUrl = bookUrl,
-            name = title.ifBlank { "网页漫画" },
-            author = "网页",
+            name = title.ifBlank { appCtx.getString(R.string.x_web_reader_default_manga_title) },
+            author = appCtx.getString(R.string.x_web_reader_author_web),
             origin = ORIGIN,
-            originName = "浏览器",
+            originName = appCtx.getString(R.string.x_web_reader_origin_browser),
             tocUrl = identity,
             coverUrl = cover,
             customIntro = pageUrl,
@@ -186,7 +192,9 @@ object WebMangaBookFactory {
         val entities = chapters.mapIndexed { index, ch ->
             BookChapter(
                 url = ch.url,
-                title = ch.title.ifBlank { "第${index + 1}章" },
+                title = ch.title.ifBlank {
+                    appCtx.getString(R.string.x_web_reader_chapter_index, index + 1)
+                },
                 bookUrl = bookUrl,
                 index = index,
             ).also { entity ->
@@ -230,7 +238,10 @@ object WebMangaBookFactory {
         val pageKey = WebMangaImageFilter.normalizeUrl(pageUrl)
         if (tocChapters.size < 2) {
             return listOf(
-                WebChapterHttpFetcher.TocChapter(title.ifBlank { "正文" }, pageUrl),
+                WebChapterHttpFetcher.TocChapter(
+                    title.ifBlank { appCtx.getString(R.string.x_web_reader_chapter_body) },
+                    pageUrl,
+                ),
             )
         }
         val normalized = tocChapters
@@ -241,8 +252,12 @@ object WebMangaBookFactory {
             WebMangaImageFilter.normalizeUrl(it.url) == pageKey
         }
         return if (!hasCurrent) {
-            listOf(WebChapterHttpFetcher.TocChapter(title.ifBlank { "当前章节" }, pageUrl)) +
-                normalized
+            listOf(
+                WebChapterHttpFetcher.TocChapter(
+                    title.ifBlank { appCtx.getString(R.string.x_web_reader_current_chapter) },
+                    pageUrl,
+                ),
+            ) + normalized
         } else {
             // Ensure current chapter uses the exact live URL (content was saved under it).
             normalized.map {

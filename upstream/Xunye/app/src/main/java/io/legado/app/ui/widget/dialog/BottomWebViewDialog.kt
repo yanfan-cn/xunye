@@ -459,7 +459,10 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
                 activity?.runOnUiThread {
                     currentWebView.loadDataWithBaseURL(
                         url,
-                        "<html><body style='color:red;'>加载失败：${it.localizedMessage}</body></html>",
+                        "<html><body style='color:red;'>${context?.getString(
+                            R.string.x_settings_load_failed_with_reason,
+                            it.localizedMessage
+                        )}</body></html>",
                         "text/html",
                         "utf-8",
                         url
@@ -605,13 +608,21 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
         webPic ?: return
         Coroutine.async(lifecycleScope) {
             val fileName = "${AppConst.fileNameFormat.format(Date(System.currentTimeMillis()))}.jpg"
-            val byteArray = webData2bitmap(webPic) ?: throw NoStackTraceException("图片数据为空")
+            val byteArray = webData2bitmap(webPic)
+                ?: throw NoStackTraceException(getString(R.string.x_finish_a_image_data_empty))
             uri.writeBytes(requireContext(), fileName, byteArray)
         }.onError {
             ACache.get().remove(imagePathKey)
-            context?.toastOnUi("保存图片失败:${it.localizedMessage}")
+            val ctx = context
+            ctx?.toastOnUi(
+                ctx.getString(
+                    R.string.x_settings_save_image_failed,
+                    it.localizedMessage
+                )
+            )
         }.onSuccess {
-            context?.toastOnUi("保存成功")
+            val ctx = context
+            ctx?.toastOnUi(ctx.getString(R.string.save_success))
         }
     }
 

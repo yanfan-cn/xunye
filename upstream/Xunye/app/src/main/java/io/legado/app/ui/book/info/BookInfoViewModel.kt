@@ -400,7 +400,7 @@ class BookInfoViewModel(
             }
             upBook(book, source)
         }.onError {
-            showMessage(it.localizedMessage ?: "未找到书籍")
+            showMessage(it.localizedMessage ?: context.getString(R.string.x_book_detail_book_not_found))
             emitEffect(BookInfoEffect.Finish(afterTransition = true))
         }
     }
@@ -477,7 +477,7 @@ class BookInfoViewModel(
 
             is BookInfoIntent.AddSourceAsNewBook -> {
                 addToBookshelf(intent.book, intent.toc) {
-                    showMessage("已添加到书架")
+                    showMessage(context.getString(R.string.x_book_detail_added_to_bookshelf))
                 }
             }
 
@@ -694,7 +694,9 @@ class BookInfoViewModel(
     fun requestSourceVariableSheet() {
         execute {
             val source = bookSource ?: throw NoStackTraceException("书源不存在")
-            val comment = source.getDisplayVariableComment("源变量可在js中通过source.getVariable()获取")
+            val comment = source.getDisplayVariableComment(
+                context.getString(R.string.x_book_detail_source_variable_hint)
+            )
             val variable = source.getVariable()
             BookInfoSheet.Variable(
                 io.legado.app.ui.widget.components.variable.VariableEditorUiState(
@@ -707,7 +709,7 @@ class BookInfoViewModel(
         }.onSuccess {
             setSheet(it)
         }.onError {
-            showMessage(it.localizedMessage ?: "书源不存在")
+            showMessage(it.localizedMessage ?: context.getString(R.string.x_book_detail_source_not_found))
         }
     }
 
@@ -717,7 +719,7 @@ class BookInfoViewModel(
             val book = currentBook ?: throw NoStackTraceException("book is null")
             val variable = book.getCustomVariable()
             val comment = source.getDisplayVariableComment(
-                "书籍变量可在js中通过book.getVariable(\"custom\")获取"
+                context.getString(R.string.x_book_detail_book_variable_hint)
             )
             BookInfoSheet.Variable(
                 io.legado.app.ui.widget.components.variable.VariableEditorUiState(
@@ -730,7 +732,7 @@ class BookInfoViewModel(
         }.onSuccess {
             setSheet(it)
         }.onError {
-            showMessage(it.localizedMessage ?: "书源不存在")
+            showMessage(it.localizedMessage ?: context.getString(R.string.x_book_detail_source_not_found))
         }
     }
 
@@ -788,11 +790,11 @@ class BookInfoViewModel(
             inBookshelf = true
             syncUiState(isTocLoading = true)
             loadChapter(newBook)
-            showMessage("同步完成")
+            showMessage(context.getString(R.string.x_book_detail_sync_complete))
         }.onFinally {
             setBusy(false)
         }.onError {
-            showMessage(it.localizedMessage ?: "同步失败")
+            showMessage(it.localizedMessage ?: context.getString(R.string.x_book_detail_sync_failed))
         }
     }
 
@@ -807,7 +809,7 @@ class BookInfoViewModel(
         }.onFinally {
             setBusy(false)
         }.onError {
-            showMessage(it.localizedMessage ?: "操作失败")
+            showMessage(it.localizedMessage ?: context.getString(R.string.x_book_detail_operation_failed))
         }
     }
 
@@ -821,7 +823,12 @@ class BookInfoViewModel(
             }.onSuccess {
                 showMessage(R.string.clear_cache_success)
             }.onError {
-                showMessage("清理缓存出错\n${it.localizedMessage}")
+                showMessage(
+                    context.getString(
+                        R.string.x_book_detail_clear_cache_error,
+                        it.localizedMessage
+                    )
+                )
             }
         }
     }
@@ -850,14 +857,19 @@ class BookInfoViewModel(
             }
         }.onSuccess { success ->
             if (success) {
-                showMessage("保存成功")
+                showMessage(context.getString(R.string.x_book_detail_saved))
             } else {
-                showMessage("保存失败")
+                showMessage(context.getString(R.string.x_browser_b_save_failed))
             }
         }.onFinally {
             setBusy(false)
         }.onError {
-            showMessage("保存出错: ${it.localizedMessage}")
+            showMessage(
+                context.getString(
+                    R.string.x_book_detail_save_error,
+                    it.localizedMessage
+                )
+            )
         }
     }
 
@@ -1084,7 +1096,7 @@ class BookInfoViewModel(
             success?.invoke()
         }.onError {
             AppLog.put("添加书籍到书架失败", it)
-            showMessage("添加书籍失败")
+            showMessage(context.getString(R.string.x_book_detail_add_book_failed))
         }
     }
 
@@ -1362,7 +1374,11 @@ class BookInfoViewModel(
 
     private fun loadWebFile(book: Book) {
         execute {
-            val fileNameNoExtension = if (book.author.isBlank()) book.name else "${book.name} 作者：${book.author}"
+            val fileNameNoExtension = if (book.author.isBlank()) book.name else context.getString(
+                R.string.x_book_detail_web_file_name,
+                book.name,
+                book.author
+            )
             book.downloadUrls.orEmpty().map { url ->
                 val analyzeUrl = AnalyzeUrl(
                     url,
@@ -1570,7 +1586,7 @@ class BookInfoViewModel(
             }
 
             BookInfoMenuAction.Upload -> uploadBook {
-                showMessage("上传成功")
+                showMessage(context.getString(R.string.x_book_detail_upload_success))
             }
             BookInfoMenuAction.SyncRemote -> syncFromRemote()
             BookInfoMenuAction.Refresh -> refreshCurrentBook()

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
@@ -254,11 +255,16 @@ class ImportBookViewModel(
         val state = _state.value
         val directory = state.subDocs.lastOrNull() ?: state.rootDoc ?: return
         execute { LocalBook.importMangaDirectory(directory) }
-            .onSuccess { _effects.tryEmit(ImportBookEffect.ShowToast("漫画目录已加入书架")) }
+            .onSuccess {
+                _effects.tryEmit(
+                    ImportBookEffect.ShowToast(context.getString(R.string.x_book_import_manga_folder_added))
+                )
+            }
             .onError {
                 _effects.tryEmit(
                     ImportBookEffect.ShowToast(
-                        it.localizedMessage ?: "导入漫画目录失败"
+                        it.localizedMessage
+                            ?: context.getString(R.string.x_book_import_manga_folder_failed)
                     )
                 )
             }
@@ -572,10 +578,18 @@ class ImportBookViewModel(
         execute {
             LocalBook.importFiles(selectedBooks.map { it.file.uri })
         }.onError {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架失败，请尝试重新选择文件夹"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_failed_reselect_folder)
+                )
+            )
             AppLog.put("添加书架失败\n${it.localizedMessage}", it)
         }.onSuccess {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架成功"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_success)
+                )
+            )
         }.onFinally {
             clearSelection()
         }
@@ -587,10 +601,18 @@ class ImportBookViewModel(
         execute {
             LocalBook.importFiles(uris)
         }.onError {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架失败，请重新选择书籍文件"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_failed_reselect_file)
+                )
+            )
             AppLog.put("添加书架失败\n${it.localizedMessage}", it)
         }.onSuccess {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架成功"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_success)
+                )
+            )
         }
     }
 
@@ -599,10 +621,18 @@ class ImportBookViewModel(
         execute {
             LocalBook.importFiles(listOf(item.file.uri))
         }.onError {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架失败，请尝试重新选择文件夹"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_failed_reselect_folder)
+                )
+            )
             AppLog.put("添加书架失败\n${it.localizedMessage}", it)
         }.onSuccess {
-            _effects.tryEmit(ImportBookEffect.ShowToast("添加书架成功"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(
+                    context.getString(R.string.x_book_import_bookshelf_success)
+                )
+            )
         }.onFinally {
             _state.update { state ->
                 state.copy(selectedIds = state.selectedIds - item.selectionId)
@@ -687,7 +717,9 @@ class ImportBookViewModel(
         val current = currentDoc()
         if (current == null) {
             // SPEC-105: silent return felt like “智能扫描无效”.
-            _effects.tryEmit(ImportBookEffect.ShowToast("请先选择文件夹"))
+            _effects.tryEmit(
+                ImportBookEffect.ShowToast(context.getString(R.string.x_book_import_select_folder_first))
+            )
             _effects.tryEmit(
                 ImportBookEffect.RequestFolderPicker(
                     target = ImportFolderPickTarget.IMPORT_FOLDER,
@@ -723,14 +755,21 @@ class ImportBookViewModel(
                 if (docs.isEmpty()) {
                     withContext(Main) {
                         _effects.tryEmit(
-                            ImportBookEffect.ShowToast("未找到支持的书籍/漫画文件")
+                            ImportBookEffect.ShowToast(
+                                context.getString(R.string.x_book_import_no_supported_files)
+                            )
                         )
                     }
                 }
             }.onFailure {
                 withContext(Main) {
                     _effects.tryEmit(
-                        ImportBookEffect.ShowToast("扫描文件夹出错\n${it.localizedMessage}")
+                        ImportBookEffect.ShowToast(
+                            context.getString(
+                                R.string.x_book_import_scan_folder_failed,
+                                it.localizedMessage
+                            )
+                        )
                     )
                 }
                 _state.update { state ->
@@ -771,7 +810,12 @@ class ImportBookViewModel(
             }
         }.onError {
             _effects.tryEmit(
-                ImportBookEffect.ShowToast("获取文件列表出错\n${it.localizedMessage}")
+                ImportBookEffect.ShowToast(
+                    context.getString(
+                        R.string.x_book_import_list_files_failed,
+                        it.localizedMessage
+                    )
+                )
             )
             _state.update { state ->
                 state.copy(interaction = state.interaction.copy(isLoading = false))

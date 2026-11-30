@@ -1,11 +1,13 @@
 package io.legado.app.browser.reader
 
 import com.google.gson.JsonParser
+import io.legado.app.R
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.regex.Pattern
+import splitties.init.appCtx
 
 /** HTTP fetch helpers for browsesth web chapters (SPEC-015). */
 object WebChapterHttpFetcher {
@@ -68,7 +70,14 @@ object WebChapterHttpFetcher {
                 val c = el.asJsonObject
                 val url = c.get("url")?.asString?.trim().orEmpty()
                 val title = c.get("title")?.asString?.trim().orEmpty()
-                if (url.startsWith("http")) list += TocChapter(title.ifBlank { "章节" }, url)
+                if (url.startsWith("http")) {
+                    list += TocChapter(
+                        title.ifBlank {
+                            appCtx.getString(R.string.x_web_reader_chapter_default_title)
+                        },
+                        url,
+                    )
+                }
             }
             TocResult(
                 seriesUrl = o.get("seriesUrl")?.asString.orEmpty(),

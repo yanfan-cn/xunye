@@ -2,7 +2,9 @@ package io.legado.app.browser.engine
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import com.google.gson.JsonParser
+import io.legado.app.R
 import io.legado.app.help.http.newCallStrResponse
 import io.legado.app.help.http.okHttpClient
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +20,7 @@ import java.util.EnumSet
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.atomic.AtomicReference
+import splitties.init.appCtx
 
 /**
  * SPEC-088/094: NTP news — Sina / NetEase / Tencent / BBC / SSPAI.
@@ -31,12 +34,15 @@ object BrowserNtpNews {
     private const val CACHE_TTL_MS = 3L * 60L * 60L * 1000L
     private const val FETCH_TIMEOUT_MS = 4_000L
 
-    enum class Source(val id: String, val label: String) {
-        Sina("sina", "新浪"),
-        NetEase("netease", "网易"),
-        Tencent("tencent", "腾讯"),
-        BbcZh("bbc_zh", "BBC中文"),
-        Sspai("sspai", "少数派"),
+    enum class Source(val id: String, @StringRes val labelRes: Int) {
+        Sina("sina", R.string.x_engine_news_sina),
+        NetEase("netease", R.string.x_engine_news_netease),
+        Tencent("tencent", R.string.x_engine_news_tencent),
+        BbcZh("bbc_zh", R.string.x_engine_news_bbc_zh),
+        Sspai("sspai", R.string.x_engine_news_sspai),
+        ;
+
+        val label: String get() = appCtx.getString(labelRes)
     }
 
     data class Item(

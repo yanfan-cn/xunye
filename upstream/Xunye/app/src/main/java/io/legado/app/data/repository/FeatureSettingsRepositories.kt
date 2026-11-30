@@ -208,8 +208,17 @@ internal fun Preferences.toTranslationSettings(): TranslationSettings {
         -> storedProvider
         else -> TranslationConstants.PROVIDER_BERGAMOT
     }
+    // SPEC-273: Android 8 has no Bergamot (Foxlet requires API 28) — fall back to Google.
+    val effectiveProvider = if (
+        provider == TranslationConstants.PROVIDER_BERGAMOT &&
+        !TranslationConstants.isBergamotSupported(android.os.Build.VERSION.SDK_INT)
+    ) {
+        TranslationConstants.PROVIDER_GOOGLE
+    } else {
+        provider
+    }
     return TranslationSettings(
-        provider = provider,
+        provider = effectiveProvider,
         targetLanguage = compatDsString(PreferKey.llmTargetLanguage) ?: "zh",
         maxCharsPerChunk = compatDsInt(PreferKey.llmMaxCharsPerChunk) ?: 10000,
         concurrentChunks = compatDsInt(PreferKey.llmConcurrentChunks) ?: 1,

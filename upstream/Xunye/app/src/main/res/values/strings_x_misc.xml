@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274: leftover user-visible messages outside the main areas -->
+    <string name="x_misc_invalid_format">Invalid format</string>
+    <string name="x_misc_clipboard_empty">Clipboard is empty</string>
+    <string name="x_misc_choose_browser">Choose a browser</string>
+    <string name="x_misc_cannot_open_settings">Cannot open settings</string>
+    <string name="x_misc_backstage_webview_disabled">Background WebView is disabled; use the main Aloha browser</string>
+    <string name="x_misc_source_adult_blocked">%1$s is an 18+ site and cannot be imported.</string>
+    <string name="x_misc_bookmark_author">Author: %1$s\n</string>
+    <string name="x_misc_translation_lang_unsupported">Unsupported language “%1$s”. On-device translation only supports English or Japanese into Simplified Chinese.</string>
+    <string name="x_misc_translation_lang_undetectable">Could not detect the language. On-device translation only supports English or Japanese into Simplified Chinese.</string>
+    <string name="x_misc_no_latest_chapter">No latest chapter</string>
+    <string name="x_misc_download_summary">Downloading: %1$d | Waiting: %2$d | Paused: %3$d | Failed: %4$d | Cached: %5$d</string>
+    <string name="x_misc_no_resource_link">No resource link found</string>
+    <string name="x_misc_group_all">All</string>
+    <!-- SPEC-276: launcher long-press shortcuts -->
+    <string name="x_misc_shortcut_bookmarks">Bookmarks</string>
+    <string name="x_misc_shortcut_new_tab">New tab</string>
+    <string name="x_misc_shortcut_scan">Scan QR code</string>
+    <string name="x_misc_shortcut_bookshelf">Shelf</string>
+    <string name="x_misc_clip_truncated">……(content too long, truncated)……</string>
+    <string name="x_misc_copy_failed">Copy failed</string>
+</resources>

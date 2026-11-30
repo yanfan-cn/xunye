@@ -3,6 +3,8 @@ package io.legado.app.utils
 import android.annotation.SuppressLint
 import android.text.TextUtils.isEmpty
 import android.util.Base64
+import io.legado.app.R
+import splitties.init.appCtx
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -74,8 +76,8 @@ object StringUtils {
             if (oldHour == 0) {
                 //比日期:昨天今天和明天
                 return when {
-                    difDate == 0L -> "今天"
-                    difDate < DAY_OF_YESTERDAY -> "昨天"
+                    difDate == 0L -> appCtx.getString(R.string.x_infra_today)
+                    difDate < DAY_OF_YESTERDAY -> appCtx.getString(R.string.x_infra_yesterday)
                     else -> {
                         @SuppressLint("SimpleDateFormat")
                         val convertFormat = SimpleDateFormat("yyyy-MM-dd")
@@ -85,10 +87,10 @@ object StringUtils {
             }
 
             return when {
-                difSec < TIME_UNIT -> difSec.toString() + "秒前"
-                difMin < TIME_UNIT -> difMin.toString() + "分钟前"
-                difHour < HOUR_OF_DAY -> difHour.toString() + "小时前"
-                difDate < DAY_OF_YESTERDAY -> "昨天"
+                difSec < TIME_UNIT -> appCtx.getString(R.string.x_infra_seconds_ago, difSec)
+                difMin < TIME_UNIT -> appCtx.getString(R.string.x_infra_minutes_ago, difMin)
+                difHour < HOUR_OF_DAY -> appCtx.getString(R.string.x_infra_hours_ago, difHour)
+                difDate < DAY_OF_YESTERDAY -> appCtx.getString(R.string.x_infra_yesterday)
                 else -> {
                     @SuppressLint("SimpleDateFormat")
                     val convertFormat = SimpleDateFormat("yyyy-MM-dd")
@@ -114,9 +116,9 @@ object StringUtils {
             val today = LocalDate.now(ZoneId.systemDefault())
             val daysBetween = ChronoUnit.DAYS.between(inputDate, today)
             when (daysBetween) {
-                0L -> "今天"
-                1L -> "昨天"
-                in 2L..5L -> "${daysBetween}天前"
+                0L -> appCtx.getString(R.string.x_infra_today)
+                1L -> appCtx.getString(R.string.x_infra_yesterday)
+                in 2L..5L -> appCtx.getString(R.string.x_infra_days_ago, daysBetween)
                 else -> dateString
             }
         }.getOrElse {
@@ -265,9 +267,13 @@ object StringUtils {
         if (words > 0) {
             if (words > 10000) {
                 val df = wordCountFormatter
-                wordsS = df.format(words * 1.0f / 10000f.toDouble()) + "万字"
+                wordsS = appCtx.getString(
+                    R.string.x_infra_word_count_wan,
+                    df.format(words * 1.0f / 10000f.toDouble()),
+                    words
+                )
             } else {
-                wordsS = words.toString() + "字"
+                wordsS = appCtx.getString(R.string.x_infra_word_count, words.toString())
             }
         }
         return wordsS
@@ -281,9 +287,13 @@ object StringUtils {
             if (words > 0) {
                 if (words > 10000) {
                     val df = wordCountFormatter
-                    wordsS = df.format(words * 1.0f / 10000f.toDouble()) + "万字"
+                    wordsS = appCtx.getString(
+                        R.string.x_infra_word_count_wan,
+                        df.format(words * 1.0f / 10000f.toDouble()),
+                        words
+                    )
                 } else {
-                    wordsS = words.toString() + "字"
+                    wordsS = appCtx.getString(R.string.x_infra_word_count, words.toString())
                 }
             }
         } else {

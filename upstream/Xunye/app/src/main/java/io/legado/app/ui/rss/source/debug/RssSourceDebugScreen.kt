@@ -19,7 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.model.Debug
 import io.legado.app.ui.about.MarkdownSheet
 import io.legado.app.ui.book.source.debug.BookSourceDebugFilter
@@ -67,13 +69,13 @@ fun RssSourceDebugScreen(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             GlassMediumFlexibleTopAppBar(
-                title = "调试",
+                title = stringResource(R.string.x_rss_debug_title),
                 navigationIcon = { TopBarNavigationButton(onClick = onBack) },
                 actions = {
                     TopBarActionButton(
                         { onIntent(RssSourceDebugIntent.Clear) },
                         Symbols.ClearAll,
-                        "清空日志"
+                        stringResource(R.string.x_rss_clear_log)
                     )
                 },
                 scrollBehavior = scroll,
@@ -83,7 +85,11 @@ fun RssSourceDebugScreen(
             AppFloatingActionButton(
                 onClick = { onIntent(if (state.status == BookSourceDebugStatus.Running) RssSourceDebugIntent.Stop else RssSourceDebugIntent.Start) },
                 icon = if (state.status == BookSourceDebugStatus.Running) Symbols.Stop else Symbols.PlayArrow,
-                tooltipText = if (state.status == BookSourceDebugStatus.Running) "停止" else "开始调试",
+                tooltipText = if (state.status == BookSourceDebugStatus.Running) {
+                    stringResource(R.string.x_rss_stop)
+                } else {
+                    stringResource(R.string.x_rss_start_debug)
+                },
             )
         },
     ) { padding ->
@@ -153,7 +159,7 @@ fun RssSourceDebugScreen(
             }
             if (shown.isEmpty()) item("empty") {
                 EmptyMessage(
-                    message = "输入内容并开始调试",
+                    message = stringResource(R.string.x_rss_debug_input_hint),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp),
@@ -171,21 +177,36 @@ fun RssSourceDebugScreen(
     val selected = state.entries.firstOrNull { it.id == state.selectedEntryId }
     MarkdownSheet(
         show = selected != null,
-        title = "日志详情",
+        title = stringResource(R.string.x_rss_log_details),
         content = selected?.message.orEmpty(),
         onDismissRequest = { onIntent(RssSourceDebugIntent.DismissEntry) },
     )
 }
 
-private val RssSourceDebugTarget.label
-    get() = when (this) {
-        RssSourceDebugTarget.Search -> "搜索"; RssSourceDebugTarget.Sort -> "分类"; RssSourceDebugTarget.Content -> "内容"
-    }
-private val RssSourceDebugTarget.hint
-    get() = when (this) {
-        RssSourceDebugTarget.Search -> "搜索关键字"; RssSourceDebugTarget.Sort -> "分类 URL"; RssSourceDebugTarget.Content -> "内容页 URL 或 @js 链接"
-    }
-private val BookSourceDebugFilter.label
-    get() = when (this) {
-        BookSourceDebugFilter.All -> "全部"; BookSourceDebugFilter.Messages -> "过程"; BookSourceDebugFilter.Sources -> "响应"; BookSourceDebugFilter.Errors -> "错误"
-    }
+private val RssSourceDebugTarget.label: String
+    @Composable get() = stringResource(
+        when (this) {
+            RssSourceDebugTarget.Search -> R.string.x_rss_search
+            RssSourceDebugTarget.Sort -> R.string.x_rss_target_sort
+            RssSourceDebugTarget.Content -> R.string.x_rss_target_content
+        }
+    )
+
+private val RssSourceDebugTarget.hint: String
+    @Composable get() = stringResource(
+        when (this) {
+            RssSourceDebugTarget.Search -> R.string.x_rss_search_keyword
+            RssSourceDebugTarget.Sort -> R.string.x_rss_sort_url_hint
+            RssSourceDebugTarget.Content -> R.string.x_rss_content_url_hint
+        }
+    )
+
+private val BookSourceDebugFilter.label: String
+    @Composable get() = stringResource(
+        when (this) {
+            BookSourceDebugFilter.All -> R.string.x_rss_filter_all
+            BookSourceDebugFilter.Messages -> R.string.x_rss_filter_messages
+            BookSourceDebugFilter.Sources -> R.string.x_rss_filter_sources
+            BookSourceDebugFilter.Errors -> R.string.x_rss_filter_errors
+        }
+    )

@@ -75,7 +75,7 @@ fun ChangeChapterSourceSheet(
                         onDismissRequest = { showOptionsMenu = false }
                     ) { dismiss ->
                         RoundDropdownMenuItem(
-                            text = "校验作者",
+                            text = stringResource(R.string.checkAuthor),
                             isSelected = state.checkAuthor,
                             onClick = {
                                 onIntent(ChangeChapterSourceIntent.SetCheckAuthor(!state.checkAuthor))
@@ -83,7 +83,7 @@ fun ChangeChapterSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "加载详情",
+                            text = stringResource(R.string.x_reader_load_info),
                             isSelected = state.loadInfo,
                             onClick = {
                                 onIntent(ChangeChapterSourceIntent.SetLoadInfo(!state.loadInfo))
@@ -91,7 +91,7 @@ fun ChangeChapterSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "加载目录",
+                            text = stringResource(R.string.load_toc),
                             isSelected = state.loadToc,
                             onClick = {
                                 onIntent(ChangeChapterSourceIntent.SetLoadToc(!state.loadToc))
@@ -99,7 +99,7 @@ fun ChangeChapterSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "显示更多信息",
+                            text = stringResource(R.string.show_more_info),
                             isSelected = state.loadWordCount,
                             onClick = {
                                 onIntent(ChangeChapterSourceIntent.SetLoadWordCount(!state.loadWordCount))
@@ -273,7 +273,7 @@ private fun SearchContent(
                                 style = LegadoTheme.typography.labelLargeEmphasized
                             )
                             AppText(
-                                text = item.getDisplayLastChapterTitle(),
+                                text = item.getDisplayLastChapterTitle(context),
                                 style = LegadoTheme.typography.labelMediumEmphasized
                             )
                             item.chapterWordCountText?.takeIf { state.loadWordCount }?.let {

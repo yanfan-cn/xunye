@@ -42,10 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.browser.engine.BrowserDownloadItem
 import io.legado.app.browser.engine.BrowserDownloadKind
@@ -140,16 +142,20 @@ private fun BrowserDownloadsBody(
             customPath = path
             chromePrefs.downloadDirPath = path
             BrowserDownloadPaths.ensureRoot(context)
-            context.toastOnUi("已设置下载路径")
+            context.toastOnUi(context.getString(R.string.x_browser_d_download_path_set))
         } else {
-            context.toastOnUi("无法解析所选文件夹路径")
+            context.toastOnUi(context.getString(R.string.x_browser_d_path_unresolved))
         }
     }
 
     AppScaffold(
         topBar = {
             GlassSmallTopAppBar(
-                title = if (selecting) "已选 ${selectedIds.size}" else "下载",
+                title = if (selecting) {
+                    stringResource(R.string.x_browser_d_selected_count, selectedIds.size)
+                } else {
+                    stringResource(R.string.action_download)
+                },
                 navigationIcon = {
                     TopBarNavigationButton(
                         onClick = {
@@ -171,10 +177,10 @@ private fun BrowserDownloadsBody(
                                 }
                                 selectedIds = emptySet()
                                 selecting = false
-                                context.toastOnUi("已删除")
+                                context.toastOnUi(context.getString(R.string.x_browser_d_deleted))
                             },
                             symbol = Symbols.Delete,
-                            contentDescription = "删除所选",
+                            contentDescription = stringResource(R.string.x_browser_d_delete_selected),
                         )
                     } else {
                         // SPEC-119: same icon as history clear (DeleteSweep).
@@ -184,12 +190,12 @@ private fun BrowserDownloadsBody(
                                 selectedIds = emptySet()
                             },
                             symbol = Symbols.DeleteSweep,
-                            contentDescription = "多选删除",
+                            contentDescription = stringResource(R.string.x_browser_d_multi_select_delete),
                         )
                         TopBarActionButton(
                             onClick = { showSettings = true },
                             symbol = Symbols.Settings,
-                            contentDescription = "下载设置",
+                            contentDescription = stringResource(R.string.x_browser_d_download_settings),
                         )
                     }
                 },
@@ -204,7 +210,7 @@ private fun BrowserDownloadsBody(
             BrowserListSearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "搜索下载文件",
+                placeholder = stringResource(R.string.x_browser_d_search_files),
             )
             if (filtered.isEmpty()) {
                 Column(
@@ -221,9 +227,13 @@ private fun BrowserDownloadsBody(
                         tint = scheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.size(BrowserUiTokens.SpaceMd))
-                    Text("还没有下载", color = scheme.onSurfaceVariant, fontSize = 16.sp)
                     Text(
-                        "工具箱可保存网页，或在网页中点下载链接",
+                        stringResource(R.string.x_browser_d_empty_title),
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 16.sp,
+                    )
+                    Text(
+                        stringResource(R.string.x_browser_d_empty_hint),
                         color = scheme.onSurfaceVariant,
                         fontSize = 14.sp,
                     )
@@ -263,7 +273,9 @@ private fun BrowserDownloadsBody(
                                         }
                                     }
                                     item.status != BrowserDownloadStatus.COMPLETED -> {
-                                        context.toastOnUi("尚未下载完成")
+                                        context.toastOnUi(
+                                            context.getString(R.string.x_browser_d_not_completed),
+                                        )
                                     }
                                     item.kind == BrowserDownloadKind.PAGE -> {
                                         onOpenPageArchive(
@@ -279,7 +291,7 @@ private fun BrowserDownloadsBody(
                             onResume = { repo.resume(item.id) },
                             onDelete = {
                                 repo.remove(item.id, deleteFile = true)
-                                context.toastOnUi("已删除")
+                                context.toastOnUi(context.getString(R.string.x_browser_d_deleted))
                             },
                         )
                     }
@@ -291,10 +303,14 @@ private fun BrowserDownloadsBody(
     if (showSettings) {
         AlertDialog(
             onDismissRequest = { showSettings = false },
-            title = { Text("下载设置") },
+            title = { Text(stringResource(R.string.x_browser_d_download_settings)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("默认下载路径", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                    Text(
+                        stringResource(R.string.x_browser_d_default_path),
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant,
+                    )
                     Text(
                         customPath,
                         modifier = Modifier
@@ -329,23 +345,25 @@ private fun BrowserDownloadsBody(
                         fontSize = 14.sp,
                     )
                     TextButton(onClick = { dirPicker.launch(null) }) {
-                        Text("自定义路径…")
+                        Text(stringResource(R.string.x_browser_d_custom_path))
                     }
                     TextButton(
                         onClick = {
                             chromePrefs.downloadDirPath = ""
                             customPath = BrowserDownloadPaths.defaultRootDir().absolutePath
-                            context.toastOnUi("已恢复默认路径")
+                            context.toastOnUi(
+                                context.getString(R.string.x_browser_d_default_path_restored),
+                            )
                         },
                     ) {
-                        Text("恢复默认路径")
+                        Text(stringResource(R.string.x_browser_d_restore_default_path))
                     }
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("每次下载前询问", modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.x_browser_d_ask_before_download), modifier = Modifier.weight(1f))
                         Switch(
                             checked = askBefore,
                             onCheckedChange = {
@@ -356,7 +374,7 @@ private fun BrowserDownloadsBody(
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "视频默认经 MediaStore 写入系统影片库（相册可见）。",
+                        stringResource(R.string.x_browser_d_mediastore_hint),
                         color = scheme.onSurfaceVariant,
                         fontSize = 13.sp,
                     )
@@ -366,12 +384,12 @@ private fun BrowserDownloadsBody(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text("所有文件访问")
+                            Text(stringResource(R.string.x_browser_d_all_files_access))
                             Text(
                                 if (hasAllFiles) {
-                                    "已授权。开启后视频直接写入公共影片目录"
+                                    stringResource(R.string.x_browser_d_all_files_granted)
                                 } else {
-                                    "未授权。开启开关将跳转系统设置申请"
+                                    stringResource(R.string.x_browser_d_all_files_denied)
                                 },
                                 color = scheme.onSurfaceVariant,
                                 fontSize = 12.sp,
@@ -385,7 +403,9 @@ private fun BrowserDownloadsBody(
                                     preferAllFiles = true
                                     if (!BrowserDownloadPaths.hasAllFilesAccess()) {
                                         openManageAllFilesSettings(context)
-                                        context.toastOnUi("请授予「所有文件访问」后返回")
+                                        context.toastOnUi(
+                                            context.getString(R.string.x_browser_d_grant_all_files_prompt),
+                                        )
                                     } else {
                                         hasAllFiles = true
                                     }
@@ -398,13 +418,15 @@ private fun BrowserDownloadsBody(
                     }
                     if (preferAllFiles && !hasAllFiles) {
                         TextButton(onClick = { openManageAllFilesSettings(context) }) {
-                            Text("去系统设置授权")
+                            Text(stringResource(R.string.x_browser_d_open_settings_grant))
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSettings = false }) { Text("完成") }
+                TextButton(onClick = { showSettings = false }) {
+                    Text(stringResource(R.string.complete))
+                }
             },
         )
     }
@@ -412,7 +434,7 @@ private fun BrowserDownloadsBody(
 
 private fun openManageAllFilesSettings(context: android.content.Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        context.toastOnUi("当前系统无需此项授权")
+        context.toastOnUi(context.getString(R.string.x_browser_d_no_permission_needed))
         return
     }
     runCatching {
@@ -429,7 +451,9 @@ private fun openManageAllFilesSettings(context: android.content.Context) {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }.onFailure { err ->
-            context.toastOnUi("无法打开设置：${err.message}")
+            context.toastOnUi(
+                context.getString(R.string.x_browser_d_cannot_open_settings, err.message ?: ""),
+            )
         }
     }
 }
@@ -452,13 +476,22 @@ private fun DownloadRow(
     val scheme = LegadoTheme.colorScheme
     val speed = item.speedLabel
     val statusLabel = when (item.status) {
-        BrowserDownloadStatus.QUEUED -> "等待中"
+        BrowserDownloadStatus.QUEUED -> stringResource(R.string.x_browser_d_queued)
         BrowserDownloadStatus.RUNNING ->
-            if (speed.isNotEmpty()) "下载中  $speed" else "下载中"
-        BrowserDownloadStatus.PAUSED -> "已暂停"
+            if (speed.isNotEmpty()) {
+                stringResource(R.string.x_browser_d_downloading_speed, speed)
+            } else {
+                stringResource(R.string.x_browser_d_downloading)
+            }
+        BrowserDownloadStatus.PAUSED -> stringResource(R.string.download_paused)
         BrowserDownloadStatus.COMPLETED ->
-            if (item.kind == BrowserDownloadKind.PAGE) "已保存网页" else "已完成"
-        BrowserDownloadStatus.FAILED -> "失败：${item.error ?: ""}"
+            if (item.kind == BrowserDownloadKind.PAGE) {
+                stringResource(R.string.x_browser_d_page_saved)
+            } else {
+                stringResource(R.string.x_browser_d_finished)
+            }
+        BrowserDownloadStatus.FAILED ->
+            stringResource(R.string.x_browser_d_failed_reason, item.error ?: "")
     }
     Column(
         Modifier
@@ -495,17 +528,31 @@ private fun DownloadRow(
                     color = scheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
+                if (item.status == BrowserDownloadStatus.COMPLETED ||
+                    item.status == BrowserDownloadStatus.FAILED
+                ) {
+                    val size = item.sizeLabel
+                    if (size.isNotEmpty()) {
+                        Text(
+                            size,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = scheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
             }
             if (!selecting) {
                 when (item.status) {
                     BrowserDownloadStatus.RUNNING, BrowserDownloadStatus.QUEUED -> {
-                        TextButton(onClick = onPause) { Text("暂停") }
+                        TextButton(onClick = onPause) { Text(stringResource(R.string.pause)) }
                     }
                     BrowserDownloadStatus.PAUSED, BrowserDownloadStatus.FAILED -> {
-                        TextButton(onClick = onResume) { Text("继续") }
+                        TextButton(onClick = onResume) { Text(stringResource(R.string.x_browser_d_continue)) }
                     }
                     BrowserDownloadStatus.COMPLETED -> {
-                        TextButton(onClick = onDelete) { Text("删除") }
+                        TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
                     }
                 }
             }
@@ -516,13 +563,28 @@ private fun DownloadRow(
         ) {
             Spacer(modifier = Modifier.height(6.dp))
             val p = item.progressPercent
-            if (p >= 0) {
-                LinearProgressIndicator(
-                    progress = { p / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (p >= 0) {
+                    LinearProgressIndicator(
+                        progress = { p / 100f },
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.weight(1f))
+                }
+                val size = item.sizeLabel
+                if (size.isNotEmpty()) {
+                    Text(
+                        size,
+                        maxLines = 1,
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                    )
+                }
             }
         }
     }
@@ -532,10 +594,10 @@ private fun openDownloadedFile(context: android.content.Context, item: BrowserDo
     runCatching {
         val uri = if (BrowserMediaStorePublisher.isContentUri(item.absolutePath)) {
             BrowserMediaStorePublisher.parseUri(item.absolutePath)
-                ?: error("无效的媒体地址")
+                ?: error(context.getString(R.string.x_browser_d_invalid_media_uri))
         } else {
             val file = File(item.absolutePath)
-            if (!file.exists()) error("文件不存在")
+            if (!file.exists()) error(context.getString(R.string.x_browser_d_file_not_found))
             FileProvider.getUriForFile(context, AppConst.authority, file)
         }
         val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -545,6 +607,8 @@ private fun openDownloadedFile(context: android.content.Context, item: BrowserDo
         }
         context.startActivity(intent)
     }.onFailure {
-        context.toastOnUi("无法打开：${it.message}")
+        context.toastOnUi(
+            context.getString(R.string.x_browser_d_cannot_open, it.message ?: ""),
+        )
     }
 }

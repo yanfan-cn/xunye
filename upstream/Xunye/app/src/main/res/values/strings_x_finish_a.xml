@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1 finishing pass: association, browser view models and misc UI (English) -->
+    <string name="x_finish_a_url_required">URL cannot be empty</string>
+    <string name="x_finish_a_save_to_album_failed">Failed to save to album</string>
+    <string name="x_finish_a_save_image_failed">Failed to save image: %1$s</string>
+    <string name="x_finish_a_cleared_category">Cleared %1$s, freed %2$s</string>
+    <string name="x_finish_a_cleared_all">Cleared all caches, freed %1$s</string>
+    <string name="x_finish_a_not_rss_source">Not an RSS source</string>
+    <string name="x_finish_a_already_in_bookshelf">%1$s is already in the bookshelf</string>
+    <string name="x_finish_a_book_url_invalid">Invalid book address</string>
+    <string name="x_finish_a_no_matching_source">No matching book source found</string>
+    <string name="x_finish_a_cannot_open_file">Cannot open file\n%1$s</string>
+    <string name="x_finish_a_storage_permission_failed">Failed to request storage permission.</string>
+    <string name="x_finish_a_import_book_failed">Failed to import book\n%1$s</string>
+    <string name="x_finish_a_import_read_style_success">Reading style imported</string>
+    <string name="x_finish_a_open_url_confirm">%1$s is requesting to open a link or app. Continue?</string>
+    <string name="x_finish_a_image_data_empty">Image data is empty</string>
+</resources>

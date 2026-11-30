@@ -14,6 +14,8 @@ data class OnboardingUiState(
     val featuresIntro: String = "",
     val theme: ThemeSettings = ThemeSettings(),
     val themeMode: String = "0",
+    // SPEC-275: 引导第一页左下角的语言入口；auto/zh/tw/en。
+    val language: String = "auto",
 )
 
 sealed interface OnboardingIntent {
@@ -23,6 +25,7 @@ sealed interface OnboardingIntent {
     data class SetThemeMode(val value: String) : OnboardingIntent
     data class SetPureBlack(val enabled: Boolean) : OnboardingIntent
     data class SetLiquidGlass(val enabled: Boolean) : OnboardingIntent
+    data class SetLanguage(val value: String) : OnboardingIntent
 }
 
 sealed interface OnboardingEffect {

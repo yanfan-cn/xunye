@@ -3,6 +3,7 @@ package io.legado.app.ui.main.rss
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.script.rhino.runScriptWithContext
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.repository.RssRepository
@@ -187,7 +188,12 @@ class RssViewModel(
                     _effects.tryEmit(RssEffect.OpenExternalUrl(url))
                 }
             }.onError {
-                _effects.tryEmit(RssEffect.ShowMessage(it.localizedMessage ?: "打开订阅源失败"))
+                _effects.tryEmit(
+                    RssEffect.ShowMessage(
+                        it.localizedMessage
+                            ?: context.getString(R.string.x_settings_open_rss_failed)
+                    )
+                )
             }
     }
 

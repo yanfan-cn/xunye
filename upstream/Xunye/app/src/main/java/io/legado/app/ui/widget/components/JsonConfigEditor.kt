@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import io.legado.app.R
 import io.legado.app.ui.widget.components.settingItem.CompactDropdownSettingItem
 import io.legado.app.ui.widget.components.settingItem.CompactSliderSettingItem
 import io.legado.app.ui.widget.components.settingItem.CompactSwitchSettingItem
@@ -54,8 +56,8 @@ fun JsonConfigEditor(
             val config = keyConfigs[key]
 
             val displayTitle = when (key) {
-                "columns" -> "列数 (Columns)"
-                "rows" -> "行数 (Rows)"
+                "columns" -> stringResource(R.string.x_settings_columns)
+                "rows" -> stringResource(R.string.x_settings_rows)
                 else -> key
             }
 

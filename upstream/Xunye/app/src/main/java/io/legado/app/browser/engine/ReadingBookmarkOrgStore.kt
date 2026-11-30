@@ -1,6 +1,7 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import io.legado.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -10,8 +11,8 @@ import java.util.UUID
  * Membership key = bookmark [Bookmark.time].
  */
 class ReadingBookmarkOrgStore(context: Context) {
-    private val prefs =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun folders(): List<BrowseStore.Folder> = readFolders()
 
@@ -39,7 +40,7 @@ class ReadingBookmarkOrgStore(context: Context) {
             .orEmpty()
         val folder = BrowseStore.Folder(
             id = UUID.randomUUID().toString(),
-            name = name.trim().ifBlank { "新建文件夹" },
+            name = name.trim().ifBlank { appContext.getString(R.string.x_engine_new_folder) },
             order = (folders().maxOfOrNull { it.order } ?: -1) + 1,
             parentId = parent,
         )

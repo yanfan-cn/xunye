@@ -2,6 +2,7 @@ package io.legado.app.domain.usecase
 
 import android.content.Context
 import android.net.Uri
+import io.legado.app.R
 import io.legado.app.data.entities.Book
 import io.legado.app.data.repository.BookRepository
 import io.legado.app.data.repository.BookSourceRepository
@@ -49,7 +50,7 @@ class ImportBookshelfUseCase(
             }
 
             else -> {
-                throw NoStackTraceException("格式不对")
+                throw NoStackTraceException(context.getString(R.string.x_infra_invalid_format))
             }
         }
     }
@@ -68,7 +69,7 @@ class ImportBookshelfUseCase(
         groupId: Long,
         onProgress: suspend (String) -> Unit
     ) {
-        onProgress("导入中...")
+        onProgress(context.getString(R.string.x_infra_importing))
         val bookSourceParts = bookSourceRepository.getAllEnabledPart()
         val semaphore = Semaphore(downloadCacheSettingsGateway.currentSettings.threadCount)
         val books = GSON.fromJsonArray<Map<String, String?>>(json).getOrThrow()
@@ -100,7 +101,9 @@ class ImportBookshelfUseCase(
                         }
                     } else {
                         withContext(Dispatchers.Main) {
-                            context.toastOnUi("没有搜索到<$name>$author")
+                            context.toastOnUi(
+                                context.getString(R.string.x_infra_book_not_found_search, name, author)
+                            )
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package io.legado.app.model.localBook
 
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -19,6 +20,7 @@ import java.nio.charset.Charset
 import java.util.regex.PatternSyntaxException
 import kotlin.math.min
 import org.koin.core.context.GlobalContext
+import splitties.init.appCtx
 
 class TextFile(private var book: Book) {
 
@@ -239,7 +241,7 @@ class TextFile(private var book: Book) {
                             //加入简介
                             if (chapterContent.isNotBlank()) {
                                 val qyChapter = BookChapter()
-                                qyChapter.title = "前言"
+                                qyChapter.title = appCtx.getString(R.string.x_infra_book_preface)
                                 qyChapter.start = curOffset
                                 qyChapter.end = curOffset + chapterLength
                                 qyChapter.wordCount =
@@ -417,7 +419,11 @@ class TextFile(private var book: Book) {
                         bookWordCount += content.length
                         lastChapterWordCount = content.length
                         val chapter = BookChapter()
-                        chapter.title = "第${blockPos}章($chapterPos)"
+                        chapter.title = appCtx.getString(
+                            R.string.x_infra_book_chapter_number,
+                            blockPos,
+                            chapterPos,
+                        )
                         chapter.start = toc.lastOrNull()?.end ?: curOffset
                         chapter.end = chapter.start!! + end - chapterOffset
                         chapter.wordCount = StringUtils.wordCountFormat(content.length)
@@ -441,7 +447,11 @@ class TextFile(private var book: Book) {
             bookWordCount += content.length
             if (bufferStart > 100 || toc.isEmpty()) {
                 val chapter = BookChapter()
-                chapter.title = "第${blockPos}章(${chapterPos})"
+                chapter.title = appCtx.getString(
+                    R.string.x_infra_book_chapter_number,
+                    blockPos,
+                    chapterPos,
+                )
                 chapter.start = toc.lastOrNull()?.end ?: curOffset
                 chapter.end = chapter.start!! + bufferStart
                 chapter.wordCount = StringUtils.wordCountFormat(content.length)

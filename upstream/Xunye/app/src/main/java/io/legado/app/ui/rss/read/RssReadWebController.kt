@@ -282,7 +282,7 @@ internal fun configureRssReadWebView(
             return when (redirectPolicyProvider()) {
                 RedirectPolicy.ALLOW_ALL -> false
                 RedirectPolicy.BLOCK_ALL -> {
-                    context.toastOnUi("已阻止重定向")
+                    context.toastOnUi(R.string.x_rss_redirect_blocked)
                     true
                 }
 
@@ -300,14 +300,14 @@ internal fun configureRssReadWebView(
 
                 RedirectPolicy.BLOCK_CROSS_ORIGIN -> {
                     if (crossOrigin) {
-                        context.toastOnUi("已阻止跨域重定向")
+                        context.toastOnUi(R.string.x_rss_cross_origin_redirect_blocked)
                         true
                     } else false
                 }
 
                 RedirectPolicy.ASK_SAME_DOMAIN_BLOCK_CROSS -> {
                     if (crossOrigin) {
-                        context.toastOnUi("已阻止域外跳转")
+                        context.toastOnUi(R.string.x_rss_off_domain_navigation_blocked)
                         true
                     } else {
                         askUser(fromUrl, toUrl) { if (it) view.loadUrl(toUrl) }

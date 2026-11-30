@@ -27,10 +27,13 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Process
+import android.os.LocaleList
 import android.provider.Settings
 import android.util.TypedValue
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -356,7 +359,7 @@ fun Context.sendToClip(text: String) {
     // TransactionTooLargeException on copy. Clamp and keep head/tail.
     val clipped = if (text.length <= MAX_CLIP_CHARS) text else {
         text.take(MAX_CLIP_CHARS / 2) +
-            "\n\n……（内容过长，已截断）……\n\n" +
+            "\n\n" + getString(R.string.x_misc_clip_truncated) + "\n\n" +
             text.takeLast(MAX_CLIP_CHARS / 2)
     }
     val clipData = ClipData.newPlainText(null, clipped)
@@ -364,7 +367,7 @@ fun Context.sendToClip(text: String) {
         clipboardManager.setPrimaryClip(clipData)
         longToastOnUi(R.string.copy_complete)
     }.onFailure {
-        toastOnUi(it.localizedMessage ?: "复制失败")
+        toastOnUi(it.localizedMessage ?: getString(R.string.x_misc_copy_failed))
     }
 }
 
@@ -497,4 +500,22 @@ fun Context.themeColor(attr: Int): Int {
     } else {
         typedValue.data
     }
+}
+
+/**
+ * SPEC-277: 按**应用内语言**（per-app locale）取字符串。
+ *
+ * 应用内切换语言时 Activity 会重建并拿到新语言，但 applicationContext 的 resources
+ * 在 Android 13 以下不会跟着变；ViewModel 里直接用 `appCtx.getString` 会拿到系统语言。
+ * 需要用户可见文案的 VM/工具类统一走这里。
+ */
+fun Context.localizedString(@StringRes id: Int, vararg formatArgs: Any): String {
+    val locales = AppCompatDelegate.getApplicationLocales()
+    if (locales.isEmpty) return getString(id, *formatArgs)
+    val localized = createConfigurationContext(
+        Configuration(resources.configuration).apply {
+            setLocales(LocaleList.forLanguageTags(locales.toLanguageTags()))
+        }
+    )
+    return localized.getString(id, *formatArgs)
 }

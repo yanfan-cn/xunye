@@ -572,7 +572,11 @@ class CacheBookService : BaseService() {
         val progress = CacheBook.completedCount
         val pendingBookCount = synchronized(admissionQueue) { admissionQueue.size }
         val summary = if (pendingBookCount > 0) {
-            "${CacheBook.downloadSummary} | 待入队:$pendingBookCount"
+            getString(
+                R.string.x_infra_cache_pending_queue,
+                CacheBook.downloadSummary,
+                pendingBookCount
+            )
         } else {
             CacheBook.downloadSummary
         }

@@ -18,6 +18,8 @@ object TranslationConstants {
     const val MAX_TEMPERATURE = 2f
     const val DEFAULT_TEMPERATURE = 0.7f
 
+    // NOTE: kept as data (not resources): TranslationSupportTest asserts these values on the JVM
+    // without an Android context.
     val providerDisplayNames = listOf(
         "Bergamot（本机）",
         "应用 AI 接口",
@@ -28,6 +30,19 @@ object TranslationConstants {
         PROVIDER_APP_AI,
         PROVIDER_GOOGLE,
     )
+
+    /**
+     * SPEC-273: Bergamot is provided by the Foxlet AAR, which declares minSdk 28.
+     * The system-WebView line runs on Android 8 (API 26/27), where Bergamot must be
+     * hidden and never loaded.
+     */
+    fun isBergamotSupported(sdk: Int): Boolean = sdk >= 28
+
+    /** Provider entries visible on [sdk]; Bergamot is excluded below API 28. */
+    fun providerEntries(sdk: Int): List<Pair<String, String>> =
+        providerValues.zip(providerDisplayNames).filter { (value, _) ->
+            value != PROVIDER_BERGAMOT || isBergamotSupported(sdk)
+        }
 
     val targetLanguages = listOf(
         "zh" to "简体中文",

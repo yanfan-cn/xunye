@@ -1,6 +1,7 @@
 package io.legado.app.help.readaloud.playback
 
 import android.util.Base64
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -10,6 +11,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import splitties.init.appCtx
 import kotlin.uuid.Uuid
 
 internal class VolcengineCloudTtsProvider : CloudTtsProvider {
@@ -21,19 +23,25 @@ internal class VolcengineCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.appId.isNotBlank()) { "火山引擎 App ID 不能为空" }
-        require(engine.apiKey.isNotBlank()) { "火山引擎 Access Token 不能为空" }
+        require(engine.appId.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_volc_app_id_required)
+        }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_volc_access_token_required)
+        }
         require(request.speed.isFinite() && request.speed in 0.2f..3f) {
-            "火山引擎语速必须在 0.2 到 3.0 之间"
+            appCtx.getString(R.string.x_readaloud_volc_speed_range)
         }
         require(request.pitch.isFinite() && request.pitch in 0.1f..3f) {
-            "火山引擎音调必须在 0.1 到 3.0 之间"
+            appCtx.getString(R.string.x_readaloud_volc_pitch_range)
         }
         require(request.volume.isFinite() && request.volume in 0.1f..3f) {
-            "火山引擎音量必须在 0.1 到 3.0 之间"
+            appCtx.getString(R.string.x_readaloud_volc_volume_range)
         }
         val format = request.format.lowercase()
-        require(format in FORMATS) { "火山引擎不支持音频格式：$format" }
+        require(format in FORMATS) {
+            appCtx.getString(R.string.x_readaloud_volc_format_unsupported, format)
+        }
         val options = runCatching { JSONObject(engine.optionsJson) }.getOrElse { JSONObject() }
         val body = JSONObject().apply {
             put("app", JSONObject()
@@ -61,13 +69,23 @@ internal class VolcengineCloudTtsProvider : CloudTtsProvider {
             .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
         return cloudTtsHttpClient.newCall(httpRequest).execute().use { response ->
-            val json = JSONObject(response.requireCloudTtsSuccessful("火山引擎 TTS").body.string())
+            val json = JSONObject(
+                response.requireCloudTtsSuccessful(
+                    appCtx.getString(R.string.x_readaloud_provider_volcengine)
+                ).body.string()
+            )
             val code = json.optInt("code")
             require(code == 0 || code == 3000) {
-                "火山引擎 TTS 请求失败（$code）：${json.optString("message")}"
+                appCtx.getString(
+                    R.string.x_readaloud_volc_request_failed,
+                    code,
+                    json.optString("message"),
+                )
             }
             val data = json.optString("data")
-            require(data.isNotBlank()) { "火山引擎 TTS 没有返回音频数据" }
+            require(data.isNotBlank()) {
+                appCtx.getString(R.string.x_readaloud_volc_no_audio)
+            }
             CloudTtsAudio(Base64.decode(data, Base64.DEFAULT), format)
         }
     }
@@ -77,8 +95,18 @@ internal class VolcengineCloudTtsProvider : CloudTtsProvider {
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
         val FORMATS = setOf("mp3", "ogg_opus", "wav", "pcm")
         val BUILT_IN_VOICES = listOf(
-            CloudTtsVoiceDescriptor("BV001_streaming", "通用女声", "zh-CN", "Female"),
-            CloudTtsVoiceDescriptor("BV002_streaming", "通用男声", "zh-CN", "Male"),
+            CloudTtsVoiceDescriptor(
+                "BV001_streaming",
+                appCtx.getString(R.string.x_readaloud_volc_voice_general_female),
+                "zh-CN",
+                "Female",
+            ),
+            CloudTtsVoiceDescriptor(
+                "BV002_streaming",
+                appCtx.getString(R.string.x_readaloud_volc_voice_general_male),
+                "zh-CN",
+                "Male",
+            ),
             CloudTtsVoiceDescriptor("BV700_streaming", "灿灿", "zh-CN", "Female"),
             CloudTtsVoiceDescriptor("BV701_streaming", "擎苍", "zh-CN", "Male"),
         )

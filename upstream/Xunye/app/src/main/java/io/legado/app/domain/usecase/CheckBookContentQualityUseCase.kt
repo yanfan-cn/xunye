@@ -1,11 +1,13 @@
 package io.legado.app.domain.usecase
 
+import io.legado.app.R
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.domain.model.ContentQualityConfig
 import io.legado.app.domain.model.ContentQualityProgress
 import io.legado.app.domain.model.ContentQualityResult
 import io.legado.app.domain.model.ContentQualityStage
 import kotlinx.coroutines.ensureActive
+import splitties.init.appCtx
 import kotlin.coroutines.coroutineContext
 
 class CheckBookContentQualityUseCase(
@@ -63,7 +65,7 @@ class CheckBookContentQualityUseCase(
                     matchedChapterCount = 0,
                     keywordHits = 0,
                     excluded = true,
-                    errorMessage = "章节数不足",
+                    errorMessage = appCtx.getString(R.string.x_infra_too_few_chapters),
                 )
             }
             val chapterIndices = parseChapterIndices(config.chapterSpec, toc.size)
@@ -75,7 +77,7 @@ class CheckBookContentQualityUseCase(
                     matchedChapterCount = 0,
                     keywordHits = 0,
                     excluded = true,
-                    errorMessage = "没有可检测的章节",
+                    errorMessage = appCtx.getString(R.string.x_infra_no_checkable_chapters),
                 )
             }
 

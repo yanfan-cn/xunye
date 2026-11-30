@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: book import / cache / source debug / search content / change source / explore / cover / search -->
+    <string name="x_book_import_manga_folder_added">Manga folder added to bookshelf</string>
+    <string name="x_book_import_manga_folder_failed">Failed to import manga folder</string>
+    <string name="x_book_import_bookshelf_failed_reselect_folder">Failed to add to bookshelf. Try selecting the folder again</string>
+    <string name="x_book_import_bookshelf_success">Added to bookshelf</string>
+    <string name="x_book_import_bookshelf_failed_reselect_file">Failed to add to bookshelf. Please select the book file again</string>
+    <string name="x_book_import_select_folder_first">Select a folder first</string>
+    <string name="x_book_import_no_supported_files">No supported book or manga files found</string>
+    <string name="x_book_import_scan_folder_failed">Failed to scan folder\n%1$s</string>
+    <string name="x_book_import_list_files_failed">Failed to list files\n%1$s</string>
+
+    <string name="x_book_import_reimport_title">Re-add to shelf?</string>
+    <string name="x_book_import_reimport_message">This will overwrite the book</string>
+    <string name="x_book_import_remote_books">Remote books</string>
+    <string name="x_book_import_sort_by_name">Sort by name</string>
+    <string name="x_book_import_sort_by_time">Sort by time</string>
+    <string name="x_book_import_add_to_reading_list">Add to shelf</string>
+    <string name="x_book_import_no_content">No content</string>
+    <string name="x_book_import_backup_webdav_config">WebDAV config from app backup</string>
+    <string name="x_book_import_name">Name</string>
+    <string name="x_book_import_username">Username</string>
+    <string name="x_book_import_password">Password</string>
+    <string name="x_book_import_save">Save</string>
+    <string name="x_book_import_update">Update</string>
+    <string name="x_book_import_add">Add</string>
+
+    <string name="x_book_import_webdav_not_configured">WebDAV is not configured</string>
+    <string name="x_book_import_init_webdav_failed">Failed to initialize WebDAV: %1$s</string>
+    <string name="x_book_import_load_remote_books_failed">Failed to load WebDAV books\n%1$s</string>
+    <string name="x_book_import_import_failed">Import failed\n%1$s</string>
+    <string name="x_book_import_save_failed">Save failed\n%1$s</string>
+
+    <string name="x_book_import_filter_title_author">Filter title/author</string>
+    <string name="x_book_import_content_downloaded">Content downloaded</string>
+    <string name="x_book_import_downloading_content">Downloading content</string>
+    <string name="x_book_import_downloading_images">Downloading images</string>
+    <string name="x_book_import_images_progress">Images %1$d/%2$d</string>
+    <string name="x_book_import_cache_queue_added">Added %1$d chapter(s) to the cache queue</string>
+    <string name="x_book_import_cache_queue_failed">Failed to add to the cache queue\n%1$s</string>
+    <string name="x_book_import_cache_deleted">Cache deleted</string>
+    <string name="x_book_import_delete_cache_failed">Failed to delete cache\n%1$s</string>
+    <string name="x_book_import_chapter_cache_queued">Chapter added to the cache queue</string>
+    <string name="x_book_import_chapter_cache_failed">Failed to cache chapter\n%1$s</string>
+    <string name="x_book_import_chapter_cache_deleted">Chapter cache deleted</string>
+    <string name="x_book_import_delete_chapter_cache_failed">Failed to delete chapter cache\n%1$s</string>
+    <string name="x_book_import_download_summary">Downloading: %1$d | Waiting: %2$d | Paused: %3$d | Failed: %4$d | Cached: %5$d</string>
+
+    <string name="x_book_import_debug_waiting">Waiting for debug logs…</string>
+    <string name="x_book_import_steps">Steps</string>
+    <string name="x_book_import_kind_search_source">Search / explore response</string>
+    <string name="x_book_import_kind_info_source">Details response</string>
+    <string name="x_book_import_kind_toc_source">Table of contents response</string>
+    <string name="x_book_import_kind_content_source">Content response</string>
+    <string name="x_book_import_error">Error</string>
+    <string name="x_book_import_completed">Completed</string>
+    <string name="x_book_import_target_explore">Explore</string>
+    <string name="x_book_import_target_info">Details</string>
+    <string name="x_book_import_target_toc">Contents</string>
+    <string name="x_book_import_hint_explore_url">Explore URL</string>
+    <string name="x_book_import_hint_info_url">Details page URL</string>
+    <string name="x_book_import_hint_toc_url">Contents page URL</string>
+    <string name="x_book_import_hint_content_url">Content page URL</string>
+    <string name="x_book_import_filter_responses">Responses</string>
+    <string name="x_book_import_source_not_found">Book source not found</string>
+
+    <string name="x_book_import_wrong_format">Wrong format</string>
+
+    <string name="x_book_import_results_count">%1$d results</string>
+    <string name="x_book_import_search_content">Search content</string>
+    <string name="x_book_import_replace_on">Replace on</string>
+    <string name="x_book_import_replace_off">Replace off</string>
+    <string name="x_book_import_regex_on">Regex on</string>
+    <string name="x_book_import_regex_off">Regex off</string>
+    <string name="x_book_import_stop_search">Stop search</string>
+    <string name="x_book_import_jump_current_chapter">Jump to current chapter</string>
+    <string name="x_book_import_unknown_error">An unknown error occurred</string>
+    <string name="x_book_import_no_results">No matching content found!</string>
+    <string name="x_book_import_search_history">Search history</string>
+    <string name="x_book_import_this_book_only">This book only</string>
+    <string name="x_book_import_no_search_history">No search history yet</string>
+    <string name="x_book_import_clear_search_history">Clear search history</string>
+
+    <string name="x_book_import_toc_load_failed">Failed to load the table of contents</string>
+    <string name="x_book_import_content_load_failed">Failed to load content</string>
+
+    <string name="x_book_import_migrate_reading_progress">Reading progress</string>
+    <string name="x_book_import_migrate_reading_progress_desc">If the new source has fewer chapters than the current progress, reading progress will be moved to the last chapter.</string>
+    <string name="x_book_import_migrate_group_sort">Groups and sorting</string>
+    <string name="x_book_import_migrate_cover">Custom cover</string>
+    <string name="x_book_import_migrate_category_tags">Category and tags</string>
+    <string name="x_book_import_migrate_remark">Notes and custom description</string>
+    <string name="x_book_import_migrate_read_settings">Reading settings</string>
+    <string name="x_book_import_migrate_delete_downloaded">Delete downloaded chapters</string>
+
+    <string name="x_book_import_grid_columns">Grid columns</string>
+    <string name="x_book_import_columns_count">%1$d columns</string>
+    <string name="x_book_import_default_cover">Default cover</string>
+</resources>

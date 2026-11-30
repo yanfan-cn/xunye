@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -57,12 +58,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.browser.engine.BrowserToolboxPrefs
 import io.legado.app.browser.engine.BrowserUa
@@ -75,6 +78,7 @@ import io.legado.app.ui.widget.components.icon.Symbols
 import io.legado.app.ui.widget.components.modalBottomSheet.AppModalBottomSheet
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
+import splitties.init.appCtx
 import kotlinx.coroutines.delay
 
 /**
@@ -259,7 +263,7 @@ fun BrowserToolboxSheet(
             }
             onDismiss()
         },
-        title = if (editing) "调整顺序" else null,
+        title = if (editing) stringResource(R.string.x_browser_a_reorder) else null,
         endAction = if (editing) {
             {
                 TextButton(
@@ -268,7 +272,7 @@ fun BrowserToolboxSheet(
                         editing = false
                     },
                 ) {
-                    Text("完成", color = scheme.primary)
+                    Text(stringResource(R.string.x_browser_a_done), color = scheme.primary)
                 }
             }
         } else {
@@ -392,12 +396,12 @@ private fun BrowserToolboxSideCard(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "调整顺序",
+                                stringResource(R.string.x_browser_a_reorder),
                                 Modifier.weight(1f),
                                 fontSize = 16.sp,
                                 color = scheme.onSurface,
                             )
-                            TextButton(onClick = onFinishEditing) { Text("完成") }
+                            TextButton(onClick = onFinishEditing) { Text(stringResource(R.string.x_browser_a_done)) }
                         }
                     }
                     BrowserToolboxBody(
@@ -453,7 +457,7 @@ fun BrowserToolboxBody(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 Text(
-                    "网页背景",
+                    stringResource(R.string.x_browser_a_page_background),
                     color = scheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
@@ -550,6 +554,9 @@ fun BrowserToolboxBody(
                         tint = when (def.id) {
                             "eye_protection" ->
                                 if (actions.eyeProtectionEnabled) scheme.primary else scheme.onSurface
+                            // SPEC-276: 广告拦截开启时用强调色，与护眼一致。
+                            "ad_block" ->
+                                if (actions.adBlockEnabled) scheme.primary else scheme.onSurface
                             // SPEC-136: accent when page has sniffed video.
                             "video_capsule" ->
                                 if (actions.videoCapsuleAvailable) scheme.primary
@@ -558,6 +565,7 @@ fun BrowserToolboxBody(
                         },
                         iconFilled = when (def.id) {
                             "eye_protection" -> actions.eyeProtectionEnabled
+                            "ad_block" -> actions.adBlockEnabled
                             "video_capsule" -> actions.videoCapsuleAvailable
                             "add_bookmark" -> actions.pageBookmarked
                             else -> false
@@ -633,7 +641,7 @@ fun BrowserToolboxBody(
                 item(key = "customize") {
                     ToolboxCell(
                         icon = Symbols.Tune,
-                        label = "自定义顺序",
+                        label = stringResource(R.string.x_browser_a_customize_order),
                         tint = scheme.onSurface,
                         iconFilled = false,
                         onClick = { onEditingChange(true) },
@@ -646,24 +654,52 @@ fun BrowserToolboxBody(
 }
 
 private fun gridDef(id: String, actions: BrowserToolboxActions): ToolboxGridDef? = when (id) {
-    "new_incognito" -> ToolboxGridDef(id, "新建无痕", Symbols.VisibilityOff)
+    "new_incognito" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_new_incognito),
+        Symbols.VisibilityOff,
+    )
     "add_bookmark" -> ToolboxGridDef(
         id,
-        if (actions.pageBookmarked) "移出收藏" else "加入收藏",
+        if (actions.pageBookmarked) {
+            appCtx.getString(R.string.x_browser_a_bookmark_remove)
+        } else {
+            appCtx.getString(R.string.x_browser_a_bookmark_add)
+        },
         if (actions.pageBookmarked) Symbols.BookmarkRemove else Symbols.BookmarkAdd,
     )
-    "save_page" -> ToolboxGridDef(id, "保存网页", Symbols.DownloadForOffline)
-    "share" -> ToolboxGridDef(id, "转发网页", Symbols.Share)
-    "copy_link" -> ToolboxGridDef(id, "复制链接", Symbols.ContentCopy)
-    "pick_block" -> ToolboxGridDef(id, "点选屏蔽", Symbols.Block)
+    "save_page" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_save_page),
+        Symbols.DownloadForOffline,
+    )
+    "share" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_share_page),
+        Symbols.Share,
+    )
+    "copy_link" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_copy_link),
+        Symbols.ContentCopy,
+    )
+    "pick_block" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_pick_block),
+        Symbols.Block,
+    )
     "video_capsule" -> ToolboxGridDef(
         id,
-        "净视胶囊",
+        appCtx.getString(R.string.x_browser_a_video_capsule),
         MaterialSymbol("videocam", autoMirror = false),
     )
     "ad_block" -> ToolboxGridDef(
         id,
-        if (actions.adBlockEnabled) "广告拦截·开" else "广告拦截·关",
+        if (actions.adBlockEnabled) {
+            appCtx.getString(R.string.x_browser_a_ad_block_on)
+        } else {
+            appCtx.getString(R.string.x_browser_a_ad_block_off)
+        },
         Symbols.Ad,
     )
     "ua_toggle" -> ToolboxGridDef(
@@ -673,21 +709,37 @@ private fun gridDef(id: String, actions: BrowserToolboxActions): ToolboxGridDef?
     )
     "eye_protection" -> ToolboxGridDef(
         id,
-        if (actions.eyeProtectionEnabled) "护眼·开" else "护眼·关",
+        if (actions.eyeProtectionEnabled) {
+            appCtx.getString(R.string.x_browser_a_eye_protection_on)
+        } else {
+            appCtx.getString(R.string.x_browser_a_eye_protection_off)
+        },
         Symbols.Visibility,
     )
     "text_zoom" -> ToolboxGridDef(
         id,
-        "字体·${actions.textZoomPercent}%",
+        appCtx.getString(R.string.x_browser_a_font_size, actions.textZoomPercent),
         Symbols.FormatSize,
     )
-    "find_in_page" -> ToolboxGridDef(id, "页内查找", Symbols.Search)
+    "find_in_page" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_find_in_page),
+        Symbols.Search,
+    )
     "translate" -> ToolboxGridDef(
         id,
-        if (actions.pageTranslated) "恢复原文" else "翻译",
+        if (actions.pageTranslated) {
+            appCtx.getString(R.string.x_browser_a_show_original)
+        } else {
+            appCtx.getString(R.string.translate)
+        },
         Symbols.Translate,
     )
-    "fullscreen" -> ToolboxGridDef(id, "全屏", Symbols.OpenInFull)
+    "fullscreen" -> ToolboxGridDef(
+        id,
+        appCtx.getString(R.string.x_browser_a_fullscreen),
+        Symbols.OpenInFull,
+    )
     else -> null
 }
 
@@ -704,7 +756,7 @@ private fun LazyGridScope.ToolboxShortcutCells(
     item(key = "shortcut_bookmarks") {
         ToolboxCell(
             icon = Symbols.Bookmarks,
-            label = "书签",
+            label = appCtx.getString(R.string.bookmark),
             tint = primaryColor,
             iconFilled = true,
             editing = editing,
@@ -717,7 +769,7 @@ private fun LazyGridScope.ToolboxShortcutCells(
     item(key = "shortcut_history") {
         ToolboxCell(
             icon = Symbols.History,
-            label = "历史",
+            label = appCtx.getString(R.string.x_browser_a_history),
             tint = primaryColor,
             iconFilled = true,
             editing = editing,
@@ -730,7 +782,7 @@ private fun LazyGridScope.ToolboxShortcutCells(
     item(key = "shortcut_downloads") {
         ToolboxCell(
             icon = Symbols.Download,
-            label = "下载",
+            label = appCtx.getString(R.string.action_download),
             tint = primaryColor,
             iconFilled = true,
             editing = editing,
@@ -743,7 +795,7 @@ private fun LazyGridScope.ToolboxShortcutCells(
     item(key = "shortcut_settings") {
         ToolboxCell(
             icon = Symbols.Settings,
-            label = "设置",
+            label = appCtx.getString(R.string.setting),
             tint = primaryColor,
             iconFilled = true,
             editing = editing,
@@ -771,7 +823,8 @@ private fun ToolboxCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .height(ToolboxCellHeight)
+            // SPEC-275: 英文标签放不下时换行完整显示，格高随内容增长（不再固定 62dp 截断）。
+            .heightIn(min = ToolboxCellHeight)
             .toolboxCellSurface()
             .clip(ToolboxCellShape)
             .then(
@@ -798,8 +851,9 @@ private fun ToolboxCell(
             label,
             color = LegadoTheme.colorScheme.onSurface,
             fontSize = ToolboxCellLabelSp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 3,
+            softWrap = true,
+            overflow = TextOverflow.Visible,
             textAlign = TextAlign.Center,
             lineHeight = 14.sp,
         )
@@ -823,7 +877,7 @@ fun BrowserTextZoomSheet(
     AppModalBottomSheet(
         show = show,
         onDismissRequest = onDismiss,
-        title = "网页字体大小",
+        title = stringResource(R.string.x_browser_a_text_zoom_title),
         endAction = {
             TextButton(
                 onClick = {
@@ -832,7 +886,7 @@ fun BrowserTextZoomSheet(
                     onDismiss()
                 },
             ) {
-                Text("完成", color = scheme.primary)
+                Text(stringResource(R.string.x_browser_a_done), color = scheme.primary)
             }
         },
     ) {
@@ -849,7 +903,7 @@ fun BrowserTextZoomSheet(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "仅放大或缩小网页文字，不影响应用界面（类似 Chrome / Edge 无障碍字体）。",
+                stringResource(R.string.x_browser_a_text_zoom_desc),
                 color = scheme.onSurfaceVariant,
                 fontSize = 13.sp,
             )
@@ -860,9 +914,13 @@ fun BrowserTextZoomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("强制页面缩放", color = scheme.onSurface, fontSize = 15.sp)
                     Text(
-                        "开启后，即使网站禁止缩放也可捏合放大（类似 Chrome 强制启用缩放）",
+                        stringResource(R.string.x_browser_a_force_page_zoom),
+                        color = scheme.onSurface,
+                        fontSize = 15.sp,
+                    )
+                    Text(
+                        stringResource(R.string.x_browser_a_force_page_zoom_desc),
                         color = scheme.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
@@ -901,19 +959,19 @@ fun BrowserTextZoomSheet(
                 TextButton(onClick = {
                     local = 100
                     onPercentChange(100)
-                }) { Text("默认") }
+                }) { Text(stringResource(R.string.x_browser_a_default)) }
                 TextButton(onClick = {
                     val next = (local - BrowserChromePrefs.TEXT_ZOOM_STEP)
                         .coerceAtLeast(BrowserChromePrefs.TEXT_ZOOM_MIN)
                     local = next
                     onPercentChange(next)
-                }) { Text("缩小") }
+                }) { Text(stringResource(R.string.x_browser_a_zoom_out)) }
                 TextButton(onClick = {
                     val next = (local + BrowserChromePrefs.TEXT_ZOOM_STEP)
                         .coerceAtMost(BrowserChromePrefs.TEXT_ZOOM_MAX)
                     local = next
                     onPercentChange(next)
-                }) { Text("放大") }
+                }) { Text(stringResource(R.string.x_browser_a_zoom_in)) }
             }
         }
     }

@@ -1,6 +1,9 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.legado.app.R
+import splitties.init.appCtx
 
 /**
  * Browser UA profiles (SPEC-018 / SPEC-029 / SPEC-222).
@@ -10,10 +13,12 @@ object BrowserUa {
     const val CHROME_MAJOR = "150"
     const val CHROME_FULL = "150.0.7871.46"
 
-    enum class Mode(val storage: String, val label: String) {
-        Mobile("mobile", "手机"),
-        Desktop("desktop", "电脑"),
+    enum class Mode(val storage: String, @StringRes val labelRes: Int) {
+        Mobile("mobile", R.string.x_engine_ua_mobile),
+        Desktop("desktop", R.string.x_engine_ua_desktop),
         ;
+
+        val label: String get() = appCtx.getString(labelRes)
 
         companion object {
             fun fromStorage(raw: String?): Mode? =

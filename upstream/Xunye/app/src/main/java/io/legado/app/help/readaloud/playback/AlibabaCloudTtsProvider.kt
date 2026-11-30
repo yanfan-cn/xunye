@@ -1,6 +1,7 @@
 package io.legado.app.help.readaloud.playback
 
 import android.util.Base64
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -10,6 +11,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import splitties.init.appCtx
 import java.io.ByteArrayOutputStream
 
 internal class AlibabaCloudTtsProvider : CloudTtsProvider {
@@ -21,9 +23,15 @@ internal class AlibabaCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.apiKey.isNotBlank()) { "阿里云百炼 API Key 不能为空" }
-        require(engine.model.isNotBlank()) { "阿里云 TTS 模型不能为空" }
-        require(request.text.isNotBlank()) { "朗读文本不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_alibaba_api_key_required)
+        }
+        require(engine.model.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_alibaba_model_required)
+        }
+        require(request.text.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_error_empty_text)
+        }
         val body = JSONObject().apply {
             put("model", engine.model)
             put("input", JSONObject()
@@ -51,7 +59,9 @@ internal class AlibabaCloudTtsProvider : CloudTtsProvider {
             .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
         return cloudTtsHttpClient.newCall(httpRequest).execute().use { response ->
-            response.requireCloudTtsSuccessful("阿里云百炼 TTS")
+            response.requireCloudTtsSuccessful(
+                appCtx.getString(R.string.x_readaloud_provider_alibaba)
+            )
             val pcm = ByteArrayOutputStream()
             var audioUrl = ""
             response.body.source().use { source ->
@@ -68,7 +78,7 @@ internal class AlibabaCloudTtsProvider : CloudTtsProvider {
             }
             val bytes = pcm.toByteArray().takeIf(ByteArray::isNotEmpty)
                 ?: audioUrl.takeIf(String::isNotBlank)?.let(::downloadAudio)
-                ?: error("阿里云百炼 TTS 没有返回音频数据")
+                ?: error(appCtx.getString(R.string.x_readaloud_alibaba_no_audio))
             val audio = if (pcm.size() > 0) pcm16MonoToWav(bytes, SAMPLE_RATE) else bytes
             CloudTtsAudio(audio, if (pcm.size() > 0) "wav" else request.format, SAMPLE_RATE)
         }
@@ -77,7 +87,9 @@ internal class AlibabaCloudTtsProvider : CloudTtsProvider {
     private fun downloadAudio(url: String): ByteArray {
         val request = Request.Builder().url(url).get().build()
         return cloudTtsHttpClient.newCall(request).execute().use { response ->
-            response.requireCloudTtsSuccessful("阿里云百炼音频下载").body.bytes()
+            response.requireCloudTtsSuccessful(
+                appCtx.getString(R.string.x_readaloud_provider_alibaba_audio_download)
+            ).body.bytes()
         }
     }
 

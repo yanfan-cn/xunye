@@ -1,12 +1,17 @@
 package io.legado.app.ui.about
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +30,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.legado.app.R
@@ -124,6 +131,7 @@ private fun MaterialAboutScreen(
                     .padding(bottom = 12.dp),
             )
 
+            // SPEC-281 R2: public profiles live below the legal/settings rows.
             SplicedColumnGroup(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 title = ""
@@ -159,26 +167,51 @@ private fun MaterialAboutScreen(
                         onClick = { onIntent(AboutIntent.ShowMdFile(disclaimerTitle, "disclaimer.md")) }
                     )
                 }
-                SettingItemWithDivider {
-                    SettingItem(
-                        title = stringResource(R.string.crash_log),
-                        onClick = { onIntent(AboutIntent.ShowCrashLogs) }
-                    )
-                }
-                SettingItemWithDivider {
-                    SettingItem(
-                        title = stringResource(R.string.save_log),
-                        onClick = { onIntent(AboutIntent.SaveLog) }
-                    )
-                }
-                SettingItemWithDivider {
-                    SettingItem(
-                        title = stringResource(R.string.create_heap_dump),
-                        onClick = { onIntent(AboutIntent.CreateHeapDump) }
-                    )
+            }
+
+            // SPEC-281 R2: public profiles are the last content row.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(
+                    20.dp,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AboutSocialPlatform.entries.forEach { platform ->
+                    SocialIconButton(platform) {
+                        onIntent(AboutIntent.OpenSocial(platform))
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SocialIconButton(
+    platform: AboutSocialPlatform,
+    onClick: () -> Unit,
+) {
+    val label = stringResource(platform.labelRes)
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(platform.iconRes),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape),
+        )
     }
 }
 

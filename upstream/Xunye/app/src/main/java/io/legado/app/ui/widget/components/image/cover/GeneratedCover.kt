@@ -1,5 +1,6 @@
 package io.legado.app.ui.widget.components.image.cover
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +16,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.legado.app.R
 import io.legado.app.ui.widget.components.icon.SymbolIcon
 import io.legado.app.ui.widget.components.icon.Symbols
 import kotlin.math.absoluteValue
+import splitties.init.appCtx
 
 /**
  * SPEC-160/164: persistent color / gradient covers stored in customCoverUrl / coverUrl.
@@ -79,67 +82,69 @@ object GeneratedCover {
 
     data class Preset(
         val id: String,
-        val label: String,
+        @StringRes val labelRes: Int,
         val uri: String,
         val preview: Spec,
         /** SPEC-164: Material bookmark badge on the six legacy gradients. */
         val showBookmark: Boolean = false,
-    )
+    ) {
+        val label: String get() = appCtx.getString(labelRes)
+    }
 
     /** SPEC-164: 6 gradients (bookmark) + light-gray gradient + cream solid. */
     val presets: List<Preset> = listOf(
         Preset(
             id = "hai_mu",
-            label = "海暮",
+            labelRes = R.string.x_engine_cover_hai_mu,
             uri = gradientUri(0xFF0F2027, 0xFF2C5364),
             preview = Spec.GradientSpec(Gradient(Color(0xFF0F2027), Color(0xFF2C5364))),
             showBookmark = true,
         ),
         Preset(
             id = "qiu_ye",
-            label = "秋叶",
+            labelRes = R.string.x_engine_cover_qiu_ye,
             uri = gradientUri(0xFF3E1F0A, 0xFFB36A2E),
             preview = Spec.GradientSpec(Gradient(Color(0xFF3E1F0A), Color(0xFFB36A2E))),
             showBookmark = true,
         ),
         Preset(
             id = "ye_ying",
-            label = "夜樱",
+            labelRes = R.string.x_engine_cover_ye_ying,
             uri = gradientUri(0xFF2B1B2E, 0xFF8E3B5B),
             preview = Spec.GradientSpec(Gradient(Color(0xFF2B1B2E), Color(0xFF8E3B5B))),
             showBookmark = true,
         ),
         Preset(
             id = "zhu_ying",
-            label = "竹影",
+            labelRes = R.string.x_engine_cover_zhu_ying,
             uri = gradientUri(0xFF1A2F23, 0xFF4F7A5A),
             preview = Spec.GradientSpec(Gradient(Color(0xFF1A2F23), Color(0xFF4F7A5A))),
             showBookmark = true,
         ),
         Preset(
             id = "shuang_tian",
-            label = "霜天",
+            labelRes = R.string.x_engine_cover_shuang_tian,
             uri = gradientUri(0xFF1C2331, 0xFF5B7C99),
             preview = Spec.GradientSpec(Gradient(Color(0xFF1C2331), Color(0xFF5B7C99))),
             showBookmark = true,
         ),
         Preset(
             id = "hu_po",
-            label = "琥珀",
+            labelRes = R.string.x_engine_cover_hu_po,
             uri = gradientUri(0xFF2A1A0A, 0xFFC48A3A),
             preview = Spec.GradientSpec(Gradient(Color(0xFF2A1A0A), Color(0xFFC48A3A))),
             showBookmark = true,
         ),
         Preset(
             id = "qian_hui",
-            label = "浅灰",
+            labelRes = R.string.x_engine_cover_qian_hui,
             uri = gradientUri(0xFFE8E8E8, 0xFF9E9E9E),
             preview = Spec.GradientSpec(Gradient(Color(0xFFE8E8E8), Color(0xFF9E9E9E))),
             showBookmark = false,
         ),
         Preset(
             id = "nai_you",
-            label = "奶油",
+            labelRes = R.string.x_engine_cover_nai_you,
             uri = solidUri(0xFFF6F1EA),
             preview = Spec.SolidSpec(Solid(Color(0xFFF6F1EA))),
             showBookmark = false,

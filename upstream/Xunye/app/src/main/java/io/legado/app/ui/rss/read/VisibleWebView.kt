@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import io.legado.app.R
 import io.legado.app.ui.dict.DictActivity
@@ -84,7 +85,7 @@ class VisibleWebView(
                                 if (selectedText.isNotBlank()) {
                                     showDictSheet(selectedText)
                                 } else {
-                                    context.toastOnUi("未获取到选中文本，请重试")
+                                    context.toastOnUi(R.string.x_rss_selected_text_empty)
                                 }
                             }
                         }, 200)
@@ -147,7 +148,7 @@ fun VisibleWebViewCompose(
     }
     androidx.compose.foundation.layout.Box(modifier = modifier) {
         androidx.compose.material3.Text(
-            text = "系统 WebView 已禁用（巡页使用 Aloha 主浏览器）",
+            text = stringResource(R.string.x_rss_system_webview_disabled),
         )
     }
 }

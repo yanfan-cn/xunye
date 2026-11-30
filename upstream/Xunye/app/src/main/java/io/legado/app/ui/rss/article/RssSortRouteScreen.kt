@@ -107,10 +107,12 @@ fun RssSortRouteScreen(
             scope.launch {
                 val source = viewModel.rssSource
                 if (source == null) {
-                    context.toastOnUi("源不存在")
+                    context.toastOnUi(R.string.x_rss_source_not_found)
                     return@launch
                 }
-                val comment = source.getDisplayVariableComment("源变量可在js中通过source.getVariable()获取")
+                val comment = source.getDisplayVariableComment(
+                    context.getString(R.string.x_rss_source_variable_comment)
+                )
                 val variable = withContext(Dispatchers.IO) { source.getVariable() }
                 sourceVariableSheet = VariableEditorUiState(
                     title = setSourceVariableText,
@@ -167,7 +169,7 @@ fun RssSortRouteScreen(
                 viewModel.updateRssSourceRedirectPolicy(source.sourceUrl, policy.name)
                 redirectPolicy = policy
             }
-            context.toastOnUi("重定向策略已更新")
+            context.toastOnUi(R.string.x_rss_redirect_policy_updated)
         },
         pagerContent = { _, sort, paddingValues ->
             val pageViewModel: RssArticlesViewModel = koinViewModel(

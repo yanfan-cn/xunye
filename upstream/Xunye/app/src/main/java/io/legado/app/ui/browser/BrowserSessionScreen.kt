@@ -25,6 +25,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -93,6 +94,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -124,12 +126,16 @@ import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserHttpsFallback
 import io.legado.app.browser.engine.BrowserLoadProgress
 import io.legado.app.browser.engine.BrowserNtpPrefs
+import io.legado.app.browser.engine.BrowserInputLimits
 import io.legado.app.browser.engine.BrowserOmniboxLabel
 import io.legado.app.browser.engine.BrowserOmniboxSuggest
 import io.legado.app.browser.engine.reselectAllOmniboxText
 import io.legado.app.browser.engine.BrowserOpenBridge
+import io.legado.app.browser.engine.BrowserPageHealth
 import io.legado.app.browser.engine.BrowserReaderPrefs
 import io.legado.app.browser.engine.BrowserScrollMemory
+import io.legado.app.browser.engine.BrowserScrollIndicatorPolicy
+import io.legado.app.browser.engine.BrowserScrollMetrics
 import io.legado.app.browser.engine.BrowserSessionHolder
 import io.legado.app.browser.engine.BrowserShieldJs
 import io.legado.app.browser.engine.BrowserShieldPrefs
@@ -345,6 +351,10 @@ fun BrowserSessionScreen(
     var pendingForcedUrl by remember(sessionKey) { mutableStateOf<String?>(null) }
     /** SPEC-022 B: phone floating chrome auto-hide on scroll down. */
     var phoneChromeVisible by remember { mutableStateOf(true) }
+    /** SPEC-280 R2: handle state is isolated so samples never recompose this screen. */
+    val scrollIndicatorState = remember { BrowserScrollIndicatorState() }
+    var scrollHideJob by remember { mutableStateOf<Job?>(null) }
+    var suppressScrollHandleUntil by remember { mutableLongStateOf(0L) }
     /**
      * SPEC-242: toolbox fullscreen — hide chrome; no cross-tab memory
      * (`remember(sessionKey)` resets on tab switch).
@@ -376,6 +386,12 @@ fun BrowserSessionScreen(
     }
     val openTabCount by BrowserTabManager.tabs.collectAsStateWithLifecycle()
     var pickMode by remember { mutableStateOf(false) }
+    LaunchedEffect(pickMode, videoCustomView) {
+        if (pickMode || videoCustomView != null) {
+            scrollIndicatorState.visible = false
+            scrollHideJob?.cancel()
+        }
+    }
     /** SPEC-134: selectors waiting for Confirm (multi-select). */
     var pendingSelectors by remember { mutableStateOf(emptySet<String>()) }
     /** SPEC-093: long-press link/image sheet. */
@@ -429,6 +445,45 @@ fun BrowserSessionScreen(
         else -> 0.dp
     }
 
+    // SPEC-280 R2: keep the handle clear of the floating bar + reader FAB only
+    // while that bar is actually visible; fullscreen has no bar but does have the
+    // bottom-end exit button, so leave room for it.
+    val scrollHandleBottomInset = when {
+        browserFullscreen && !tabletEmbedded -> 110.dp
+        !tabletEmbedded && phoneSplitChrome && phoneChromeVisible -> floatingChromeReserve
+        else -> 0.dp
+    }
+    val animatedScrollHandleBottomInset by animateDpAsState(
+        targetValue = scrollHandleBottomInset,
+        animationSpec = tween(durationMillis = 160),
+        label = "scrollHandleBottomInset",
+    )
+
+    /** SPEC-278: one toast per editing session when a paste/URL got clamped. */
+    var inputLimitNotified by remember { mutableStateOf(false) }
+
+    /**
+     * SPEC-278: a huge paste must never reach the text layout or `loadUrl`.
+     * Clamped here (input event, no history replay) and notified once per edit.
+     */
+    fun applyAddressInput(value: TextFieldValue) {
+        val (clamped, truncated) = BrowserInputLimits.clampSubmit(value.text)
+        address = if (truncated) {
+            TextFieldValue(clamped, TextRange(clamped.length))
+        } else {
+            value
+        }
+        if (truncated && !inputLimitNotified) {
+            inputLimitNotified = true
+            context.toastOnUi(
+                context.getString(
+                    R.string.x_browser_b_input_too_long,
+                    BrowserInputLimits.MAX_SUBMIT_CHARS,
+                ),
+            )
+        }
+    }
+
     fun applyOmniboxLabel(label: String?) {
         val text = label?.trim().orEmpty()
         omniboxLabel = text
@@ -462,11 +517,17 @@ fun BrowserSessionScreen(
     var downloadBannerToken by remember { mutableIntStateOf(0) }
     /** SPEC-132: hide prompt for this stream URL until a new offer arrives. */
     var dismissedVideoPromptUrl by remember { mutableStateOf<String?>(null) }
+    // SPEC-282: at most one automatic reload per URL when the finished page is blank.
+    var blankRetryUrl by remember { mutableStateOf<String?>(null) }
     val videoOffer by BrowserVideoOfferBus.offer.collectAsStateWithLifecycle()
     // SPEC-145 R6: 页面检测到多个视频时，胶囊展示完整列表。
     val playlistOffers by BrowserVideoOfferBus.offers.collectAsStateWithLifecycle()
     // SPEC-135: only show offer that still belongs to the current page.
     val currentPageForVideo = clientRef?.lastUrl.orEmpty().ifBlank { address.text }
+    // SPEC-283: the picker must not list videos sniffed from another tab/article.
+    val pagePlaylistOffers = playlistOffers.filter {
+        BrowserVideoOfferBus.belongsToPage(it, currentPageForVideo)
+    }
     val showVideoPlayerPrompt = chromePrefs.videoPlayerPromptEnabled &&
         videoOffer != null &&
         videoOffer?.url != dismissedVideoPromptUrl &&
@@ -499,11 +560,22 @@ fun BrowserSessionScreen(
     /** SPEC-095: https URL armed for one-shot HTTP fallback after auto-upgrade failure. */
     var armedHttpsFallback by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    fun scheduleScrollHandleHide() {
+        scrollHideJob?.cancel()
+        scrollHideJob = scope.launch {
+            delay(BrowserScrollIndicatorPolicy.HIDE_AFTER_MS)
+            if (!scrollIndicatorState.dragging) scrollIndicatorState.visible = false
+        }
+    }
     val scheme = LegadoTheme.colorScheme
     val chromeBackdrop = rememberLayerBackdrop {
         drawRect(scheme.surfaceContainer)
     }
     val resolvedSessionKey = sessionKey ?: "legacy|$incognito|$initialUrl"
+    LaunchedEffect(resolvedSessionKey) {
+        scrollIndicatorState.visible = false
+        scrollHideJob?.cancel()
+    }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             CimocJsonRuleStore.ensureLoaded(context)
@@ -572,12 +644,12 @@ fun BrowserSessionScreen(
     fun toggleBookmark() {
         val url = currentHttpUrl()
         if (url.isNullOrBlank()) {
-            context.toastOnUi("当前没有可收藏的链接")
+            context.toastOnUi(context.getString(R.string.x_browser_b_no_bookmark_link))
             return
         }
         if (store.isBookmarked(url)) {
             store.removeBookmark(url)
-            context.toastOnUi("已移出收藏")
+            context.toastOnUi(context.getString(R.string.x_browser_b_bookmark_removed))
         } else {
             store.addBookmark(url, clientRef?.lastTitle.orEmpty())
             context.toastOnUi(context.getString(R.string.browser_favorite_added))
@@ -611,7 +683,7 @@ fun BrowserSessionScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                context.toastOnUi(t.message?.takeIf { it.isNotBlank() } ?: "打开净读失败")
+                context.toastOnUi(t.message?.takeIf { it.isNotBlank() } ?: context.getString(R.string.x_browser_b_reader_open_failed))
             } finally {
                 extracting = false
             }
@@ -667,11 +739,25 @@ fun BrowserSessionScreen(
 
 
     /**
+     * SPEC-282: hostRef can be empty during a remount even while the Holder still
+     * owns this session. Refresh must fall back to that host instead of doing nothing.
+     */
+    fun resolveSessionHost(): AwContentsHostView? {
+        hostRef?.let { return it }
+        val host = BrowserSessionHolder.activeHostFor(resolvedSessionKey) ?: return null
+        val client = BrowserSessionHolder.activeClientFor(resolvedSessionKey) ?: return null
+        clientRef = client
+        hostRef = host
+        Log.i("Diag282", "reload host fallback via holder, key=$resolvedSessionKey")
+        return host
+    }
+
+    /**
      * SPEC-149/210: 会话重挂/遮罩时序下 hostRef 可能为空；回退 Holder 活跃宿主并回写自愈。
      * SPEC-210: key 失配时再试任意活跃宿主，避免退出净读后再进误报「不可用」。
      */
     fun resolveReaderHost(): AwContentsHostView? {
-        hostRef?.let { return it }
+        resolveSessionHost()?.let { return it }
         fun adopt(key: String?): AwContentsHostView? {
             val host = BrowserSessionHolder.activeHostFor(key) ?: return null
             val client = BrowserSessionHolder.activeClientFor(key) ?: return null
@@ -700,7 +786,7 @@ fun BrowserSessionScreen(
         val host = resolveReaderHost()
         val open = onOpenReader
         if (host == null || open == null) {
-            context.toastOnUi("净读视图不可用")
+            context.toastOnUi(context.getString(R.string.x_browser_b_reader_unavailable))
             return
         }
         // SPEC-123: Tencent Next.js articles often have no body <img> until hydration.
@@ -733,11 +819,11 @@ fun BrowserSessionScreen(
             WebArticleVideoThumb.stripThumbs(cleanedRaw)
         }
         if (cleaned.length < 40) {
-            context.toastOnUi("未能提取正文，请换一个页面再试")
+            context.toastOnUi(context.getString(R.string.x_browser_b_article_extract_failed))
             return
         }
         val title = titleHint?.takeIf { it.isNotBlank() }
-            ?: extracted?.title.orEmpty().ifBlank { "网页正文" }
+            ?: extracted?.title.orEmpty().ifBlank { context.getString(R.string.x_browser_b_article_default_title) }
         val series = toc?.seriesUrl?.takeIf { it.isNotBlank() && toc.chapters.size >= 2 }
             ?: pageUrl
         // SPEC-251: 净读自动翻译以翻译设置为准（默认关）。
@@ -769,16 +855,16 @@ fun BrowserSessionScreen(
     fun runInPageTranslate(forceTranslate: Boolean = false) {
         val host = hostRef
         if (host == null) {
-            context.toastOnUi("页面未就绪")
+            context.toastOnUi(context.getString(R.string.x_browser_b_page_not_ready))
             return
         }
         val pageUrl = clientRef?.lastUrl.orEmpty().ifBlank { address.text }
         if (!pageUrl.startsWith("http")) {
-            context.toastOnUi("无法翻译当前页")
+            context.toastOnUi(context.getString(R.string.x_browser_b_translate_unavailable))
             return
         }
         if (WebPageTranslate.isTranslateServiceUrl(pageUrl)) {
-            context.toastOnUi("当前已是翻译服务页")
+            context.toastOnUi(context.getString(R.string.x_browser_b_already_translation_page))
             return
         }
         if (translating) {
@@ -857,7 +943,7 @@ fun BrowserSessionScreen(
         val open = onOpenMangaReader
         val host = resolveReaderHost()
         if (open == null || host == null) {
-            context.toastOnUi("漫画净读不可用")
+            context.toastOnUi(context.getString(R.string.x_browser_b_manga_reader_unavailable))
             return
         }
         withContext(Dispatchers.IO) {
@@ -891,7 +977,7 @@ fun BrowserSessionScreen(
         val toc = discoverToc(host)
         val images = WebMangaImageFilter.filter(candidates).map { it.url }
         if (images.isEmpty()) {
-            context.toastOnUi("未能提取漫画图片，请换一个页面再试")
+            context.toastOnUi(context.getString(R.string.x_browser_b_manga_extract_failed))
             return
         }
         val title = expandTitle.ifBlank { analyze.title }
@@ -914,7 +1000,7 @@ fun BrowserSessionScreen(
     fun openReaderView(forceKind: WebMangaBookFactory.Kind? = null) {
         val host = resolveReaderHost()
         if (host == null) {
-            context.toastOnUi("净读视图不可用")
+            context.toastOnUi(context.getString(R.string.x_browser_b_reader_unavailable))
             return
         }
         startExtract {
@@ -929,7 +1015,7 @@ fun BrowserSessionScreen(
             val analyze = WebMangaBookFactory.parseAnalyzeResult(raw)
             val pageUrl = clientRef?.lastUrl.orEmpty().ifBlank { address.text }
             if (analyze == null) {
-                context.toastOnUi("页面分析失败，请重试")
+                context.toastOnUi(context.getString(R.string.x_browser_b_page_analyze_failed))
                 return@startExtract
             }
             // SPEC-046: with real body text, always prefer mixed novel reader
@@ -982,7 +1068,7 @@ fun BrowserSessionScreen(
         pickMode = true
         phoneChromeVisible = true
         hostRef?.evaluateJavaScript(BrowserShieldJs.startPickModeScript(), null)
-        context.toastOnUi("点选模式：可多选元素，点确认保存")
+        context.toastOnUi(context.getString(R.string.x_browser_b_pick_mode_hint))
     }
 
     fun exitPickMode() {
@@ -1000,7 +1086,9 @@ fun BrowserSessionScreen(
         if (hostName.isNotEmpty()) {
             shield.addRules(hostName, pendingSelectors)
             applyCustomHide(clientRef?.lastUrl ?: address.text)
-            context.toastOnUi("已保存 ${pendingSelectors.size} 条屏蔽规则")
+            context.toastOnUi(
+                context.getString(R.string.x_browser_b_pick_rules_saved, pendingSelectors.size),
+            )
         }
         exitPickMode()
     }
@@ -1020,15 +1108,15 @@ fun BrowserSessionScreen(
     fun shareCurrentPage() {
         val url = clientRef?.lastUrl.orEmpty().ifBlank { address.text }.trim()
         if (url.isEmpty() || !url.startsWith("http")) {
-            context.toastOnUi("当前没有可转发的链接")
+            context.toastOnUi(context.getString(R.string.x_browser_b_no_share_link))
             return
         }
         val title = clientRef?.lastTitle.orEmpty().ifBlank { url }
-        context.share("$title\n$url", title = "转发网页")
+        context.share("$title\n$url", title = context.getString(R.string.x_browser_b_share_page_title))
     }
 
     fun showDownloadBanner(fileName: String) {
-        downloadBanner = fileName.ifBlank { "正在下载…" }
+        downloadBanner = fileName.ifBlank { context.getString(R.string.x_browser_b_downloading) }
         downloadBannerToken += 1
         if (!tabletEmbedded) phoneChromeVisible = true
     }
@@ -1036,7 +1124,7 @@ fun BrowserSessionScreen(
     fun saveCurrentPage() {
         val host = hostRef
         if (host == null) {
-            context.toastOnUi("页面未就绪")
+            context.toastOnUi(context.getString(R.string.x_browser_b_page_not_ready))
             return
         }
         val url = clientRef?.lastUrl.orEmpty().ifBlank { address.text }.trim()
@@ -1053,8 +1141,8 @@ fun BrowserSessionScreen(
             )
             context.toastOnUi(
                 result.fold(
-                    onSuccess = { "已保存网页 ${it.fileName}" },
-                    onFailure = { it.message ?: "保存失败" },
+                    onSuccess = { context.getString(R.string.x_browser_b_page_saved, it.fileName) },
+                    onFailure = { it.message ?: context.getString(R.string.x_browser_b_save_failed) },
                 ),
             )
         }
@@ -1076,7 +1164,7 @@ fun BrowserSessionScreen(
                 incognito = incognito,
             )
             if (result.ok) {
-                showDownloadBanner(result.fileName.ifBlank { "文件" })
+                showDownloadBanner(result.fileName.ifBlank { context.getString(R.string.x_browser_b_file) })
             } else {
                 showSnack(result.message)
             }
@@ -1085,9 +1173,15 @@ fun BrowserSessionScreen(
         if (chromePrefs.askBeforeDownload) {
             val name = BrowserDownloadHelper.guessFileName(url, contentDisposition, mimeType)
             android.app.AlertDialog.Builder(context)
-                .setTitle("确认下载")
-                .setMessage("下载「$name」到\n${BrowserDownloadPaths.rootDir(context).absolutePath}？")
-                .setPositiveButton("下载") { _, _ -> start() }
+                .setTitle(context.getString(R.string.x_browser_b_confirm_download_title))
+                .setMessage(
+                    context.getString(
+                        R.string.x_browser_b_confirm_download_message,
+                        name,
+                        BrowserDownloadPaths.rootDir(context).absolutePath,
+                    ),
+                )
+                .setPositiveButton(context.getString(R.string.x_browser_b_download)) { _, _ -> start() }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         } else {
@@ -1127,7 +1221,7 @@ fun BrowserSessionScreen(
             val file = File(armed.path)
             val html = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
             if (html.isNullOrBlank()) {
-                context.toastOnUi("无法打开已保存网页")
+                context.toastOnUi(context.getString(R.string.x_browser_b_open_saved_page_failed))
                 return@collect
             }
             // SPEC-066: Force Dark can blank offline snapshots — turn off for this load.
@@ -1139,8 +1233,8 @@ fun BrowserSessionScreen(
                 "UTF-8",
                 armed.baseUrl,
             )
-            applyOmniboxLabel(armed.title.ifBlank { "已保存网页" })
-            address = TextFieldValue(armed.title.ifBlank { "已保存网页" })
+            applyOmniboxLabel(armed.title.ifBlank { context.getString(R.string.x_browser_b_saved_page_title) })
+            address = TextFieldValue(armed.title.ifBlank { context.getString(R.string.x_browser_b_saved_page_title) })
         }
     }
 
@@ -1157,6 +1251,18 @@ fun BrowserSessionScreen(
 
     fun navigateToAddress() {
         // SPEC-022: same search/host rules as NTP — never blind https:// (avoids xn-- junk).
+        // SPEC-278: reject instead of navigating when text arrived without passing the
+        // input clamp (programmatic drafts, restored state). Never silently search it.
+        if (BrowserInputLimits.exceedsSubmitLimit(address.text)) {
+            context.toastOnUi(
+                context.getString(
+                    R.string.x_browser_b_input_too_long_rejected,
+                    BrowserInputLimits.MAX_SUBMIT_CHARS,
+                ),
+            )
+            return
+        }
+        inputLimitNotified = false
         val raw = address.text.trim()
         val url = resolveBrowserNavigationInput(raw, ntpPrefs.searchEngine())
         if (url.isEmpty()) return
@@ -1164,17 +1270,15 @@ fun BrowserSessionScreen(
         focusManager.clearFocus(force = true)
         applyOmniboxLabel(raw)
         addressFocused = false
-        clientRef?.lastError = null
-        armHttpsFallback(raw, url)
-        hostRef?.loadUrl(url)
-        BrowserSessionHolder.markLoaded()
-        // SPEC-125: show host until real page title arrives.
-        syncIdleAddress(null, url)
-        onPageMeta?.invoke(url, BrowserTabManager.pageDisplayLabel(null, url, raw))
+        // SPEC-282: an in-page search/address open must not overwrite the page
+        // the user is reading; the tab manager decides new vs. sole blank home.
+        BrowserTabManager.openUserUrl(url, omniboxLabel = raw)
     }
 
     /** SPEC-121: parse find script JSON `{n,i}` into match label. */
-    fun runFindInPage(query: String, findNext: Boolean, forward: Boolean) {
+    fun runFindInPage(pastedQuery: String, findNext: Boolean, forward: Boolean) {
+        // SPEC-278: the query is injected into the page, so it is bounded as well.
+        val query = BrowserInputLimits.clampSubmit(pastedQuery).text
         hostRef?.findInPage(query, findNext = findNext, forward = forward) { raw ->
             if (query.isBlank()) {
                 findMatchLabel = ""
@@ -1193,7 +1297,7 @@ fun BrowserSessionScreen(
                 i = if (n > 0) 1 else 0
             }
             findMatchLabel = when {
-                n <= 0 -> "无匹配"
+                n <= 0 -> context.getString(R.string.x_browser_b_find_no_match)
                 i > 0 -> "$i/$n"
                 else -> "$n"
             }
@@ -1209,7 +1313,8 @@ fun BrowserSessionScreen(
     }
 
     fun loadExternalUrl(raw: String) {
-        val typed = raw.trim()
+        // SPEC-278: intent/clipboard URLs are bounded before loadUrl too.
+        val typed = BrowserInputLimits.clampSubmit(raw).text.trim()
         val url = resolveBrowserNavigationInput(typed, ntpPrefs.searchEngine())
         if (url.isEmpty()) return
         applyOmniboxLabel(typed)
@@ -1286,7 +1391,7 @@ fun BrowserSessionScreen(
     }
 
     fun handleExternalBlocked(url: String) {
-        showSnack("已阻止打开其它应用")
+        showSnack(context.getString(R.string.x_browser_b_external_app_blocked))
         followExternalFallback(url)
     }
 
@@ -1366,7 +1471,7 @@ fun BrowserSessionScreen(
             videoCustomView != null -> requestExitVideoFullscreen()
             pickMode -> {
                 exitPickMode()
-                context.toastOnUi("已取消点选屏蔽")
+                context.toastOnUi(context.getString(R.string.x_browser_b_pick_cancelled))
             }
             showToolbox -> showToolbox = false
             browserFullscreen -> {
@@ -1439,7 +1544,7 @@ fun BrowserSessionScreen(
             BrowserSessionActions(
                 goBack = { navigateBackOrHome() },
                 goForward = { hostRef?.goForward() },
-                reload = { hostRef?.reload() },
+                reload = { resolveSessionHost()?.reload() },
                 backHistoryItems = {
                     hostRef?.navigationHistoryItems(
                         io.legado.app.browser.engine.BrowserNavHistory.Direction.Back,
@@ -1468,7 +1573,7 @@ fun BrowserSessionScreen(
                 saveCurrentPage = { saveCurrentPage() },
                 openDownloads = {
                     val open = onOpenDownloads
-                    if (open != null) open() else showSnack("下载页不可用")
+                    if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_downloads_unavailable))
                 },
                 applyWebContentDarkMode = { hostRef?.applyWebContentDarkMode(it) },
                 applyTextZoom = { hostRef?.applyTextZoom(it) },
@@ -1477,7 +1582,7 @@ fun BrowserSessionScreen(
                 },
                 applyUserAgentAndReload = { mode ->
                     hostRef?.applyUserAgent(mode)
-                    hostRef?.reload()
+                    resolveSessionHost()?.reload()
                 },
                 openFindInPage = {
                     showFindInPage = true
@@ -1492,9 +1597,9 @@ fun BrowserSessionScreen(
                     ) {
                         dismissedVideoPromptUrl = null
                         phoneChromeVisible = true
-                        context.toastOnUi("已显示净视胶囊")
+                        context.toastOnUi(context.getString(R.string.x_browser_b_video_capsule_shown))
                     } else {
-                        context.toastOnUi("当前页未检测到可播放视频")
+                        context.toastOnUi(context.getString(R.string.x_browser_b_no_playable_video))
                     }
                 },
                 applyForcePageZoom = { hostRef?.applyForcePageZoom(it) },
@@ -1575,7 +1680,7 @@ fun BrowserSessionScreen(
                                 ) {
                                     SymbolIcon(
                                         Symbols.Home,
-                                        contentDescription = "主页",
+                                        contentDescription = stringResource(R.string.x_browser_b_cd_home),
                                         tint = scheme.onSurface,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -1585,7 +1690,7 @@ fun BrowserSessionScreen(
                             }
                             BasicTextField(
                                 value = address,
-                                onValueChange = { address = it },
+                                onValueChange = { applyAddressInput(it) },
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(BrowserUiTokens.ControlMedium)
@@ -1635,7 +1740,7 @@ fun BrowserSessionScreen(
                                     Box(contentAlignment = Alignment.CenterStart) {
                                         if (address.text.isEmpty()) {
                                             Text(
-                                                "搜索或输入网址",
+                                                stringResource(R.string.x_browser_b_omnibox_hint),
                                                 color = scheme.onSurfaceVariant,
                                                 fontSize = 14.sp,
                                             )
@@ -1652,14 +1757,14 @@ fun BrowserSessionScreen(
                                     .clip(CircleShape)
                                     .browserControlLiquidGlass()
                                     .combinedClickable(
-                                        onClick = { hostRef?.reload() },
+                                        onClick = { resolveSessionHost()?.reload() },
                                         onLongClick = { hostRef?.scrollToTop() },
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 SymbolIcon(
                                     Symbols.Refresh,
-                                    contentDescription = "刷新",
+                                    contentDescription = stringResource(R.string.refresh),
                                     tint = scheme.onSurface,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -1680,20 +1785,20 @@ fun BrowserSessionScreen(
                             if (showNavigationBack) {
                                 PhoneWebChromeIcon(
                                     icon = Symbols.Home,
-                                    description = "主页",
+                                    description = stringResource(R.string.x_browser_b_cd_home),
                                     onClick = onNavigateBack,
                                 )
                             }
                             PhoneWebChromeIcon(
                                 icon = Symbols.ArrowBack,
-                                description = "后退",
+                                description = stringResource(R.string.x_browser_b_cd_back),
                                 onClick = { navigateBackOrHome() },
                                 onLongClick = {
                                     val items = hostRef?.navigationHistoryItems(
                                         io.legado.app.browser.engine.BrowserNavHistory.Direction.Back,
                                     ).orEmpty()
                                     if (items.isEmpty()) {
-                                        context.toastOnUi("没有可后退的页面")
+                                        context.toastOnUi(context.getString(R.string.x_browser_b_no_back_history))
                                     } else {
                                         backHistoryItems = items
                                         forwardHistoryMenu = false
@@ -1712,14 +1817,14 @@ fun BrowserSessionScreen(
                             )
                             PhoneWebChromeIcon(
                                 icon = Symbols.ArrowForwardIos,
-                                description = "前进",
+                                description = stringResource(R.string.x_browser_b_cd_forward),
                                 onClick = { hostRef?.goForward() },
                                 onLongClick = {
                                     val items = hostRef?.navigationHistoryItems(
                                         io.legado.app.browser.engine.BrowserNavHistory.Direction.Forward,
                                     ).orEmpty()
                                     if (items.isEmpty()) {
-                                        context.toastOnUi("没有可前进的页面")
+                                        context.toastOnUi(context.getString(R.string.x_browser_b_no_forward_history))
                                     } else {
                                         forwardHistoryItems = items
                                         backHistoryMenu = false
@@ -1738,13 +1843,13 @@ fun BrowserSessionScreen(
                             )
                             PhoneWebChromeIcon(
                                 icon = Symbols.Refresh,
-                                description = "刷新",
-                                onClick = { hostRef?.reload() },
+                                description = stringResource(R.string.refresh),
+                                onClick = { resolveSessionHost()?.reload() },
                                 onLongClick = { hostRef?.scrollToTop() },
                             )
                             BasicTextField(
                                 value = address,
-                                onValueChange = { address = it },
+                                onValueChange = { applyAddressInput(it) },
                                 modifier = Modifier
                                     .weight(1f)
                                     .defaultMinSize(minWidth = 0.dp, minHeight = 0.dp)
@@ -1795,7 +1900,7 @@ fun BrowserSessionScreen(
                                     Box(contentAlignment = Alignment.CenterStart) {
                                         if (address.text.isEmpty()) {
                                             Text(
-                                                "搜索或输入网址",
+                                                stringResource(R.string.x_browser_b_omnibox_hint),
                                                 color = scheme.onSurfaceVariant,
                                                 fontSize = 14.sp,
                                             )
@@ -1806,7 +1911,7 @@ fun BrowserSessionScreen(
                             )
                             PhoneWebChromeIcon(
                                 icon = Symbols.Box,
-                                description = "工具箱",
+                                description = stringResource(R.string.x_browser_b_cd_toolbox),
                                 onClick = { showToolbox = true },
                             )
                             Box(contentAlignment = Alignment.Center) {
@@ -1822,7 +1927,7 @@ fun BrowserSessionScreen(
                                                     open()
                                                     BrowserSessionHolder.captureActiveThumbnail()
                                                 } else {
-                                                    showSnack("标签页即将支持")
+                                                    showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))
                                                 }
                                             },
                                             onLongClick = { tabMenu = true },
@@ -1877,7 +1982,7 @@ fun BrowserSessionScreen(
                                 ) {
                                     SymbolIcon(
                                         symbol = Symbols.Book2,
-                                        contentDescription = "净读",
+                                        contentDescription = stringResource(R.string.x_browser_b_cd_reader),
                                         tint = Color.White,
                                         modifier = Modifier.size(15.dp),
                                     )
@@ -1894,7 +1999,11 @@ fun BrowserSessionScreen(
                                             BrowserReaderPrefs.TriggerMode.Manual
                                         }
                                         showSnack(
-                                            if (enabled) "已开启自动净读模式" else "已关闭自动净读模式",
+                                            if (enabled) {
+                                                context.getString(R.string.x_browser_b_auto_reader_on)
+                                            } else {
+                                                context.getString(R.string.x_browser_b_auto_reader_off)
+                                            },
                                         )
                                     },
                                     extremePurgeEnabled = extremePurge,
@@ -1902,7 +2011,11 @@ fun BrowserSessionScreen(
                                         extremePurge = enabled
                                         readerPrefs.strongContentExtract = enabled
                                         showSnack(
-                                            if (enabled) "已开启极致净化" else "已关闭极致净化",
+                                            if (enabled) {
+                                                context.getString(R.string.x_browser_b_extreme_purge_on)
+                                            } else {
+                                                context.getString(R.string.x_browser_b_extreme_purge_off)
+                                            },
                                         )
                                     },
                                     onTextMode = {
@@ -1983,11 +2096,17 @@ fun BrowserSessionScreen(
                         onMainFrameLoadStarted = {
                             mainFrameLoading = true
                             progress = 0
+                            scrollIndicatorState.visible = false
+                            scrollHideJob?.cancel()
                             pageNeedsTranslate = false
                             pageTranslated = false
                             langDetectJob?.cancel()
-                            // SPEC-135: drop previous site's sniffed video so B does not show A's offer.
-                            BrowserVideoOfferBus.clear()
+                            // SPEC-135/283: drop previous site's sniffed video and start
+                            // a fresh page generation; old-tab callbacks are rejected.
+                            BrowserVideoOfferBus.beginPage(
+                                resolvedSessionKey,
+                                clientRef?.lastUrl,
+                            )
                             dismissedVideoPromptUrl = null
                             // SPEC-188: navigate away → stop page/native video (听音频例外).
                             BrowserVideoLeaveGuard.stopExceptAudioListen(context)
@@ -1999,7 +2118,7 @@ fun BrowserSessionScreen(
                         isExternalBlockEnabled = { shield.blockExternalApps },
                         onExternalBlocked = { handleExternalBlocked(it) },
                         onExternalAppOpen = { url, gesture -> handleExternalAppUrl(url, gesture) },
-                        onPopupBlocked = { showSnack("已阻止弹出窗口") },
+                        onPopupBlocked = { showSnack(context.getString(R.string.x_browser_b_popup_blocked)) },
                         isPickModeActive = { pickMode },
                         onConsoleBlockPick = { payload ->
                             if (payload.startsWith("OFF:")) {
@@ -2041,7 +2160,37 @@ fun BrowserSessionScreen(
                             }
                             onScrollDirection?.invoke(dir)
                         },
+                        onScrollMetrics = { metrics: BrowserScrollMetrics ->
+                            // Only writes the isolated state object; the browser
+                            // screen must not recompose on every scroll sample.
+                            val shouldShow = SystemClock.uptimeMillis() >=
+                                suppressScrollHandleUntil &&
+                                BrowserScrollIndicatorPolicy.shouldShow(
+                                    metrics.velocity,
+                                    metrics.max,
+                                )
+                            if (!scrollIndicatorState.dragging &&
+                                (shouldShow || scrollIndicatorState.visible)
+                            ) {
+                                scrollIndicatorState.fraction = metrics.fraction
+                            }
+                            if (shouldShow) {
+                                scrollIndicatorState.visible = true
+                                scheduleScrollHandleHide()
+                            }
+                        },
                         userAgentProvider = { BrowserUa.resolve(context) },
+                        onBlankPage = { url ->
+                            // SPEC-282: one-shot blank watchdog. Never on an error page
+                            // and never twice for the same URL.
+                            if (clientRef?.lastError == null &&
+                                BrowserPageHealth.shouldAutoReload(url, blankRetryUrl)
+                            ) {
+                                blankRetryUrl = url
+                                Log.i("Diag282", "blank page auto-reload once url=$url")
+                                resolveSessionHost()?.reload()
+                            }
+                        },
                         onDownloadRequested = { url, ua, disposition, mime, _ ->
                             enqueueTriggeredDownload(url, ua, disposition, mime)
                         },
@@ -2124,6 +2273,8 @@ fun BrowserSessionScreen(
                                     title = clientRef?.lastTitle.orEmpty(),
                                     isHls = isHls,
                                 ),
+                                sessionKey = resolvedSessionKey,
+                                generation = BrowserVideoOfferBus.currentGeneration(),
                             )
                         },
                         onPageMediaState = { playing, mediaUrl, documentUrl, durationSec, _ ->
@@ -2208,11 +2359,21 @@ fun BrowserSessionScreen(
                                 BrowserAwContentsClient.VIDEO_HOOK_JS,
                                 null,
                             )
+                            // SPEC-283: pages that already contain a video (cache,
+                            // click-to-play) must still be re-discovered after refresh.
+                            hostRef?.evaluateJavaScript(BrowserVideoOfferBus.RESCAN_JS, null)
                             hostRef?.evaluateJavaScript(BrowserContextMenuJs.HOOK_JS, null)
                             if (historyNav) {
-                                // SPEC-073: skip layout-affecting injects on back/forward; restore scroll.
+                                // SPEC-073/279: skip layout-affecting injects on back/forward; restore scroll.
+                                suppressScrollHandleUntil = SystemClock.uptimeMillis() + 900
                                 BrowserScrollMemory.recall(url)?.let { y ->
-                                    hostRef?.restoreScrollY(y)
+                                    if (y > 0) {
+                                        BrowserScrollMemory.armRestore(url)
+                                        // Re-assert the value in case the freshly injected
+                                        // hook already reported 0 before the arm landed.
+                                        BrowserScrollMemory.remember(url, y)
+                                        hostRef?.restoreScrollY(y)
+                                    }
                                 }
                             } else {
                                 BrowserSiteCssFixes.scriptForUrl(url)?.let { js ->
@@ -2220,6 +2381,12 @@ fun BrowserSessionScreen(
                                 }
                                 applyAdShield(url)
                                 maybeAutoOpenReader(url)
+                                // SPEC-282: if this finished page still has no visible
+                                // text/media, allow one automatic reload.
+                                hostRef?.evaluateJavaScript(
+                                    BrowserPageHealth.BLANK_PROBE_JS,
+                                    null,
+                                )
                             }
                             // SPEC-134: keep pick listeners after any load while still in pick mode.
                             if (pickMode) {
@@ -2254,6 +2421,26 @@ fun BrowserSessionScreen(
                 onReady = { host, client ->
                     hostRef = host
                     clientRef = client
+                    // SPEC-279: tab switch reuses the host; restore its last position if
+                    // the kernel detached/reset it during park.
+                    if (BrowserSessionHolder.consumeReattached()) {
+                        val resumeUrl = client.lastUrl.ifBlank { initialUrl }
+                        // SPEC-283: switching back to a parked tab starts a fresh page
+                        // generation; re-scan only that document's videos.
+                        BrowserVideoOfferBus.beginPage(resolvedSessionKey, resumeUrl)
+                        scope.launch {
+                            delay(250)
+                            host.evaluateJavaScript(BrowserVideoOfferBus.RESCAN_JS, null)
+                        }
+                        BrowserScrollMemory.recall(resumeUrl)?.let { y ->
+                            if (y > 0) {
+                                BrowserScrollMemory.armRestore(resumeUrl)
+                                BrowserScrollMemory.remember(resumeUrl, y)
+                                suppressScrollHandleUntil = SystemClock.uptimeMillis() + 900
+                                host.restoreScrollY(y)
+                            }
+                        }
+                    }
                     if (!BrowserSessionHolder.hasLoadedInitialUrl) {
                         if (initialHtml.isNullOrEmpty()) {
                             armHttpsFallback(initialOmniboxLabel, initialUrl)
@@ -2303,6 +2490,31 @@ fun BrowserSessionScreen(
                     clientRef = null
                 },
             )
+            // SPEC-280 R2: fast-scroll handle on the right edge (web view only).
+            // Toolbox fullscreen keeps it visible; HTML5 video fullscreen hides it.
+            BrowserScrollIndicator(
+                state = scrollIndicatorState,
+                enabled = !pickMode && videoCustomView == null,
+                onDragFraction = { target ->
+                    scrollIndicatorState.fraction = target
+                    hostRef?.scrollToFraction(target)
+                },
+                onDragStart = {
+                    scrollIndicatorState.dragging = true
+                    scrollHideJob?.cancel()
+                },
+                onDragEnd = {
+                    scrollIndicatorState.dragging = false
+                    scheduleScrollHandleHide()
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(
+                        end = 2.dp,
+                        bottom = animatedScrollHandleBottomInset,
+                    )
+                    .zIndex(20f),
+            )
             if (BrowserLoadProgress.shouldShow(mainFrameLoading, progress)) {
                 AppLinearProgressIndicator(
                     modifier = Modifier
@@ -2351,12 +2563,12 @@ fun BrowserSessionScreen(
                         FloatingBottomBarItem(
                             onClick = {
                                 exitPickMode()
-                                context.toastOnUi("已关闭点选屏蔽")
+                                context.toastOnUi(context.getString(R.string.x_browser_b_pick_closed))
                             },
                         ) {
                             SymbolIcon(
                                 Symbols.Close,
-                                contentDescription = "关闭",
+                                contentDescription = stringResource(R.string.close),
                                 tint = scheme.onSurface,
                             )
                         }
@@ -2365,7 +2577,7 @@ fun BrowserSessionScreen(
                         ) {
                             SymbolIcon(
                                 Symbols.Settings,
-                                contentDescription = "设置",
+                                contentDescription = stringResource(R.string.x_browser_b_cd_settings),
                                 tint = scheme.onSurface,
                             )
                         }
@@ -2374,7 +2586,7 @@ fun BrowserSessionScreen(
                         ) {
                             SymbolIcon(
                                 Symbols.Check,
-                                contentDescription = "确认",
+                                contentDescription = stringResource(R.string.confirm),
                                 tint = scheme.onSurface,
                             )
                         }
@@ -2420,7 +2632,7 @@ fun BrowserSessionScreen(
                                 onOpenDownloads = {
                                     downloadBanner = null
                                     val open = onOpenDownloads
-                                    if (open != null) open() else showSnack("下载页不可用")
+                                    if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_downloads_unavailable))
                                 },
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -2485,12 +2697,12 @@ fun BrowserSessionScreen(
                                                     offer,
                                                 )
                                                 dismissedVideoPromptUrl = offer.url
-                                                context.toastOnUi("已开始听音频")
+                                                context.toastOnUi(context.getString(R.string.x_browser_b_audio_listen_started))
                                             },
                                             onPip = {
                                                 videoCapsuleInteracted = true
                                                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                                                    context.toastOnUi("当前系统不支持画中画")
+                                                    context.toastOnUi(context.getString(R.string.x_browser_b_pip_unsupported))
                                                 } else {
                                                     BrowserVideoPlaybackService.stop(context)
                                                     context.startActivity(
@@ -2506,8 +2718,8 @@ fun BrowserSessionScreen(
                                                 videoCapsuleInteracted = true
                                                 dismissedVideoPromptUrl = offer.url
                                             },
-                                            showPlaylist = playlistOffers.size > 1,
-                                            playlist = playlistOffers,
+                                            showPlaylist = pagePlaylistOffers.size > 1,
+                                            playlist = pagePlaylistOffers,
                                             onPlayOffer = { item ->
                                                 videoCapsuleInteracted = true
                                                 BrowserVideoPlaybackService.stop(context)
@@ -2548,7 +2760,7 @@ fun BrowserSessionScreen(
                                                     open()
                                                     BrowserSessionHolder.captureActiveThumbnail()
                                                 } else {
-                                                    showSnack("标签页即将支持")
+                                                    showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))
                                                 }
                                             }
                                         }
@@ -2558,7 +2770,7 @@ fun BrowserSessionScreen(
                                             io.legado.app.browser.engine.BrowserNavHistory.Direction.Back,
                                         ).orEmpty()
                                         if (items.isEmpty()) {
-                                            context.toastOnUi("没有可后退的页面")
+                                            context.toastOnUi(context.getString(R.string.x_browser_b_no_back_history))
                                         } else {
                                             backHistoryItems = items
                                             forwardHistoryMenu = false
@@ -2570,7 +2782,7 @@ fun BrowserSessionScreen(
                                             io.legado.app.browser.engine.BrowserNavHistory.Direction.Forward,
                                         ).orEmpty()
                                         if (items.isEmpty()) {
-                                            context.toastOnUi("没有可前进的页面")
+                                            context.toastOnUi(context.getString(R.string.x_browser_b_no_forward_history))
                                         } else {
                                             forwardHistoryItems = items
                                             backHistoryMenu = false
@@ -2597,7 +2809,7 @@ fun BrowserSessionScreen(
                                             Box {
                                                 SymbolIcon(
                                                     Symbols.ArrowBack,
-                                                    contentDescription = "后退",
+                                                    contentDescription = stringResource(R.string.x_browser_b_cd_back),
                                                     tint = scheme.onSurface,
                                                 )
                                                 BrowserNavHistoryMenu(
@@ -2616,7 +2828,7 @@ fun BrowserSessionScreen(
                                             Box {
                                                 SymbolIcon(
                                                     Symbols.ArrowForwardIos,
-                                                    contentDescription = "前进",
+                                                    contentDescription = stringResource(R.string.x_browser_b_cd_forward),
                                                     tint = scheme.onSurface,
                                                 )
                                                 BrowserNavHistoryMenu(
@@ -2633,7 +2845,7 @@ fun BrowserSessionScreen(
                                         ) {
                                             SymbolIcon(
                                                 Symbols.Box,
-                                                contentDescription = "工具箱",
+                                                contentDescription = stringResource(R.string.x_browser_b_cd_toolbox),
                                                 tint = scheme.onSurface,
                                                 size = 28.dp,
                                             )
@@ -2687,7 +2899,7 @@ fun BrowserSessionScreen(
                                 ) {
                                     SymbolIcon(
                                         symbol = Symbols.Book2,
-                                        contentDescription = "净读视图",
+                                        contentDescription = stringResource(R.string.x_browser_b_cd_reader_view),
                                         tint = Color.White,
                                         modifier = Modifier.size(24.dp),
                                     )
@@ -2703,7 +2915,11 @@ fun BrowserSessionScreen(
                                                 BrowserReaderPrefs.TriggerMode.Manual
                                             }
                                             showSnack(
-                                                if (enabled) "已开启自动净读模式" else "已关闭自动净读模式",
+                                                if (enabled) {
+                                                    context.getString(R.string.x_browser_b_auto_reader_on)
+                                                } else {
+                                                    context.getString(R.string.x_browser_b_auto_reader_off)
+                                                },
                                             )
                                         },
                                         extremePurgeEnabled = extremePurge,
@@ -2711,7 +2927,11 @@ fun BrowserSessionScreen(
                                             extremePurge = enabled
                                             readerPrefs.strongContentExtract = enabled
                                             showSnack(
-                                                if (enabled) "已开启极致净化" else "已关闭极致净化",
+                                                if (enabled) {
+                                                    context.getString(R.string.x_browser_b_extreme_purge_on)
+                                                } else {
+                                                    context.getString(R.string.x_browser_b_extreme_purge_off)
+                                                },
                                             )
                                         },
                                         onTextMode = {
@@ -2783,12 +3003,12 @@ fun BrowserSessionScreen(
                                     videoCapsuleInteracted = true
                                     BrowserVideoPlaybackService.startAudio(context, offer)
                                     dismissedVideoPromptUrl = offer.url
-                                    context.toastOnUi("已开始听音频")
+                                    context.toastOnUi(context.getString(R.string.x_browser_b_audio_listen_started))
                                 },
                                 onPip = {
                                     videoCapsuleInteracted = true
                                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                                        context.toastOnUi("当前系统不支持画中画")
+                                        context.toastOnUi(context.getString(R.string.x_browser_b_pip_unsupported))
                                     } else {
                                         BrowserVideoPlaybackService.stop(context)
                                         context.startActivity(
@@ -2804,8 +3024,8 @@ fun BrowserSessionScreen(
                                     videoCapsuleInteracted = true
                                     dismissedVideoPromptUrl = offer.url
                                 },
-                                showPlaylist = playlistOffers.size > 1,
-                                playlist = playlistOffers,
+                                showPlaylist = pagePlaylistOffers.size > 1,
+                                playlist = pagePlaylistOffers,
                                 onPlayOffer = { item ->
                                     videoCapsuleInteracted = true
                                     BrowserVideoPlaybackService.stop(context)
@@ -2844,7 +3064,7 @@ fun BrowserSessionScreen(
                                 onOpenDownloads = {
                                     downloadBanner = null
                                     val open = onOpenDownloads
-                                    if (open != null) open() else showSnack("下载页不可用")
+                                    if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_downloads_unavailable))
                                 },
                             )
                         }
@@ -2870,7 +3090,7 @@ fun BrowserSessionScreen(
                 ) {
                     SymbolIcon(
                         Symbols.CloseFullscreen,
-                        contentDescription = "退出全屏",
+                        contentDescription = stringResource(R.string.x_browser_b_cd_exit_fullscreen),
                         tint = scheme.onSurface.copy(alpha = 0.92f),
                         modifier = Modifier.size(24.dp),
                     )
@@ -2912,7 +3132,11 @@ fun BrowserSessionScreen(
                 // SPEC-149/259: 胶囊加载态——无遮罩；净读「加载中」/ 翻译「翻译中」；点取消可中止。
                 // 宽度 = 屏幕宽 40%；手机在底栏上方 16dp，平板在顶栏下方 16dp。
                 val extractCapsuleWidth = LocalConfiguration.current.screenWidthDp.dp * 0.40f
-                val capsuleLabel = if (translating) "翻译中" else "加载中"
+                val capsuleLabel = if (translating) {
+                    stringResource(R.string.x_browser_b_translating)
+                } else {
+                    stringResource(R.string.x_browser_b_loading_label)
+                }
                 val onCapsuleCancel = if (translating) {
                     { cancelTranslate() }
                 } else {
@@ -2969,16 +3193,16 @@ fun BrowserSessionScreen(
             }.onFailure {
                 BrowserTabManager.openNewTab(url = url, select = true)
                 BrowserOpenBridge.offer(url)
-                context.toastOnUi("已在新标签页打开")
+                context.toastOnUi(context.getString(R.string.x_browser_b_opened_new_tab))
             }
         },
         onCopyLink = { url ->
             context.sendToClip(url)
-            context.toastOnUi("已复制链接")
+            context.toastOnUi(context.getString(R.string.x_browser_b_link_copied))
         },
         onCopyLinkText = { text ->
             context.sendToClip(text)
-            context.toastOnUi("已复制文本")
+            context.toastOnUi(context.getString(R.string.x_browser_b_text_copied))
         },
         onDownloadLink = { url ->
             enqueueTriggeredDownload(url, BrowserUa.resolve(context), "", "")
@@ -2986,14 +3210,14 @@ fun BrowserSessionScreen(
         onShareLink = { url, title ->
             context.share(
                 if (title.isNotBlank()) "$title\n$url" else url,
-                title = "分享链接",
+                title = context.getString(R.string.x_browser_b_share_link_title),
             )
         },
         onDownloadImage = { url ->
             enqueueTriggeredDownload(url, BrowserUa.resolve(context), "", "image/*")
         },
         onShareImage = { url ->
-            context.share(url, title = "分享图片")
+            context.share(url, title = context.getString(R.string.x_browser_b_share_image_title))
         },
     )
 
@@ -3003,19 +3227,19 @@ fun BrowserSessionScreen(
         actions = BrowserToolboxActions(
             onOpenBookmarks = {
                 val open = onOpenBookmarks
-                if (open != null) open() else showSnack("书签页不可用")
+                if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_bookmarks_unavailable))
             },
             onOpenHistory = {
                 val open = onOpenHistory
-                if (open != null) open() else showSnack("历史页不可用")
+                if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_history_unavailable))
             },
             onOpenDownloads = {
                 val open = onOpenDownloads
-                if (open != null) open() else showSnack("下载页不可用")
+                if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_downloads_unavailable))
             },
             onOpenSettings = {
                 val open = onOpenBrowserSettings
-                if (open != null) open() else showSnack("请从主页进入浏览器设置")
+                if (open != null) open() else showSnack(context.getString(R.string.x_browser_b_settings_from_home))
             },
             onNewIncognitoTab = {
                 BrowserTabManager.openNewTab(url = null, incognito = true, select = true)
@@ -3036,9 +3260,9 @@ fun BrowserSessionScreen(
                 shield.adBlockEnabled = enabled
                 if (enabled) {
                     applyAdShield(clientRef?.lastUrl ?: address.text)
-                    showSnack("已开启广告拦截")
+                    showSnack(context.getString(R.string.x_browser_b_adblock_on))
                 } else {
-                    showSnack("已关闭广告拦截（新请求生效）")
+                    showSnack(context.getString(R.string.x_browser_b_adblock_off))
                 }
             },
             uaMode = uaMode,
@@ -3050,8 +3274,13 @@ fun BrowserSessionScreen(
                 chromePrefs.uaMode = uaMode
                 // SPEC-119: apply UA and reload immediately.
                 hostRef?.applyUserAgent(uaMode)
-                hostRef?.reload()
-                showSnack("已切换为${uaMode.label} UA")
+                resolveSessionHost()?.reload()
+                showSnack(
+                    context.getString(
+                        R.string.x_browser_b_ua_switched,
+                        context.getString(uaMode.labelRes),
+                    ),
+                )
             },
             webDarkMode = webDarkMode,
             onWebDarkModeChange = { mode ->
@@ -3060,9 +3289,9 @@ fun BrowserSessionScreen(
                 hostRef?.applyWebContentDarkMode(mode)
                 showSnack(
                     when (mode) {
-                        BrowserChromePrefs.WEB_DARK_OFF -> "网页背景：浅色"
-                        BrowserChromePrefs.WEB_DARK_ON -> "网页背景：深色"
-                        else -> "网页背景：跟随系统"
+                        BrowserChromePrefs.WEB_DARK_OFF -> context.getString(R.string.x_browser_b_web_dark_light)
+                        BrowserChromePrefs.WEB_DARK_ON -> context.getString(R.string.x_browser_b_web_dark_dark)
+                        else -> context.getString(R.string.x_browser_b_web_dark_system)
                     },
                 )
             },
@@ -3072,7 +3301,13 @@ fun BrowserSessionScreen(
                 scope.launch {
                     themeSettingsGateway.update { it.copy(eyeProtectionEnabled = next) }
                 }
-                showSnack(if (next) "已开启护眼模式" else "已关闭护眼模式")
+                showSnack(
+                    if (next) {
+                        context.getString(R.string.x_browser_b_eye_protection_on)
+                    } else {
+                        context.getString(R.string.x_browser_b_eye_protection_off)
+                    },
+                )
             },
             onOpenEyeProtectionSettings = { showEyeConfigSheet = true },
             textZoomPercent = textZoomPercent,
@@ -3090,9 +3325,9 @@ fun BrowserSessionScreen(
                 ) {
                     dismissedVideoPromptUrl = null
                     phoneChromeVisible = true
-                    context.toastOnUi("已显示净视胶囊")
+                    context.toastOnUi(context.getString(R.string.x_browser_b_video_capsule_shown))
                 } else {
-                    context.toastOnUi("当前页未检测到可播放视频")
+                    context.toastOnUi(context.getString(R.string.x_browser_b_no_playable_video))
                 }
             },
             onEnterFullscreen = {
@@ -3166,12 +3401,17 @@ fun BrowserSessionScreen(
         val analyze = pendingAnalyze
         AlertDialog(
             onDismissRequest = { showModePicker = false },
-            title = { Text("选择净读方式") },
+            title = { Text(stringResource(R.string.x_browser_b_mode_picker_title)) },
             text = {
+                val detail = analyze?.let {
+                    stringResource(
+                        R.string.x_browser_b_mode_picker_detail,
+                        it.textLen,
+                        it.imgCount,
+                    )
+                }.orEmpty()
                 Text(
-                    "未能自动判断页面类型" +
-                        (analyze?.let { "（文字约 ${it.textLen}，图片 ${it.imgCount}）" } ?: "") +
-                        "，请手动选择：",
+                    stringResource(R.string.x_browser_b_mode_picker_message, detail),
                 )
             },
             confirmButton = {
@@ -3185,18 +3425,18 @@ fun BrowserSessionScreen(
                             openReaderView(WebMangaBookFactory.Kind.Manga)
                         }
                     },
-                ) { Text("漫画净读") }
+                ) { Text(stringResource(R.string.x_browser_b_reader_mode_manga)) }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { showModePicker = false }) { Text("取消") }
+                    TextButton(onClick = { showModePicker = false }) { Text(stringResource(R.string.cancel)) }
                     TextButton(
                         onClick = {
                             showModePicker = false
                             val pageUrl = clientRef?.lastUrl.orEmpty().ifBlank { address.text }
                             startExtract { openNovelReader(pageUrl, analyze?.title) }
                         },
-                    ) { Text("小说净读") }
+                    ) { Text(stringResource(R.string.x_browser_b_reader_mode_novel)) }
                 }
             },
         )
@@ -3270,7 +3510,7 @@ private fun PhoneWebChromeIcon(
 private fun ReaderLoadingCapsule(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "加载中",
+    label: String = stringResource(R.string.x_browser_b_loading_label),
 ) {
     val scheme = LegadoTheme.colorScheme
     Row(
@@ -3300,7 +3540,7 @@ private fun ReaderLoadingCapsule(
         IconButton(onClick = onCancel, modifier = Modifier.size(36.dp)) {
             SymbolIcon(
                 Symbols.Close,
-                contentDescription = "取消",
+                contentDescription = stringResource(R.string.cancel),
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
@@ -3330,7 +3570,7 @@ private fun VideoPlayerCollapsedBall(
         IconButton(onClick = onExpand, modifier = Modifier.size(40.dp)) {
             SymbolIcon(
                 Symbols.ArrowBack,
-                contentDescription = "展开净视胶囊",
+                contentDescription = stringResource(R.string.x_browser_b_expand_video_capsule),
                 tint = scheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
@@ -3338,7 +3578,7 @@ private fun VideoPlayerCollapsedBall(
         IconButton(onClick = onPlay, modifier = Modifier.size(40.dp)) {
             SymbolIcon(
                 motionPlaySymbol,
-                contentDescription = "播放",
+                contentDescription = stringResource(R.string.x_browser_b_cd_play),
                 tint = scheme.primary,
                 modifier = Modifier.size(24.dp),
             )
@@ -3400,7 +3640,7 @@ private fun VideoPlayerPromptCapsule(
             ) {
                 SymbolIcon(
                     motionPlaySymbol,
-                    contentDescription = "播放",
+                    contentDescription = stringResource(R.string.x_browser_b_cd_play),
                     tint = scheme.primary,
                     modifier = Modifier.size(32.dp),
                 )
@@ -3411,7 +3651,7 @@ private fun VideoPlayerPromptCapsule(
             ) {
                 SymbolIcon(
                     Symbols.Headphones,
-                    contentDescription = "听音频",
+                    contentDescription = stringResource(R.string.x_browser_b_cd_audio),
                     tint = scheme.onSurface,
                     modifier = Modifier.size(28.dp),
                 )
@@ -3422,7 +3662,7 @@ private fun VideoPlayerPromptCapsule(
             ) {
                 SymbolIcon(
                     pipSymbol,
-                    contentDescription = "画中画",
+                    contentDescription = stringResource(R.string.x_browser_b_cd_pip),
                     tint = scheme.onSurface,
                     modifier = Modifier.size(28.dp),
                 )
@@ -3435,7 +3675,7 @@ private fun VideoPlayerPromptCapsule(
                 ) {
                     SymbolIcon(
                         playlistSymbol,
-                        contentDescription = "视频列表",
+                        contentDescription = stringResource(R.string.x_browser_b_cd_playlist),
                         tint = scheme.onSurface,
                         modifier = Modifier.size(28.dp),
                     )
@@ -3447,7 +3687,7 @@ private fun VideoPlayerPromptCapsule(
             ) {
                 SymbolIcon(
                     Symbols.Close,
-                    contentDescription = "关闭",
+                    contentDescription = stringResource(R.string.close),
                     tint = scheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp),
                 )
@@ -3513,7 +3753,7 @@ private fun DownloadBannerBar(
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "已开始下载",
+                stringResource(R.string.x_browser_b_download_started_banner),
                 color = scheme.onSurface,
                 fontSize = 14.sp,
                 maxLines = 1,
@@ -3527,7 +3767,7 @@ private fun DownloadBannerBar(
             )
         }
         TextButton(onClick = onOpenDownloads) {
-            Text("查看")
+            Text(stringResource(R.string.x_browser_b_view))
         }
     }
 }
@@ -3580,7 +3820,11 @@ private fun BrowserFindInPageBar(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             decorationBox = { inner ->
                 if (query.isEmpty()) {
-                    Text("页内查找", color = scheme.onSurfaceVariant, fontSize = 15.sp)
+                    Text(
+                        stringResource(R.string.x_browser_b_find_hint),
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 15.sp,
+                    )
                 }
                 inner()
             },
@@ -3596,13 +3840,13 @@ private fun BrowserFindInPageBar(
             )
         }
         IconButton(onClick = onPrev) {
-            SymbolIcon(Symbols.KeyboardArrowUp, contentDescription = "上一个")
+            SymbolIcon(Symbols.KeyboardArrowUp, contentDescription = stringResource(R.string.previous))
         }
         IconButton(onClick = onNext) {
-            SymbolIcon(Symbols.KeyboardArrowDown, contentDescription = "下一个")
+            SymbolIcon(Symbols.KeyboardArrowDown, contentDescription = stringResource(R.string.next))
         }
         IconButton(onClick = onClose) {
-            SymbolIcon(Symbols.Close, contentDescription = "关闭")
+            SymbolIcon(Symbols.Close, contentDescription = stringResource(R.string.close))
         }
     }
 }

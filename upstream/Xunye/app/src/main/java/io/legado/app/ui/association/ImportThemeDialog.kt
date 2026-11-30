@@ -143,9 +143,9 @@ class ImportThemeDialog() : BaseBottomSheetDialogFragment(R.layout.dialog_recycl
                 cbSourceName.text = item.themeName
                 val localSource = viewModel.checkSources[holder.layoutPosition]
                 tvSourceState.text = when {
-                    localSource == null -> "新增"
-                    localSource != item -> "更新"
-                    else -> "已有"
+                    localSource == null -> context.getString(R.string.import_status_new)
+                    localSource != item -> context.getString(R.string.import_status_update)
+                    else -> context.getString(R.string.import_status_existing)
                 }
             }
         }

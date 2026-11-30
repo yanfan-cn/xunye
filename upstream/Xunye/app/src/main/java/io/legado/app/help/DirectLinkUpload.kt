@@ -1,6 +1,7 @@
 package io.legado.app.help
 
 import androidx.annotation.Keep
+import io.legado.app.R
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.model.analyzeRule.AnalyzeRule
 import io.legado.app.model.analyzeRule.AnalyzeRule.Companion.setCoroutineContext
@@ -31,11 +32,13 @@ object DirectLinkUpload {
     ): String {
         val url = rule.uploadUrl
         if (url.isBlank()) {
-            throw NoStackTraceException("上传url未配置")
+            throw NoStackTraceException(appCtx.getString(R.string.x_infra_upload_url_not_configured))
         }
         val downloadUrlRule = rule.downloadUrlRule
         if (downloadUrlRule.isBlank()) {
-            throw NoStackTraceException("下载地址规则未配置")
+            throw NoStackTraceException(
+                appCtx.getString(R.string.x_infra_download_rule_not_configured)
+            )
         }
         var mFileName = fileName
         var mFile = file
@@ -65,7 +68,9 @@ object DirectLinkUpload {
             .setCoroutineContext(coroutineContext)
         val downloadUrl = analyzeRule.getString(downloadUrlRule)
         if (downloadUrl.isBlank()) {
-            throw NoStackTraceException("上传失败,${res.body}")
+            throw NoStackTraceException(
+                appCtx.getString(R.string.x_infra_direct_upload_failed, res.body)
+            )
         }
         return downloadUrl
     }

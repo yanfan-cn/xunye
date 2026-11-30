@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -52,6 +53,13 @@ class BrowserDownloadRepository private constructor(
 
     fun refresh() {
         _items.value = store.all()
+    }
+
+    /** SPEC-284: speed is live-only; update in place so rows never jump. */
+    private fun updateLive(id: String, item: BrowserDownloadItem) {
+        _items.update { list ->
+            list.map { if (it.id == id) item else it }
+        }
     }
 
     fun enqueueFile(
@@ -186,7 +194,9 @@ class BrowserDownloadRepository private constructor(
     ): Result<BrowserDownloadItem> = withContext(Dispatchers.IO) {
         val cleanHtml = html.trim()
         if (cleanHtml.isEmpty()) {
-            return@withContext Result.failure(IllegalStateException("页面内容为空"))
+            return@withContext Result.failure(
+                IllegalStateException(app.getString(R.string.x_engine_page_content_empty)),
+            )
         }
         val dir = BrowserDownloadPaths.ensureRoot(app)
         val baseName = sanitizeTitle(pageTitle).ifBlank { "page_${System.currentTimeMillis()}" }
@@ -215,7 +225,7 @@ class BrowserDownloadRepository private constructor(
         }.onFailure { err ->
             val failed = item.copy(
                 status = BrowserDownloadStatus.FAILED,
-                error = err.message ?: "保存网页失败",
+                error = err.message ?: app.getString(R.string.x_engine_save_page_failed),
                 updatedAt = System.currentTimeMillis(),
             )
             withContext(Dispatchers.Main) {
@@ -249,7 +259,7 @@ class BrowserDownloadRepository private constructor(
                     store.update(id) {
                         it.copy(
                             status = BrowserDownloadStatus.FAILED,
-                            error = err.message ?: "下载失败",
+                            error = err.message ?: app.getString(R.string.x_engine_download_failed),
                             updatedAt = System.currentTimeMillis(),
                         )
                     }
@@ -333,6 +343,7 @@ class BrowserDownloadRepository private constructor(
                 if (downloaded > 0L) raf.seek(downloaded)
                 val buf = ByteArray(64 * 1024)
                 var lastNotify = 0L
+                var lastPersist = 0L
                 var lastSpeedAt = System.currentTimeMillis()
                 var lastSpeedBytes = downloaded
                 var speedBps = 0L
@@ -358,22 +369,34 @@ class BrowserDownloadRepository private constructor(
                     downloaded += n
                     val now = System.currentTimeMillis()
                     val dt = now - lastSpeedAt
-                    if (dt >= 400L) {
+                    if (dt >= 500L) {
                         speedBps = ((downloaded - lastSpeedBytes) * 1000L) / dt.coerceAtLeast(1L)
                         lastSpeedAt = now
                         lastSpeedBytes = downloaded
                     }
-                    if (now - lastNotify > 400L) {
+                    if (now - lastNotify > 500L) {
                         lastNotify = now
-                        val snap = store.get(id)?.copy(
+                        val base = _items.value.firstOrNull { it.id == id } ?: return
+                        val snap = base.copy(
                             status = BrowserDownloadStatus.RUNNING,
                             bytesDownloaded = downloaded,
                             totalBytes = total,
+                            totalBytesEstimated = false,
                             updatedAt = now,
                             speedBps = speedBps,
-                        ) ?: return
-                        store.upsert(snap)
-                        _items.value = store.all()
+                        )
+                        // Persist metadata at a low rate, never the live speed.
+                        if (now - lastPersist > 2000L) {
+                            lastPersist = now
+                            store.update(id) {
+                                it.copy(
+                                    bytesDownloaded = downloaded,
+                                    totalBytes = total,
+                                    updatedAt = now,
+                                )
+                            }
+                        }
+                        updateLive(id, snap)
                         notifyProgress(snap, ongoing = true)
                     }
                 }
@@ -416,6 +439,7 @@ class BrowserDownloadRepository private constructor(
                 status = BrowserDownloadStatus.RUNNING,
                 bytesDownloaded = 0L,
                 totalBytes = -1L,
+                totalBytesEstimated = false,
                 error = null,
                 updatedAt = System.currentTimeMillis(),
             )
@@ -427,12 +451,16 @@ class BrowserDownloadRepository private constructor(
         var text = fetchText(playlistUrl, userAgent, cookie, referer)
         if (BrowserHlsPlaylist.isMaster(text)) {
             val variant = BrowserHlsPlaylist.parseMaster(text, playlistUrl)
-                ?: throw IllegalStateException("无法解析视频列表")
+                ?: throw IllegalStateException(
+                    app.getString(R.string.x_engine_hls_playlist_parse_failed),
+                )
             playlistUrl = variant
             text = fetchText(playlistUrl, userAgent, cookie, referer)
         }
         val parsed = BrowserHlsPlaylist.parseMedia(text, playlistUrl)
-        if (parsed.segments.isEmpty()) throw IllegalStateException("视频列表中没有分片")
+        if (parsed.segments.isEmpty()) {
+            throw IllegalStateException(app.getString(R.string.x_engine_hls_no_segments))
+        }
 
         // 2) decide the output extension now that the playlist is known; the
         //    destination file has not been created yet, renaming is safe.
@@ -456,6 +484,25 @@ class BrowserDownloadRepository private constructor(
         var done = 0L
         var downloaded = 0L
         var lastNotify = 0L
+        var lastSpeedAt = System.currentTimeMillis()
+        var lastSpeedBytes = 0L
+        var speedBps = 0L
+
+        fun publishLive(total: Long, estimated: Boolean) {
+            val base = _items.value.firstOrNull { it.id == id } ?: return
+            val now = System.currentTimeMillis()
+            val snap = base.copy(
+                status = BrowserDownloadStatus.RUNNING,
+                bytesDownloaded = downloaded,
+                totalBytes = total,
+                totalBytesEstimated = estimated,
+                updatedAt = now,
+                speedBps = speedBps,
+            )
+            updateLive(id, snap)
+            notifyProgress(snap, ongoing = true)
+            lastNotify = now
+        }
 
         for (segmentUrl in parsed.segments) {
             currentCoroutineContext().ensureActive()
@@ -481,7 +528,9 @@ class BrowserDownloadRepository private constructor(
                         "Diag146",
                         "hls segment failed code=$code seg=$segmentUrl referer=$referer",
                     )
-                    throw IllegalStateException("分片下载失败 HTTP $code")
+                    throw IllegalStateException(
+                        app.getString(R.string.x_engine_hls_segment_failed, code),
+                    )
                 }
                 val buf = ByteArray(64 * 1024)
                 conn.inputStream.use { input ->
@@ -494,6 +543,23 @@ class BrowserDownloadRepository private constructor(
                             if (n < 0) break
                             out.write(buf, 0, n)
                             downloaded += n
+                            val now = System.currentTimeMillis()
+                            val dt = now - lastSpeedAt
+                            if (dt >= 500L) {
+                                speedBps = ((downloaded - lastSpeedBytes) * 1000L) /
+                                    dt.coerceAtLeast(1L)
+                                lastSpeedAt = now
+                                lastSpeedBytes = downloaded
+                            }
+                            if (now - lastNotify >= 500L) {
+                                // SPEC-284: keep the estimate from the last completed
+                                // segment while bytes grow inside the current one.
+                                val base = _items.value.firstOrNull { it.id == id }
+                                publishLive(
+                                    total = base?.totalBytes ?: -1L,
+                                    estimated = base?.totalBytesEstimated == true,
+                                )
+                            }
                         }
                     }
                 }
@@ -521,19 +587,19 @@ class BrowserDownloadRepository private constructor(
             val avg = downloaded / done
             val totalEst = avg * totalSegments
             val now = System.currentTimeMillis()
-            if (now - lastNotify > 400L || done == totalSegments.toLong()) {
-                lastNotify = now
-                val snap = store.get(id)?.copy(
-                    status = BrowserDownloadStatus.RUNNING,
-                    fileName = fileName,
-                    absolutePath = absPath,
-                    bytesDownloaded = downloaded,
-                    totalBytes = totalEst,
-                    updatedAt = now,
-                ) ?: return
-                store.upsert(snap)
-                _items.value = store.all()
-                notifyProgress(snap, ongoing = true)
+            if (now - lastNotify > 500L || done == totalSegments.toLong()) {
+                store.update(id) {
+                    it.copy(
+                        status = BrowserDownloadStatus.RUNNING,
+                        fileName = fileName,
+                        absolutePath = absPath,
+                        bytesDownloaded = downloaded,
+                        totalBytes = totalEst,
+                        totalBytesEstimated = true,
+                        updatedAt = now,
+                    )
+                }
+                publishLive(totalEst, estimated = true)
             }
         }
 
@@ -584,6 +650,7 @@ class BrowserDownloadRepository private constructor(
             absolutePath = path,
             bytesDownloaded = length,
             totalBytes = length,
+            totalBytesEstimated = false,
             updatedAt = System.currentTimeMillis(),
             error = null,
             speedBps = 0L,
@@ -656,7 +723,9 @@ class BrowserDownloadRepository private constructor(
             if (code !in 200..299) {
                 // SPEC-147 R3: 记录 HTTP 码与请求头来源，定位防盗链 403。
                 Log.w("Diag146", "hls playlist failed code=$code url=$url referer=$referer")
-                throw IllegalStateException("视频列表获取失败 HTTP $code")
+                throw IllegalStateException(
+                    app.getString(R.string.x_engine_hls_playlist_failed, code),
+                )
             }
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {

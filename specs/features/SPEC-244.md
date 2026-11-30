@@ -24,3 +24,7 @@
 - [ ] AC-02：退出全屏后底栏立即可见，无空白条。
 - [x] AC-03：本轮产物 `巡页1.0.0.apk`（aloha）与 `巡页1.0.0-systemwv.apk`；下一 release 起点 1.0.1；debug `version.properties` 未因本轮 release 进位。
 - [x] AC-04：两包均签名可装；无 unsigned 残留。
+
+## 4. 后续变更
+
+- 2026-11-26（SPEC-272）：两线并存规则不变（同包名、同签名、同号）；但**默认只构建 Aloha 版**，无 Aloha 版仅在明确要求时构建；每次改动两 flavor 均须可编译。

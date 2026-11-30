@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelStore
@@ -64,6 +65,8 @@ import io.legado.app.service.AudioPlayService
 import io.legado.app.service.BaseReadAloudService
 import io.legado.app.ui.about.AboutEffect
 import io.legado.app.ui.about.AboutScreen
+import io.legado.app.ui.about.AboutSocialLauncher
+import io.legado.app.ui.about.AboutSocialOpenResult
 import io.legado.app.ui.about.AboutViewModel
 import io.legado.app.ui.ai.chat.AiChatRouteScreen
 import io.legado.app.ui.book.audio.AudioPlayEffect
@@ -674,7 +677,7 @@ fun MainActivity.mainEntryProvider(
             onOpenUrl = { url ->
                 // SPEC-124: open synchronously so Home remounts straight into the
                 // session 鈥?no NTP flash, no offer/consume hop (double compose).
-                io.legado.app.browser.engine.BrowserTabManager.openUrlInActive(url)
+                io.legado.app.browser.engine.BrowserTabManager.openUserUrl(url)
                 onNavigateBack()
             },
             onOpenBook = { book ->
@@ -728,7 +731,7 @@ fun MainActivity.mainEntryProvider(
             onOpenUrl = { url ->
                 // SPEC-124: open synchronously so Home remounts straight into the
                 // session 鈥?no NTP flash, no offer/consume hop (double compose).
-                io.legado.app.browser.engine.BrowserTabManager.openUrlInActive(url)
+                io.legado.app.browser.engine.BrowserTabManager.openUserUrl(url)
                 onNavigateBack()
             },
             onOpenClearData = {
@@ -997,7 +1000,9 @@ fun MainActivity.mainEntryProvider(
                     }
                     when {
                         book != null -> this@mainEntryProvider.startActivityForBook(book)
-                        else -> context.toastOnUi("鎵句笉鍒板搴斾功鏈垨缃戦〉")
+                        else -> context.toastOnUi(
+                            context.getString(R.string.x_settings_book_or_page_not_found)
+                        )
                     }
                 }
             },
@@ -1020,7 +1025,9 @@ fun MainActivity.mainEntryProvider(
                     }
                     when {
                         book != null -> this@mainEntryProvider.startActivityForBook(book)
-                        else -> context.toastOnUi("鎵句笉鍒板搴斾功鏈垨缃戦〉")
+                        else -> context.toastOnUi(
+                            context.getString(R.string.x_settings_book_or_page_not_found)
+                        )
                     }
                 }
             }
@@ -1253,7 +1260,7 @@ fun MainActivity.mainEntryProvider(
 
         ExploreShowRouteScreen(
             viewModel = exploreViewModel,
-            title = route.title ?: "鎺㈢储",
+            title = route.title ?: stringResource(R.string.x_settings_explore),
             onBack = { onNavigateBack() },
             onBookClick = { book, _ ->
                 startActivity(
@@ -1295,6 +1302,28 @@ fun MainActivity.mainEntryProvider(
                             io.legado.app.ui.main.MainShortcutBus.Event.BrowserHome,
                         )
                         onNavigateToRoute(MainRouteHome)
+                    }
+                    is AboutEffect.OpenSocial -> {
+                        val platform = effect.platform
+                        val result = AboutSocialLauncher.open(context, platform)
+                        if (result != AboutSocialOpenResult.Opened) {
+                            val message = if (result == AboutSocialOpenResult.NotInstalled) {
+                                context.getString(
+                                    R.string.about_social_not_installed,
+                                    context.getString(platform.labelRes),
+                                )
+                            } else {
+                                context.getString(R.string.about_social_open_failed)
+                            }
+                            context.toastOnUi(message)
+                            io.legado.app.browser.engine.BrowserTabManager.openUrlInActive(
+                                platform.webUrl,
+                            )
+                            io.legado.app.ui.main.MainShortcutBus.offer(
+                                io.legado.app.ui.main.MainShortcutBus.Event.BrowserHome,
+                            )
+                            onNavigateToRoute(MainRouteHome)
+                        }
                     }
                     is AboutEffect.ShowToast -> context.toastOnUi(effect.message)
                 }

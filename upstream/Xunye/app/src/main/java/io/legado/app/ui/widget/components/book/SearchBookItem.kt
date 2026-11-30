@@ -171,7 +171,7 @@ fun SearchBookListItem(
                     )
 
                     AppText(
-                        text = "最新: $latestChapter",
+                        text = stringResource(R.string.lasted_show, latestChapter),
                         style = LegadoTheme.typography.bodySmall,
                         color = LegadoTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

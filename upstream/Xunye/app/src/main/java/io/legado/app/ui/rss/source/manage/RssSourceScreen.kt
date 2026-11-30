@@ -292,7 +292,7 @@ fun RssSourceScreen(
         dropDownMenuContent = { dismiss ->
             RoundDropdownMenuItem(
                 onClick = { showGroupManageSheet = true },
-                text = "分组管理",
+                text = stringResource(R.string.x_rss_group_manage),
             )
             Box {
                 RoundDropdownMenuItem(

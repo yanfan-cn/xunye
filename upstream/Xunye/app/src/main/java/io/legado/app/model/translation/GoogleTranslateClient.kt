@@ -89,7 +89,7 @@ object GoogleTranslateClient {
     ): String {
         val tl = normalizeTarget(targetAppLang)
         val sl = sourceAppLang.ifBlank { "auto" }.let {
-            if (it.equals("auto", true)) "auto" else FoxletTranslateClient.toFoxletTag(it)
+            if (it.equals("auto", true)) "auto" else TranslationLang.toFoxletTag(it)
                 .let { tag ->
                     when {
                         tag.equals("zh-Hans", true) -> "zh-CN"
@@ -140,7 +140,7 @@ object GoogleTranslateClient {
     }
 
     private fun normalizeTarget(targetAppLang: String): String {
-        val tag = FoxletTranslateClient.toFoxletTag(targetAppLang)
+        val tag = TranslationLang.toFoxletTag(targetAppLang)
         return when {
             tag.equals("zh-Hans", true) -> "zh-CN"
             tag.equals("zh-Hant", true) -> "zh-TW"

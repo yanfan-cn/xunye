@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: AI 对话相对时间 / 思考卡片 / 对话错误（简体中文回退） -->
+    <string name="x_ai_just_now">剛剛</string>
+    <string name="x_ai_minutes_ago">%1$d分鐘前</string>
+    <string name="x_ai_hours_ago">%1$d小時前</string>
+    <string name="x_ai_days_ago">%1$d天前</string>
+    <string name="x_ai_weeks_ago">%1$d周前</string>
+    <string name="x_ai_switch_model_failed">切換模型失敗</string>
+    <string name="x_ai_tool_rejected">工具調用已被你拒絕，我不會執行這些操作。還需要我繼續幫你做什麼？</string>
+    <string name="x_ai_request_failed">請求失敗：%1$s</string>
+    <string name="x_ai_thinking_and_tools">思考與工具</string>
+    <string name="x_ai_tool_calls">工具調用</string>
+    <string name="x_ai_thinking_in_progress">思考中</string>
+    <string name="x_ai_thinking">思考</string>
+    <string name="x_ai_no_output">· 無輸出</string>
+    <string name="x_ai_tool_input">**輸入:**\n</string>
+    <string name="x_ai_tool_result">**結果:**\n</string>
+</resources>

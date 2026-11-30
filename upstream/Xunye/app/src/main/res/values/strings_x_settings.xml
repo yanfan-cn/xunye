@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: settings, bookshelf and common widget UI -->
+    <string name="x_settings_last_updated">Last updated</string>
+    <string name="x_settings_summary_config_load_failed">Failed to load chapter summary settings: %1$s</string>
+    <string name="x_settings_use_default_params">using default parameters</string>
+
+    <string name="x_settings_webpage_background">Web page background</string>
+    <string name="x_settings_browse_section">Browsing</string>
+    <string name="x_settings_browser_ua">Browser user agent</string>
+    <string name="x_settings_browser_ua_summary">Current: %1$s. Tap to switch; takes effect after refresh.</string>
+    <string name="x_settings_hide_browser_bar_on_scroll">Hide browser bars while scrolling</string>
+    <string name="x_settings_hide_browser_bar_tablet_desc">Collapse the tab and toolbar automatically when scrolling down</string>
+    <string name="x_settings_hide_browser_bar_phone_desc">Collapse the top and bottom bars automatically when scrolling down</string>
+    <string name="x_settings_restore_last_page">Restore the last page on launch</string>
+    <string name="x_settings_restore_last_page_desc">Restore tabs that were open last time</string>
+    <string name="x_settings_video_player_prompt">Prompt to open detected videos in the player</string>
+    <string name="x_settings_video_player_prompt_desc">Prompt when a playable video appears on the page</string>
+    <string name="x_settings_video_floating_ball">Video floating ball</string>
+    <string name="x_settings_video_floating_ball_desc">Show the floating ball directly when a video is detected</string>
+    <string name="x_settings_show_search_history">Show search history</string>
+    <string name="x_settings_show_search_history_desc">Show the last 5 searches in the home search box</string>
+    <string name="x_settings_reader_mode">Reader mode</string>
+    <string name="x_settings_enter_reader_mode">Enter reader mode</string>
+    <string name="x_settings_reader_mode_summary">Current: %1$s (tap to switch: manual / auto-detect / site rule)</string>
+    <string name="x_settings_reader_auto_translate">Auto-translate on entering reader mode</string>
+    <string name="x_settings_reader_auto_translate_desc">Translate chapters automatically when entering reader mode</string>
+    <string name="x_settings_extreme_cleanup">Extreme cleanup</string>
+    <string name="x_settings_extreme_cleanup_desc">Prefer extracting the main article area</string>
+    <string name="x_settings_cookie_security_desc">Cookie and Safe Browsing settings</string>
+    <string name="x_settings_shield">Content filtering</string>
+    <string name="x_settings_ad_block">Block ads automatically</string>
+    <string name="x_settings_ad_block_desc">Use built-in rules to block ad network requests</string>
+    <string name="x_settings_block_popups">Block pop-up windows</string>
+    <string name="x_settings_block_popups_desc">Block new windows opened by web pages</string>
+    <string name="x_settings_block_external_apps">Block opening other apps</string>
+    <string name="x_settings_block_external_apps_desc">Block web pages from jumping to other apps</string>
+    <string name="x_settings_pick_block">Pick-to-block</string>
+    <string name="x_settings_pick_block_count">%1$d rules · view / multi-select delete</string>
+    <string name="x_settings_pick_block_desc">Manage pick-to-block rules by domain</string>
+
+    <string name="x_settings_album_cover_added">Album cover added</string>
+    <string name="x_settings_random_match_cover">Randomly match covers</string>
+    <string name="x_settings_random_match_cover_desc">When off, choose which palette covers to use</string>
+    <string name="x_settings_pick_cover_from_gallery">Choose cover from gallery</string>
+    <string name="x_settings_pick_cover_from_gallery_desc">Adds to the available cover pool; tap a thumbnail to remove</string>
+    <string name="x_settings_palette_covers">Palette covers</string>
+    <string name="x_settings_album_cover">Album cover</string>
+    <string name="x_settings_album">Album</string>
+
+    <string name="x_settings_cache_cleanup_total">Cache cleanup (%1$s total)</string>
+    <string name="x_settings_clearing">Cleaning…</string>
+    <string name="x_settings_auto_cleanup">Auto cleanup</string>
+    <string name="x_settings_browser_cache_auto_control">Automatic browser cache control</string>
+    <string name="x_settings_browser_cache_auto_control_desc">Clean up automatically on next launch when the browser cache exceeds the limit; sign-in state is kept</string>
+    <string name="x_settings_browser_cache_limit">Browser web cache limit</string>
+    <string name="x_settings_browser_cache_limit_desc">Clean up automatically on next launch when exceeded</string>
+    <string name="x_settings_clear_all_cache">Clear all cache</string>
+    <string name="x_settings_setting_failed">Setting failed</string>
+
+    <string name="x_settings_background_image_desc">Day/night background images and blur</string>
+    <string name="x_settings_large_container_background">Large container background</string>
+    <string name="x_settings_item_background">Item background</string>
+    <string name="x_settings_day_background_blur">Day background blur</string>
+    <string name="x_settings_night_background_blur">Night background blur</string>
+    <string name="x_settings_large_container_background_opacity">Large container background opacity</string>
+    <string name="x_settings_item_background_opacity">Item background opacity</string>
+
+    <string name="x_settings_bergamot_unsupported">This system does not support on-device Bergamot (Android 9 or later required); translation will use Google or the app\'s AI.</string>
+    <string name="x_settings_webpage_auto_translate">Auto-translate web pages</string>
+    <string name="x_settings_webpage_auto_translate_desc">Translate foreign-language pages in place automatically (off by default)</string>
+    <string name="x_settings_reader_fulltext_auto_translate">Auto-translate in reader mode</string>
+    <string name="x_settings_reader_fulltext_auto_translate_desc">Translate the full text automatically when entering reader mode (off by default)</string>
+
+    <string name="x_settings_cannot_read_image">Unable to read image</string>
+    <string name="x_settings_book_or_page_not_found">Book or page not found</string>
+    <string name="x_settings_explore">Explore</string>
+
+    <string name="x_settings_copy_link">Copy link</string>
+    <string name="x_settings_back_to_browser">Back to browser</string>
+    <string name="x_settings_update_group_failed">Failed to update group\n%1$s</string>
+    <string name="x_settings_save_order_failed">Failed to save sort order\n%1$s</string>
+    <string name="x_settings_added_to_cache_queue">Added %1$d book(s) to the cache queue</string>
+    <string name="x_settings_batch_cache_failed">Batch caching failed\n%1$s</string>
+    <string name="x_settings_adding">Adding…</string>
+    <string name="x_settings_adding_with_name">Adding… (%1$s)</string>
+    <string name="x_settings_add_url_failed">Failed to add URL</string>
+    <string name="x_settings_export_failed">Export failed\n%1$s</string>
+    <string name="x_settings_upload_failed">Upload failed: %1$s</string>
+    <string name="x_settings_books_cannot_be_empty">Books cannot be empty</string>
+    <string name="x_settings_export_books_error">Error exporting books\n%1$s</string>
+    <string name="x_settings_saved_page">Saved page</string>
+    <string name="x_settings_open_rss_failed">Failed to open RSS source</string>
+
+    <string name="x_settings_columns">Columns</string>
+    <string name="x_settings_rows">Rows</string>
+    <string name="x_settings_selected">Selected</string>
+    <string name="x_settings_unselected">Unselected</string>
+
+    <string name="x_settings_change_source_failed">Failed to change source</string>
+    <string name="x_settings_disable">Disable</string>
+    <string name="x_settings_change_source_options">Change source options</string>
+    <string name="x_settings_collapse">▲ Collapse</string>
+    <string name="x_settings_expand_lines">▼ Expand (%1$d lines)</string>
+    <string name="x_settings_load_failed_with_reason">Load failed: %1$s</string>
+    <string name="x_settings_save_image_failed">Failed to save image: %1$s</string>
+    <string name="x_settings_click_for_details">Tap for details</string>
+</resources>

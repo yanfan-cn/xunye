@@ -170,7 +170,7 @@ object AudioPlay : CoroutineScope by MainScope() {
                 WebBook.getContent(this, bookSource, book, chapter)
                     .onSuccess { content ->
                         if (content.isEmpty()) {
-                            appCtx.toastOnUi("未获取到资源链接")
+                            appCtx.toastOnUi(appCtx.getString(R.string.x_misc_no_resource_link))
                             // 加载失败时清空歌词
                             durLyric = null
                             callback?.upLyric(null)

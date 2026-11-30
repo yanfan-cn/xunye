@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 import java.io.File
 
 @Immutable
@@ -243,7 +244,7 @@ class RssSourceViewModel(
         return when {
             text.isJsonArray() -> GSON.fromJsonArray<RssSource>(text).getOrThrow()
             text.isJsonObject() -> listOf(GSON.fromJsonObject<RssSource>(text).getOrThrow())
-            else -> throw Exception("格式不正确")
+            else -> throw Exception(appCtx.getString(R.string.x_rss_format_incorrect))
         }
     }
 

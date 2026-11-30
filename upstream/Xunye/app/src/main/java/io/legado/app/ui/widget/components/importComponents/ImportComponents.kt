@@ -53,8 +53,8 @@ import io.legado.app.utils.GSON
 @Composable
 fun SourceInputDialog(
     show: Boolean,
-    title: String = "网络导入",
-    hint: String = "请输入 URL 或 JSON",
+    title: String = stringResource(R.string.import_from_network),
+    hint: String = stringResource(R.string.input_url_or_json_hint),
     initialValue: String = "",
     historyValues: List<String> = emptyList(),
     onDismissRequest: () -> Unit,

@@ -143,9 +143,9 @@ class ImportTxtTocRuleDialog() : BaseDialogFragment(R.layout.dialog_recycler_vie
                 cbSourceName.text = item.name
                 val localSource = viewModel.checkSources[holder.layoutPosition]
                 tvSourceState.text = when {
-                    localSource == null -> "新增"
-                    item != localSource -> "更新"
-                    else -> "已有"
+                    localSource == null -> context.getString(R.string.import_status_new)
+                    item != localSource -> context.getString(R.string.import_status_update)
+                    else -> context.getString(R.string.import_status_existing)
                 }
             }
         }

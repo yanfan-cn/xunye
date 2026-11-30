@@ -245,9 +245,17 @@ private fun BookshelfManageScreen(
     }
     // 跨分组时 selectedIds 可能多于当前列表条目，"已选/总数" 会失真，这里自己出文案
     val selectionTitle = if (selectedOutOfViewCount > 0) {
-        "已选 ${selectedBookUrls.size} 本（$selectedOutOfViewCount 本不在当前列表）"
+        stringResource(
+            R.string.x_book_detail_selection_title_out_of_view,
+            selectedBookUrls.size,
+            selectedOutOfViewCount
+        )
     } else {
-        "已选 ${selectedBookUrls.size}/${filteredBooks.size}"
+        stringResource(
+            R.string.x_book_detail_selection_title,
+            selectedBookUrls.size,
+            filteredBooks.size
+        )
     }
     val hasLocalBookInDeleteTarget = remember(state.selectedBooks, pendingDeleteBookUrls) {
         state.selectedBooks.any { pendingDeleteBookUrls.contains(it.bookUrl) && it.isLocal }
@@ -378,7 +386,7 @@ private fun BookshelfManageScreen(
         },
         FabMenuItem(
             Symbols.Download,
-            "缓存选中"
+            stringResource(R.string.x_book_detail_cache_selected)
         ) {
             if (selectedBookUrls.isNotEmpty()) {
                 showBatchDownloadConfirmDialog = true
@@ -386,7 +394,7 @@ private fun BookshelfManageScreen(
         },
         FabMenuItem(
             Symbols.Refresh,
-            "批量换源"
+            stringResource(R.string.x_book_detail_batch_change_source)
         ) {
             if (selectedBookUrls.isNotEmpty()) {
                 showBatchSourcePickerSheet = true
@@ -404,7 +412,7 @@ private fun BookshelfManageScreen(
         },
         FabMenuItem(
             Symbols.Upload,
-            "导出选中"
+            stringResource(R.string.x_book_detail_export_selected)
         ) {
             exportSelected()
         },
@@ -453,7 +461,7 @@ private fun BookshelfManageScreen(
         },
         onClearSelection = clearSelection,
         onSearchQueryChange = { searchKey = it },
-        searchPlaceholder = "筛选书名/作者/书源/分组",
+        searchPlaceholder = stringResource(R.string.x_book_detail_filter_hint),
         topBarActions = {
             if (state.groupList.isNotEmpty()) {
                 TopBarActionButton(
@@ -650,7 +658,11 @@ private fun BookshelfManageScreen(
                                         },
                                         modifier = Modifier.weight(1f),
                                         icon = if (isDownloading) Symbols.Stop else Symbols.Download,
-                                        text = if (isDownloading) "停止" else "下载",
+                                        text = if (isDownloading) {
+                                            stringResource(R.string.x_book_detail_stop)
+                                        } else {
+                                            stringResource(R.string.x_browser_b_download)
+                                        },
                                         contentColor = LegadoTheme.colorScheme.onSurfaceVariant.copy(
                                             alpha = 0.8f
                                         )
@@ -665,7 +677,7 @@ private fun BookshelfManageScreen(
                                         onClick = { showExportSheetFor(listOf(book)) },
                                         modifier = Modifier.weight(1f),
                                         icon = Symbols.Upload,
-                                        text = "导出",
+                                        text = stringResource(R.string.x_book_detail_export),
                                         contentColor = LegadoTheme.colorScheme.onSurfaceVariant.copy(
                                             alpha = 0.8f
                                         )
@@ -684,7 +696,7 @@ private fun BookshelfManageScreen(
                                         },
                                         modifier = Modifier.weight(1f),
                                         icon = Symbols.Bookmarks,
-                                        text = "分组",
+                                        text = stringResource(R.string.x_book_detail_group),
                                         contentColor = LegadoTheme.colorScheme.onSurfaceVariant.copy(
                                             alpha = 0.8f
                                         )
@@ -700,14 +712,14 @@ private fun BookshelfManageScreen(
                                         onDismissRequest = { moreMenuBookUrl = null }
                                     ) { dismiss ->
                                         RoundDropdownMenuItem(
-                                            text = "换源",
+                                            text = stringResource(R.string.x_book_detail_change_source),
                                             onClick = {
                                                 singleChangeSourceBook = book
                                                 dismiss()
                                             }
                                         )
                                         RoundDropdownMenuItem(
-                                            text = "删除书籍",
+                                            text = stringResource(R.string.x_book_detail_delete_book),
                                             onClick = {
                                                 pendingDeleteBookUrls = setOf(book.bookUrl)
                                                 deleteOriginalBookFile = state.deleteBookOriginal
@@ -716,7 +728,7 @@ private fun BookshelfManageScreen(
                                             }
                                         )
                                         RoundDropdownMenuItem(
-                                            text = "删除缓存",
+                                            text = stringResource(R.string.x_book_detail_delete_cache),
                                             onClick = {
                                                 viewModel.dispatch(
                                                     BookshelfManageScreenIntent.ClearCachesForBooks(
@@ -731,7 +743,7 @@ private fun BookshelfManageScreen(
                                         onClick = { moreMenuBookUrl = book.bookUrl },
                                         modifier = Modifier.weight(1f),
                                         icon = Symbols.MoreVert,
-                                        text = "更多",
+                                        text = stringResource(R.string.x_book_detail_more),
                                         contentColor = LegadoTheme.colorScheme.onSurfaceVariant.copy(
                                             alpha = 0.8f
                                         )
@@ -769,13 +781,13 @@ private fun BookshelfManageScreen(
             singleChangeSourceBook = null
         },
         onAddAsNew = { _: Book, _: List<BookChapter> ->
-            context.toastOnUi("请在书籍详情页添加为新书")
+            context.toastOnUi(context.getString(R.string.x_book_detail_add_as_new_book_hint))
         },
     )
 
     BookSourcePickerSheet(
         show = showBatchSourcePickerSheet,
-        title = "选择目标书源",
+        title = stringResource(R.string.x_book_detail_select_target_sources),
         sources = state.bookSources,
         onDismissRequest = { showBatchSourcePickerSheet = false },
         onConfirm = { sources ->
@@ -786,8 +798,11 @@ private fun BookshelfManageScreen(
 
     ChangeSourceMigrationOptionsSheet(
         show = pendingBatchSources.isNotEmpty(),
-        title = "批量换源选项",
-        subtitle = "将对已选 ${selectedBookUrls.size} 本书执行换源；选项只对本次操作生效。",
+        title = stringResource(R.string.x_book_detail_batch_change_options),
+        subtitle = stringResource(
+            R.string.x_book_detail_batch_change_options_subtitle,
+            selectedBookUrls.size
+        ),
         onDismissRequest = { pendingBatchSources = emptyList() },
         onConfirm = { options ->
             viewModel.dispatch(
@@ -834,7 +849,7 @@ private fun BookshelfManageScreen(
             manualSearchPreviewBook = null
         },
         onAddAsNew = { _: Book, _: List<BookChapter> ->
-            context.toastOnUi("请先选择替换候选后再新增至阅读列表")
+            context.toastOnUi(context.getString(R.string.x_book_detail_select_candidate_first))
         },
     )
 
@@ -868,7 +883,8 @@ private fun BookshelfManageScreen(
                     AppCircularProgressIndicator()
                 }
                 AppText(
-                    text = state.changeSourceError ?: state.changeSourceProgress ?: "准备中",
+                    text = state.changeSourceError ?: state.changeSourceProgress
+                    ?: stringResource(R.string.x_book_detail_preparing),
                     style = LegadoTheme.typography.bodyMedium,
                     color = if (state.changeSourceError == null) {
                         LegadoTheme.colorScheme.onSurface
@@ -1003,12 +1019,20 @@ private fun BookshelfManageScreen(
             showExportSettings = false
             showExportSheet = false
         },
-        title = if (showExportSettings) "导出设置" else stringResource(R.string.export),
+        title = if (showExportSettings) {
+            stringResource(R.string.x_book_detail_export_settings)
+        } else {
+            stringResource(R.string.export)
+        },
         startAction = {
             MediumTonalButton(
                 onClick = { showExportSettings = !showExportSettings },
                 icon = if (showExportSettings) Symbols.Upload else Symbols.Settings,
-                contentDescription = if (showExportSettings) stringResource(R.string.export) else "导出设置",
+                contentDescription = if (showExportSettings) {
+                    stringResource(R.string.export)
+                } else {
+                    stringResource(R.string.x_book_detail_export_settings)
+                },
             )
         },
     ) {
@@ -1054,7 +1078,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinyClickableSettingItem(
-                            title = "自定义字符集",
+                            title = stringResource(R.string.x_book_detail_custom_charset),
                             description = state.exportConfig.exportCharset,
                             onClick = {
                                 exportCharsetInput =
@@ -1064,7 +1088,8 @@ private fun BookshelfManageScreen(
                     item {
                         TinyClickableSettingItem(
                             title = stringResource(R.string.export_folder),
-                            description = ACache.get().getAsString(exportBookPathKey) ?: "未选择",
+                            description = ACache.get().getAsString(exportBookPathKey)
+                                ?: stringResource(R.string.x_settings_unselected),
                             onClick = { selectExportFolder() })
                     }
                     item {
@@ -1079,7 +1104,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "替换净化",
+                            title = stringResource(R.string.x_book_detail_apply_replace),
                             checked = state.exportConfig.exportUseReplace,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1089,7 +1114,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "自定义导出",
+                            title = stringResource(R.string.x_book_detail_custom_export),
                             checked = state.exportConfig.enableCustomExport,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1099,7 +1124,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "导出包含章节名",
+                            title = stringResource(R.string.x_book_detail_export_include_chapter_name),
                             checked = !state.exportConfig.exportNoChapterName,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1109,7 +1134,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "导出到WebDav",
+                            title = stringResource(R.string.x_book_detail_export_to_webdav),
                             checked = state.exportConfig.exportToWebDav,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1119,7 +1144,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "导出插图文件",
+                            title = stringResource(R.string.x_book_detail_export_illustrations),
                             checked = state.exportConfig.exportPictureFile,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1129,7 +1154,7 @@ private fun BookshelfManageScreen(
                     }
                     item {
                         TinySwitchSettingItem(
-                            title = "并行导出",
+                            title = stringResource(R.string.x_book_detail_parallel_export),
                             checked = state.exportConfig.parallelExportBook,
                             onCheckedChange = {
                                 viewModel.dispatch(
@@ -1141,7 +1166,10 @@ private fun BookshelfManageScreen(
             } else {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     AppText(
-                        text = "本次导出（${exportSheetBooks.size} 本）",
+                        text = stringResource(
+                            R.string.x_book_detail_this_export,
+                            exportSheetBooks.size
+                        ),
                         style = LegadoTheme.typography.titleSmallEmphasized,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
@@ -1416,7 +1444,7 @@ private fun BookSourcePickerSheet(
         Spacer(modifier = Modifier.height(12.dp))
         if (selectedSources.isNotEmpty()) {
             AppText(
-                text = "已选书源（长按拖拽排序）",
+                text = stringResource(R.string.x_book_detail_selected_sources),
                 style = LegadoTheme.typography.labelMedium,
                 color = LegadoTheme.colorScheme.primary,
             )
@@ -1454,7 +1482,7 @@ private fun BookSourcePickerSheet(
             Spacer(modifier = Modifier.height(12.dp))
         }
         AppText(
-            text = "可选书源",
+            text = stringResource(R.string.x_book_detail_available_sources),
             style = LegadoTheme.typography.labelMedium,
             color = LegadoTheme.colorScheme.onSurfaceVariant,
         )
@@ -1516,7 +1544,7 @@ private fun BatchChangePreviewSheet(
     AppModalBottomSheet(
         data = data,
         onDismissRequest = onDismissRequest,
-        title = "批量换源预览",
+        title = stringResource(R.string.x_book_detail_batch_change_preview),
         startAction = {
             MediumTonalButton(
                 onClick = onAddAllToShelf,
@@ -1582,7 +1610,7 @@ private fun BatchChangePreviewRow(
                 verticalAlignment = Alignment.Top,
             ) {
                 PreviewBookInfo(
-                    title = "原书籍",
+                    title = stringResource(R.string.x_book_detail_original_book),
                     book = item.oldBook,
                     chapterCount = item.oldBook.totalChapterNum,
                     onClick = { onOpenBook(item.oldBook, true) },
@@ -1622,23 +1650,23 @@ private fun BatchChangePreviewRow(
                 SmallTonalButton(
                     onClick = { onSkip(item.oldBook.bookUrl) },
                     icon = Symbols.Clear,
-                    text = "不迁移"
+                    text = stringResource(R.string.x_book_detail_skip)
                 )
                 SmallTonalButton(
                     onClick = { onMigrate(item.oldBook.bookUrl) },
                     icon = Symbols.PlayArrow,
-                    text = "迁移"
+                    text = stringResource(R.string.x_book_detail_migrate)
                 )
                 SmallTonalButton(
                     onClick = { onAddToShelf(item.oldBook.bookUrl) },
                     icon = Symbols.Add,
-                    text = "新增"
+                    text = stringResource(R.string.x_book_detail_add)
                 )
                 if (item.candidates.size > 1) {
                     SmallTonalButton(
                         onClick = { onShowOtherSources(item) },
                         icon = Symbols.Info,
-                        text = "查看其他源信息"
+                        text = stringResource(R.string.x_book_detail_view_other_sources)
                     )
                 }
             }
@@ -1677,7 +1705,11 @@ private fun PreviewBookInfo(
                 overflow = TextOverflow.Ellipsis
             )
             AppText(
-                text = "${book.getRealAuthor()} · ${chapterCount ?: 0}章",
+                text = stringResource(
+                    R.string.x_book_detail_book_chapter_count,
+                    book.getRealAuthor(),
+                    chapterCount ?: 0
+                ),
                 style = LegadoTheme.typography.labelSmall,
                 color = LegadoTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1703,7 +1735,7 @@ private fun OtherSourceOptionsSheet(
     AppModalBottomSheet(
         data = item,
         onDismissRequest = onDismissRequest,
-        title = "其他源信息",
+        title = stringResource(R.string.x_book_detail_other_sources),
     ) { currentItem ->
         LazyColumn(
             modifier = Modifier
@@ -1715,7 +1747,11 @@ private fun OtherSourceOptionsSheet(
                 val candidate = currentItem.candidates[index]
                 SelectionItemCard(
                     title = candidate.source.bookSourceName,
-                    subtitle = "${candidate.book.name} · ${candidate.chapterCount}章",
+                    subtitle = stringResource(
+                        R.string.x_book_detail_book_chapter_count,
+                        candidate.book.name,
+                        candidate.chapterCount
+                    ),
                     supportingContent = {
                         AppText(
                             text = candidate.book.getRealAuthor(),
@@ -1739,11 +1775,12 @@ private fun OtherSourceOptionsSheet(
     }
 }
 
+@Composable
 private fun statusText(status: BatchChangeSourcePreviewStatus): String {
     return when (status) {
-        BatchChangeSourcePreviewStatus.Matched -> "已匹配"
-        BatchChangeSourcePreviewStatus.NotFound -> "未找到"
-        BatchChangeSourcePreviewStatus.Skipped -> "不迁移"
+        BatchChangeSourcePreviewStatus.Matched -> stringResource(R.string.x_book_detail_matched)
+        BatchChangeSourcePreviewStatus.NotFound -> stringResource(R.string.x_book_detail_not_found)
+        BatchChangeSourcePreviewStatus.Skipped -> stringResource(R.string.x_book_detail_skip)
     }
 }
 

@@ -1496,7 +1496,7 @@ private fun BookInfoSummary(
             AnimatedTextLine(
                 text = when {
                     book.durChapterIndex == 0 && book.durChapterPos == 0 -> stringResource(R.string.is_unread)
-                    book.durChapterIndex + 1 == book.totalChapterNum && book.totalChapterNum > 0 -> "已读完"
+                    book.durChapterIndex + 1 == book.totalChapterNum && book.totalChapterNum > 0 -> stringResource(R.string.x_book_detail_finished)
                     else -> stringResource(R.string.read_chapter_index, book.durChapterIndex + 1)
                 },
                 style = LegadoTheme.typography.labelMedium,
@@ -1676,7 +1676,7 @@ private fun BookInfoWebIntro(
 ) {
     // Xunye 方案 A：书籍详情 useweb 简介暂不创建系统 WebView
     Text(
-        text = "网页简介暂不可用（系统 WebView 已禁用）",
+        text = stringResource(R.string.x_book_detail_web_intro_unavailable),
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
@@ -1931,7 +1931,7 @@ private fun BookInfoDialogs(
         data = dialog as? BookInfoDialog.PhotoPreview,
         onDismissRequest = { onIntent(BookInfoIntent.DismissDialog) },
         title = stringResource(R.string.img_cover),
-        confirmText = "保存到相册",
+        confirmText = stringResource(R.string.x_book_detail_save_to_gallery),
         onConfirm = { d ->
             onIntent(BookInfoIntent.SaveCover(d.path))
             onIntent(BookInfoIntent.DismissDialog)

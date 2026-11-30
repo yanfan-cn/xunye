@@ -38,12 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserOpenBridge
@@ -166,7 +168,9 @@ private fun BrowserHomeTabBody(
         BrowserOpenBridge.armLocalHtml(open)
         BrowserTabManager.openUrlInActive(
             open.baseUrl.takeIf { it.startsWith("http") } ?: "about:blank",
-            omniboxLabel = open.title.ifBlank { "已保存网页" },
+            omniboxLabel = open.title.ifBlank {
+                context.getString(R.string.x_settings_saved_page)
+            },
         )
     }
 
@@ -364,7 +368,7 @@ private fun BrowserHomeTabBody(
                 if (url.isNotEmpty()) {
                     // SPEC-219: always openUrlInActive — stale sessionActions.loadUrl on NTP
                     // can no-op after park/destroy and skip the ?: fallback.
-                    BrowserTabManager.openUrlInActive(url, omniboxLabel = raw)
+                    BrowserTabManager.openUserUrl(url, omniboxLabel = raw)
                 }
                 addressFocused = false
             }
@@ -388,7 +392,7 @@ private fun BrowserHomeTabBody(
         },
         sidePanel = sidePanel,
         onSidePanelChange = { sidePanel = it },
-        onOpenUrl = { BrowserTabManager.openUrlInActive(it) },
+        onOpenUrl = { BrowserTabManager.openUserUrl(it) },
         // SPEC-238: 侧栏阅读书签 → 阅读器（onOpenBook 已被书籍详情语义占用）。
         onOpenBook = onOpenReadingBookmark,
         onOpenBrowserSettings = onOpenBrowserSettings,
@@ -410,8 +414,11 @@ private fun BrowserHomeTabBody(
                     incognito = active?.incognito == true,
                     onIncognitoChange = { BrowserTabManager.setActiveIncognito(it) },
                     onOpenUrl = { openUrl, inIncognito, label ->
-                        BrowserTabManager.setActiveIncognito(inIncognito)
-                        BrowserTabManager.openUrlInActive(openUrl, inIncognito, omniboxLabel = label)
+                        BrowserTabManager.openUserUrl(
+                            openUrl,
+                            incognito = inIncognito,
+                            omniboxLabel = label,
+                        )
                     },
                     onOpenBook = onOpenBook,
                     onOpenHistory = { sidePanel = TabletSidePanel.History },
@@ -498,7 +505,7 @@ private fun BrowserHomeTabBody(
             ) {
                 SymbolIcon(
                     Symbols.CloseFullscreen,
-                    contentDescription = "退出全屏",
+                    contentDescription = stringResource(R.string.exit_full_screen),
                     tint = scheme.onSurface.copy(alpha = 0.92f),
                     modifier = Modifier.size(24.dp),
                 )
@@ -645,8 +652,11 @@ private fun PhoneBrowserHome(
                     incognito = incognito,
                     onIncognitoChange = { BrowserTabManager.setActiveIncognito(it) },
                     onOpenUrl = { openUrl, inIncognito, label ->
-                        BrowserTabManager.setActiveIncognito(inIncognito)
-                        BrowserTabManager.openUrlInActive(openUrl, inIncognito, omniboxLabel = label)
+                        BrowserTabManager.openUserUrl(
+                            openUrl,
+                            incognito = inIncognito,
+                            omniboxLabel = label,
+                        )
                     },
                     onOpenBook = onOpenBook,
                     onOpenHistory = onOpenHistory,

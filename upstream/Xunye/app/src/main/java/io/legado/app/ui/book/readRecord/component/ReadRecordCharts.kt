@@ -25,9 +25,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.legado.app.R
 import io.legado.app.ui.book.readRecord.ReadPeriod
 import io.legado.app.ui.book.readRecord.ReadRecordFormatter
 import io.legado.app.ui.theme.LegadoTheme
@@ -66,7 +68,10 @@ fun ReadingTimeBarChartCard(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                AppText("阅读时长分布", style = LegadoTheme.typography.titleMedium)
+                AppText(
+                    stringResource(R.string.x_reader_reading_time_distribution),
+                    style = LegadoTheme.typography.titleMedium
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -125,9 +130,16 @@ fun ReadingTimeBarChartCard(
                         }
 
                         val labelText = when (period) {
-                            ReadPeriod.YEAR -> "${date.monthValue}月"
+                            ReadPeriod.YEAR -> stringResource(R.string.month_format, date.monthValue)
                             ReadPeriod.WEEK -> when (date.dayOfWeek.value) {
-                                1 -> "一"; 2 -> "二"; 3 -> "三"; 4 -> "四"; 5 -> "五"; 6 -> "六"; 7 -> "日"; else -> ""
+                                1 -> stringResource(R.string.x_reader_weekday_mon)
+                                2 -> stringResource(R.string.x_reader_weekday_tue)
+                                3 -> stringResource(R.string.x_reader_weekday_wed)
+                                4 -> stringResource(R.string.x_reader_weekday_thu)
+                                5 -> stringResource(R.string.x_reader_weekday_fri)
+                                6 -> stringResource(R.string.x_reader_weekday_sat)
+                                7 -> stringResource(R.string.x_reader_weekday_sun)
+                                else -> ""
                             }
                             else -> date.dayOfMonth.toString()
                         }

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.domain.model.CoverAlbumImageInput
 import io.legado.app.domain.usecase.CoverAlbumUseCase
 import kotlinx.collections.immutable.toImmutableList
@@ -125,7 +126,7 @@ class CoverAlbumManageViewModel(
                     displayName = queryDisplayName(uri),
                     openStream = {
                         context.contentResolver.openInputStream(uri)
-                            ?: error("无法读取图片")
+                            ?: error(context.getString(R.string.x_settings_cannot_read_image))
                     },
                 )
             }

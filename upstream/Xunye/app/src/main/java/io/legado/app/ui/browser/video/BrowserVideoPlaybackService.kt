@@ -34,8 +34,9 @@ class BrowserVideoPlaybackService : Service() {
 
     private var audioPlayer: ExoPlayer? = null
     private var audioOnly: Boolean = false
+    private var audioFromVideo: Boolean = false
     private var pageMedia: Boolean = false
-    private var titleText: String = "视频播放中"
+    private var titleText: String = ""
     private var mediaSession: MediaSessionCompat? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -57,6 +58,7 @@ class BrowserVideoPlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        titleText = getString(R.string.x_browser_d_video_playing)
         mediaSession = MediaSessionCompat(this, "browsesth_video").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() {
@@ -105,9 +107,11 @@ class BrowserVideoPlaybackService : Service() {
         val action = intent?.action
         val pendingTitle = intent?.getStringExtra(EXTRA_TITLE).orEmpty().ifBlank {
             when (action) {
-                ACTION_START_AUDIO -> "音频播放中"
-                ACTION_START_PAGE -> BrowserWebMediaBridge.title.ifBlank { "视频播放中" }
-                else -> titleText.ifBlank { "视频播放中" }
+                ACTION_START_AUDIO -> getString(R.string.x_browser_d_audio_playing)
+                ACTION_START_PAGE -> BrowserWebMediaBridge.title.ifBlank {
+                    getString(R.string.x_browser_d_video_playing)
+                }
+                else -> titleText.ifBlank { getString(R.string.x_browser_d_video_playing) }
             }
         }
         startAsForeground(
@@ -154,12 +158,18 @@ class BrowserVideoPlaybackService : Service() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                titleText = offer.title.ifBlank { "音频播放中" }
+                titleText = offer.title.ifBlank {
+                    getString(R.string.x_browser_d_audio_playing)
+                }
                 audioOnly = true
                 pageMedia = false
                 audioOnlyActive = true
+                audioFromVideo = intent.getBooleanExtra(EXTRA_AUDIO_FROM_VIDEO, false)
                 startAsForeground(playing = true, title = titleText)
-                startAudioPlayer(offer)
+                startAudioPlayer(
+                    offer,
+                    intent.getLongExtra(EXTRA_START_POSITION_MS, 0L),
+                )
                 scheduleTicks()
                 return START_STICKY
             }
@@ -200,8 +210,9 @@ class BrowserVideoPlaybackService : Service() {
         mainHandler.post(tickRunnable)
     }
 
-    private fun startAudioPlayer(offer: BrowserVideoOffer) {
+    private fun startAudioPlayer(offer: BrowserVideoOffer, startPositionMs: Long = 0L) {
         releaseAudioPlayer()
+        val startAt = startPositionMs.coerceAtLeast(0L)
         val player = ExoPlayer.Builder(this).build().also { p ->
             p.trackSelectionParameters = p.trackSelectionParameters
                 .buildUpon()
@@ -213,6 +224,7 @@ class BrowserVideoPlaybackService : Service() {
                 p.setMediaSource(
                     BrowserVideoMedia.buildSource(this, offer, forceUserAgent = forceUa),
                 )
+                if (startAt > 0L) p.seekTo(startAt)
                 p.prepare()
                 p.playWhenReady = true
             }
@@ -261,6 +273,7 @@ class BrowserVideoPlaybackService : Service() {
             BrowserVideoPlayerBridge.stopAudio()
         }
         audioOnly = false
+        audioFromVideo = false
     }
 
     private fun publishSessionState() {
@@ -351,12 +364,18 @@ class BrowserVideoPlaybackService : Service() {
             .setContentTitle(title)
             .setContentText(
                 when {
-                    audioOnly && playing -> "后台听音频"
-                    audioOnly -> "已暂停"
-                    pageMedia && playing -> "网页播放中"
-                    pageMedia -> "已暂停"
-                    playing -> "播放中"
-                    else -> "已暂停"
+                    audioOnly && playing -> getString(
+                        if (audioFromVideo) {
+                            R.string.x_browser_d_video_audio_background
+                        } else {
+                            R.string.x_browser_d_audio_background
+                        },
+                    )
+                    audioOnly -> getString(R.string.download_paused)
+                    pageMedia && playing -> getString(R.string.x_browser_d_page_playing)
+                    pageMedia -> getString(R.string.download_paused)
+                    playing -> getString(R.string.x_browser_d_playing)
+                    else -> getString(R.string.download_paused)
                 },
             )
             .setSmallIcon(R.drawable.ic_play)
@@ -364,7 +383,11 @@ class BrowserVideoPlaybackService : Service() {
             .setOngoing(playing)
             .setOnlyAlertOnce(true)
             .addAction(0, "-15s", seekBack)
-            .addAction(0, if (playing) "暂停" else "播放", playPause)
+            .addAction(
+                0,
+                if (playing) getString(R.string.pause) else getString(R.string.audio_play),
+                playPause,
+            )
             .addAction(0, "+15s", seekFwd)
             .setStyle(style)
             .build()
@@ -375,7 +398,7 @@ class BrowserVideoPlaybackService : Service() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "视频播放",
+            getString(R.string.x_browser_d_channel_video),
             NotificationManager.IMPORTANCE_LOW,
         )
         nm.createNotificationChannel(channel)
@@ -390,6 +413,8 @@ class BrowserVideoPlaybackService : Service() {
         const val EXTRA_HEADERS_JSON = "headers_json"
         const val EXTRA_PAGE_URL = "page_url"
         const val EXTRA_IS_HLS = "is_hls"
+        const val EXTRA_START_POSITION_MS = "start_position_ms"
+        const val EXTRA_AUDIO_FROM_VIDEO = "audio_from_video"
         const val ACTION_PAUSE = "io.legado.app.video.PAUSE"
         const val ACTION_PLAY = "io.legado.app.video.PLAY"
         const val ACTION_STOP = "io.legado.app.video.STOP"
@@ -428,7 +453,12 @@ class BrowserVideoPlaybackService : Service() {
             }
         }
 
-        fun startAudio(context: Context, offer: BrowserVideoOffer) {
+        fun startAudio(
+            context: Context,
+            offer: BrowserVideoOffer,
+            startPositionMs: Long = 0L,
+            fromVideo: Boolean = false,
+        ) {
             audioOnlyActive = true
             val intent = Intent(context, BrowserVideoPlaybackService::class.java)
                 .setAction(ACTION_START_AUDIO)
@@ -436,6 +466,8 @@ class BrowserVideoPlaybackService : Service() {
                 .putExtra(EXTRA_TITLE, offer.title)
                 .putExtra(EXTRA_PAGE_URL, offer.pageUrl)
                 .putExtra(EXTRA_IS_HLS, offer.isHls)
+                .putExtra(EXTRA_START_POSITION_MS, startPositionMs)
+                .putExtra(EXTRA_AUDIO_FROM_VIDEO, fromVideo)
             if (offer.headers.isNotEmpty()) {
                 intent.putExtra(
                     EXTRA_HEADERS_JSON,

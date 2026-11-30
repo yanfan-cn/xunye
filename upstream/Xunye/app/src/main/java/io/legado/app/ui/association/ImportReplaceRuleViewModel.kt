@@ -3,6 +3,7 @@ package io.legado.app.ui.association
 import android.app.Application
 import androidx.core.net.toUri
 import androidx.lifecycle.MutableLiveData
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.AppLog
@@ -113,7 +114,7 @@ class ImportReplaceRuleViewModel(
                 importAwait(text.toUri().readText(appCtx))
             }
 
-            else -> throw NoStackTraceException("格式不对")
+            else -> throw NoStackTraceException(context.getString(R.string.wrong_format))
         }
     }
 

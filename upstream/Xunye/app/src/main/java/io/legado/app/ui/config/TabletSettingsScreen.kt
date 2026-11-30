@@ -212,7 +212,7 @@ fun TabletSettingsScreen(
 
 @Composable
 private fun paneLabel(pane: TabletSettingsPane): String = when (pane) {
-    TabletSettingsPane.Browser -> "浏览器"
+    TabletSettingsPane.Browser -> stringResource(R.string.browser)
     TabletSettingsPane.Theme -> stringResource(R.string.theme_setting)
     TabletSettingsPane.Other -> stringResource(R.string.other_setting)
     TabletSettingsPane.Read -> stringResource(R.string.read_config)

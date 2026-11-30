@@ -36,11 +36,54 @@ object BrowserVideoOfferBus {
     @Volatile
     private var lastPublishedUrl: String = ""
 
+    /** SPEC-283: active browser session/page. Offers from other tabs are stale. */
+    @Volatile
+    private var activeSessionKey: String? = null
+
+    @Volatile
+    private var activePageKey: String? = null
+
+    /** SPEC-283: monotonically increasing per page load; lets old callbacks be rejected. */
+    @Volatile
+    private var pageGeneration: Long = 0L
+
     /** SPEC-166: best rank already kept for a dedupe key. */
     private val ranks = HashMap<String, Int>()
 
-    fun publish(offer: BrowserVideoOffer) {
+    /**
+     * SPEC-283: start a new page/session and drop every previous offer. Returns the
+     * new generation for callers that want to tag asynchronous callbacks.
+     */
+    fun beginPage(sessionKey: String?, pageUrl: String?): Long {
         synchronized(this) {
+            activeSessionKey = sessionKey
+            activePageKey = pageKey(pageUrl)
+            pageGeneration += 1
+            clearLocked()
+            return pageGeneration
+        }
+    }
+
+    fun currentGeneration(): Long = pageGeneration
+
+    fun publish(
+        offer: BrowserVideoOffer,
+        sessionKey: String? = null,
+        generation: Long? = null,
+    ) {
+        synchronized(this) {
+            if (generation != null && generation != pageGeneration) return
+            if (!sessionKey.isNullOrBlank() &&
+                !activeSessionKey.isNullOrBlank() &&
+                sessionKey != activeSessionKey
+            ) {
+                return
+            }
+            val offerPage = pageKey(offer.pageUrl)
+            if (offerPage != null && activePageKey != null && offerPage != activePageKey) {
+                // Same host, different article/route: never leak A's video into B.
+                return
+            }
             publishLocked(offer)
         }
     }
@@ -164,30 +207,65 @@ object BrowserVideoOfferBus {
     /** SPEC-135: drop stale offer (e.g. main-frame navigation to another site). */
     fun clear() {
         synchronized(this) {
-            lastPublishedUrl = ""
-            ranks.clear()
-            _offer.value = null
-            _offers.value = emptyList()
+            clearLocked()
         }
     }
 
-    /** True when [offer] still belongs to [currentPageUrl] (same host). */
+    private fun clearLocked() {
+        lastPublishedUrl = ""
+        ranks.clear()
+        _offer.value = null
+        _offers.value = emptyList()
+    }
+
+    /** SPEC-283: host + path (ignore query/fragment/trailing slash). */
+    private fun pageKey(url: String?): String? {
+        val raw = url?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching {
+            val u = java.net.URI(raw)
+            val scheme = u.scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") return null
+            val host = u.host?.lowercase()?.removePrefix("www.") ?: return null
+            val path = (u.path ?: "/").trimEnd('/').ifBlank { "/" }
+            "$host$path"
+        }.getOrNull()
+    }
+
+    /** True when [offer] still belongs to [currentPageUrl] (same host + path). */
     fun belongsToPage(offer: BrowserVideoOffer?, currentPageUrl: String): Boolean {
         if (offer == null) return false
-        val offerHost = hostOf(offer.pageUrl).orEmpty()
-        val pageHost = hostOf(currentPageUrl).orEmpty()
-        if (offerHost.isEmpty() || pageHost.isEmpty()) return false
-        return offerHost == pageHost
+        val offerKey = pageKey(offer.pageUrl) ?: return false
+        val pageKey = pageKey(currentPageUrl) ?: return false
+        return offerKey == pageKey
     }
 
-    private fun hostOf(url: String): String? {
-        return try {
-            val u = java.net.URI(url.trim())
-            u.host?.lowercase()?.removePrefix("www.")
-        } catch (_: Throwable) {
-            null
-        }
-    }
+    /** SPEC-283: re-scan an already-loaded document (cache/click-to-play videos). */
+    val RESCAN_JS: String = """
+        (function(){
+          var seen={},count=0;
+          function emit(u){
+            if(!u||count>=40||seen[u])return;
+            seen[u]=1;
+            if(u.indexOf('http://')===0||u.indexOf('https://')===0){
+              count++;console.log('BROWSESTH_VIDEO:'+u);
+            }
+          }
+          try{
+            var vs=document.querySelectorAll('video');
+            for(var i=0;i<vs.length;i++){
+              emit(vs[i].currentSrc||vs[i].src||'');
+              var ss=vs[i].querySelectorAll('source');
+              for(var j=0;j<ss.length;j++)emit(ss[j].src||'');
+            }
+            var entries=performance.getEntriesByType('resource')||[];
+            for(var k=0;k<entries.length&&count<40;k++){
+              var u=entries[k].name||'';
+              if(/\.(m3u8|mp4|webm|mkv|mpd)(\?|$)/i.test(u))emit(u);
+            }
+          }catch(e){}
+        })();
+    """.trimIndent()
 
     /**
      * SPEC-166: a direct media URL worth offering to the native player.

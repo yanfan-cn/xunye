@@ -84,7 +84,7 @@ fun AiUsageScreen(onBackClick: () -> Unit) {
                         onClick = {},
                     )
                     ClickableSettingItem(
-                        title = "上次更新",
+                        title = stringResource(R.string.x_settings_last_updated),
                         description = updated,
                         onClick = {},
                     )

@@ -1,5 +1,6 @@
 package io.legado.app.data.repository
 
+import io.legado.app.R
 import io.legado.app.data.dao.AiProfileDao
 import io.legado.app.data.entities.AiModelProfile
 import io.legado.app.data.entities.AiProviderProfile
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 import kotlin.uuid.Uuid
 
 class AiProfileRepository(
@@ -218,7 +220,13 @@ class AiProfileRepository(
             aiProfileDao.insertPreset(preset)
             preset.toConfig() ?: error("Failed to save task preset")
         }.getOrElse { error ->
-            throw IllegalStateException("保存 AI 预设配置失败: ${error.localizedMessage ?: "未知错误"}", error)
+            throw IllegalStateException(
+                appCtx.getString(
+                    R.string.x_infra_save_ai_preset_failed,
+                    error.localizedMessage ?: appCtx.getString(R.string.x_infra_unknown_error)
+                ),
+                error
+            )
         }
     }
 

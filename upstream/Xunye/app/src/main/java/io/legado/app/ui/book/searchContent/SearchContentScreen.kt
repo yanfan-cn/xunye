@@ -162,8 +162,11 @@ fun SearchContentScreen(
             Column {
                 GlassMediumFlexibleTopAppBar(
                     title = if (searchQuery.isNotBlank() && searchResults.isNotEmpty()) {
-                        "共 ${searchResults.size} 条结果"
-                    } else "搜索内容",
+                        stringResource(
+                            R.string.x_book_import_results_count,
+                            searchResults.size
+                        )
+                    } else stringResource(R.string.x_book_import_search_content),
                     navigationIcon = { TopBarNavigationButton(onClick = onBack) },
                     actions = {
                         TopBarAnimatedActionButton(
@@ -171,8 +174,8 @@ fun SearchContentScreen(
                             onCheckedChange = { onIntent(SearchContentIntent.ToggleReplace(it)) },
                             iconChecked = Symbols.FindReplace,
                             iconUnchecked = Symbols.FindReplace,
-                            activeText = "替换开启",
-                            inactiveText = "替换关闭"
+                            activeText = stringResource(R.string.x_book_import_replace_on),
+                            inactiveText = stringResource(R.string.x_book_import_replace_off)
                         )
 
                         TopBarAnimatedActionButton(
@@ -180,8 +183,8 @@ fun SearchContentScreen(
                             onCheckedChange = { onIntent(SearchContentIntent.ToggleRegex(it)) },
                             iconChecked = Symbols.Code,
                             iconUnchecked = Symbols.Code,
-                            activeText = "正则开启",
-                            inactiveText = "正则关闭"
+                            activeText = stringResource(R.string.x_book_import_regex_on),
+                            inactiveText = stringResource(R.string.x_book_import_regex_off)
                         )
                     },
                     scrollBehavior = scrollBehavior
@@ -229,7 +232,11 @@ fun SearchContentScreen(
                         scrollToCurrentChapter()
                     }
                 },
-                tooltipText = if (isSearching) "停止搜索" else "跳转到当前章节"
+                tooltipText = if (isSearching) {
+                    stringResource(R.string.x_book_import_stop_search)
+                } else {
+                    stringResource(R.string.x_book_import_jump_current_chapter)
+                }
             ) {
                 AnimatedContent(
                     targetState = isSearching,
@@ -260,7 +267,8 @@ fun SearchContentScreen(
                 when (state) {
                     is SearchContentState.Error -> {
                         EmptyMessage(
-                            message = state.throwable.localizedMessage ?: "发生未知错误",
+                            message = state.throwable.localizedMessage
+                                ?: stringResource(R.string.x_book_import_unknown_error),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .wrapContentSize()
@@ -284,7 +292,7 @@ fun SearchContentScreen(
                     }
                     SearchContentState.EmptyResult -> {
                         EmptyMessage(
-                            message = "没有找到相关内容！",
+                            message = stringResource(R.string.x_book_import_no_results),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .wrapContentSize()
@@ -335,7 +343,7 @@ fun SearchHistoryList(
                 .padding(vertical = 4.dp),
         ) {
             AppText(
-                text = "搜索历史",
+                text = stringResource(R.string.x_book_import_search_history),
                 style = LegadoTheme.typography.titleSmallEmphasized,
                 color = LegadoTheme.colorScheme.primary,
                 modifier = Modifier.align(Alignment.Center)
@@ -347,13 +355,13 @@ fun SearchHistoryList(
                 style = ToggleStyle.Tonal,
                 iconChecked = Symbols.Book,
                 icon = Symbols.CollectionsBookmark,
-                text = "仅本书"
+                text = stringResource(R.string.x_book_import_this_book_only)
             )
         }
 
         if (history.isEmpty()) {
             EmptyMessage(
-                message = "暂无搜索历史",
+                message = stringResource(R.string.x_book_import_no_search_history),
                 modifier = Modifier
                     .fillMaxSize()
                     .wrapContentSize()
@@ -399,7 +407,7 @@ fun SearchHistoryList(
                             onClick = onClearHistory,
                             modifier = Modifier.fillMaxWidth(0.6f),
                             icon = Symbols.DeleteSweep,
-                            text = "清除搜索历史"
+                            text = stringResource(R.string.x_book_import_clear_search_history)
                         )
                     }
                 }
@@ -461,7 +469,7 @@ fun SearchResultItem(
 
                 if (isCurrentChapter) {
                     TextCard(
-                        text = "当前章节",
+                        text = stringResource(R.string.x_web_reader_current_chapter),
                         backgroundColor = LegadoTheme.colorScheme.secondaryContainer,
                         contentColor = LegadoTheme.colorScheme.onSecondaryContainer,
                         cornerRadius = 8.dp,

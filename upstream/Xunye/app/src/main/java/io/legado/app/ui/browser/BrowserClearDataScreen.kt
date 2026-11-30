@@ -30,9 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserClearCategory
 import io.legado.app.browser.engine.BrowserClearDataHelper
 import io.legado.app.browser.engine.BrowserClearDataPrefs
@@ -74,9 +76,9 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
         tick
         return when (cat) {
             BrowserClearCategory.History -> BrowserClearDataHelper.summaryHistory(context, range)
-            BrowserClearCategory.Cookies -> BrowserClearDataHelper.summaryCookies()
+            BrowserClearCategory.Cookies -> BrowserClearDataHelper.summaryCookies(context)
             BrowserClearCategory.Cache -> BrowserClearDataHelper.summaryCache(context)
-            BrowserClearCategory.Tabs -> BrowserClearDataHelper.summaryTabs()
+            BrowserClearCategory.Tabs -> BrowserClearDataHelper.summaryTabs(context)
             BrowserClearCategory.Passwords -> BrowserClearDataHelper.summaryPasswords(context, range)
             BrowserClearCategory.Autofill -> BrowserClearDataHelper.summaryAutofill(context, range)
             BrowserClearCategory.SiteSettings ->
@@ -87,7 +89,7 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
     AppScaffold(
         topBar = {
             GlassSmallTopAppBar(
-                title = "删除浏览数据",
+                title = stringResource(R.string.x_browser_clear_title),
                 navigationIcon = { TopBarNavigationButton(onClick = onBack) },
             )
         },
@@ -113,12 +115,12 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                        "在退出时清除浏览数据",
+                        stringResource(R.string.x_browser_clear_on_exit),
                             fontSize = 16.sp,
                             color = scheme.onSurface,
                         )
                         Text(
-                            if (clearOnExit) "开" else "关",
+                            if (clearOnExit) stringResource(R.string.x_browser_clear_on) else stringResource(R.string.x_browser_clear_off),
                             fontSize = 13.sp,
                             color = scheme.onSurfaceVariant,
                         )
@@ -143,12 +145,12 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "时间范围",
+                        stringResource(R.string.x_browser_clear_time_range),
                         modifier = Modifier.weight(1f),
                         fontSize = 16.sp,
                         color = scheme.onSurface,
                     )
-                    Text(range.label, fontSize = 15.sp, color = scheme.onSurfaceVariant)
+                    Text(stringResource(range.labelRes), fontSize = 15.sp, color = scheme.onSurfaceVariant)
                     SymbolIcon(
                         Symbols.KeyboardArrowDown,
                         contentDescription = null,
@@ -157,7 +159,7 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                     DropdownMenu(expanded = rangeMenu, onDismissRequest = { rangeMenu = false }) {
                         BrowserClearTimeRange.entries.forEach { option ->
                             DropdownMenuItem(
-                                text = { Text(option.label) },
+                                text = { Text(stringResource(option.labelRes)) },
                                 onClick = {
                                     range = option
                                     prefs.timeRange = option
@@ -172,7 +174,7 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                 BrowserClearCategory.entries.forEach { cat ->
                     ClearCategoryRow(
                         icon = categoryIcon(cat),
-                        title = categoryTitle(cat),
+                        title = stringResource(categoryTitleRes(cat)),
                         summary = summary(cat),
                         checked = selected[cat] == true,
                         onCheckedChange = {
@@ -197,7 +199,7 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                     onClick = {
                         val cats = selected.filterValues { it }.keys
                         if (cats.isEmpty()) {
-                            context.toastOnUi("请至少选择一项")
+                            context.toastOnUi(context.getString(R.string.x_browser_clear_select_one))
                             return@Button
                         }
                         busy = true
@@ -205,9 +207,9 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                             try {
                                 BrowserClearDataHelper.clear(context, cats, range)
                                 tick++
-                                context.toastOnUi("已删除所选数据")
+                                context.toastOnUi(context.getString(R.string.x_browser_clear_deleted))
                             } catch (_: Throwable) {
-                                context.toastOnUi("删除失败")
+                                context.toastOnUi(context.getString(R.string.x_browser_clear_failed))
                             } finally {
                                 busy = false
                             }
@@ -216,7 +218,7 @@ private fun BrowserClearDataBody(onBack: () -> Unit) {
                     enabled = !busy,
                     shape = RoundedCornerShape(12.dp),
                 ) {
-                    Text("删除数据", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.x_browser_clear_delete), fontWeight = FontWeight.Medium)
                 }
             }
         }
@@ -257,14 +259,14 @@ private fun ClearCategoryRow(
     }
 }
 
-private fun categoryTitle(cat: BrowserClearCategory): String = when (cat) {
-    BrowserClearCategory.History -> "浏览历史记录"
-    BrowserClearCategory.Cookies -> "Cookie 和站点数据"
-    BrowserClearCategory.Cache -> "缓存的图像和文件"
-    BrowserClearCategory.Tabs -> "标签页"
-    BrowserClearCategory.Passwords -> "保存的密码"
-    BrowserClearCategory.Autofill -> "自动填充表单数据"
-    BrowserClearCategory.SiteSettings -> "网站设置"
+private fun categoryTitleRes(cat: BrowserClearCategory): Int = when (cat) {
+    BrowserClearCategory.History -> R.string.x_browser_clear_cat_history
+    BrowserClearCategory.Cookies -> R.string.x_browser_clear_cat_cookies
+    BrowserClearCategory.Cache -> R.string.x_browser_clear_cat_cache
+    BrowserClearCategory.Tabs -> R.string.x_browser_clear_cat_tabs
+    BrowserClearCategory.Passwords -> R.string.x_browser_clear_cat_passwords
+    BrowserClearCategory.Autofill -> R.string.x_browser_clear_cat_autofill
+    BrowserClearCategory.SiteSettings -> R.string.x_browser_clear_cat_site_settings
 }
 
 private fun categoryIcon(cat: BrowserClearCategory): MaterialSymbol = when (cat) {

@@ -218,8 +218,12 @@ fun GroupEditContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         CompactSwitchSettingItem(
-            title = "标签匹配规则",
-            description = if (showPattern) "启用后分组将根据书籍标签自动匹配" else "关闭后分组为手动管理",
+            title = stringResource(R.string.x_book_detail_tag_match_rule),
+            description = if (showPattern) {
+                stringResource(R.string.x_book_detail_tag_match_enabled_desc)
+            } else {
+                stringResource(R.string.x_book_detail_tag_match_disabled_desc)
+            },
             checked = showPattern,
             onCheckedChange = { showPattern = it }
         )
@@ -244,7 +248,7 @@ fun GroupEditContent(
             onDismiss = onDismissRequest,
             onConfirm = {
                 if (groupName.isEmpty()) {
-                    appCtx.toastOnUi("分组名称不能为空")
+                    appCtx.toastOnUi(appCtx.getString(R.string.x_book_detail_group_name_required))
                 } else {
                     isSaving = true
                     if (group != null) {
@@ -268,7 +272,10 @@ fun GroupEditContent(
                             onSuccess = onDismissRequest,
                             onError = { error ->
                                 isSaving = false
-                                appCtx.toastOnUi(error.localizedMessage ?: "分组保存失败")
+                                appCtx.toastOnUi(
+                                    error.localizedMessage
+                                        ?: appCtx.getString(R.string.x_book_detail_group_save_failed)
+                                )
                             }
                         )
                     } else {
@@ -281,7 +288,10 @@ fun GroupEditContent(
                             pattern = pattern.takeIf { showPattern && it.isNotBlank() },
                             onError = { error ->
                                 isSaving = false
-                                appCtx.toastOnUi(error.localizedMessage ?: "分组保存失败")
+                                appCtx.toastOnUi(
+                                    error.localizedMessage
+                                        ?: appCtx.getString(R.string.x_book_detail_group_save_failed)
+                                )
                             }
                         ) {
                             onDismissRequest()
@@ -373,7 +383,7 @@ fun GroupResetCoverAction(
             if (group != null) {
                 viewModel.clearCover(group) {
                     onCoverPathChange(null)
-                    appCtx.toastOnUi("封面已重置")
+                    appCtx.toastOnUi(appCtx.getString(R.string.x_book_detail_cover_reset))
                 }
             } else {
                 onCoverPathChange(null)

@@ -714,7 +714,7 @@ class ReadBookController(
         val pageUrl = ReadBook.book?.customIntro.orEmpty()
         val offer = BrowserVideoOfferBus.offer.value
         if (offer == null || !BrowserVideoOfferBus.belongsToPage(offer, pageUrl)) {
-            activity.toastOnUi("暂无可播放视频")
+            activity.toastOnUi(R.string.x_reader_no_playable_video)
             return
         }
         BrowserVideoPlaybackService.stop(activity)
@@ -2586,11 +2586,8 @@ class ReadBookController(
                 if (!tipPrefs.getBoolean("tts_first_tip_spec119_v1", false)) {
                     tipPrefs.edit().putBoolean("tts_first_tip_spec119_v1", true).apply()
                     android.app.AlertDialog.Builder(activity)
-                        .setMessage(
-                            "请您在引擎选项中，选择手机厂商自带的语音引擎（默认为安卓TTS）。" +
-                                "音色的调节通常位于系统设置的无障碍里面，请自行调节。",
-                        )
-                        .setPositiveButton("引擎选项") { _, _ ->
+                        .setMessage(activity.getString(R.string.x_reader_tts_engine_tip))
+                        .setPositiveButton(activity.getString(R.string.x_reader_tts_engine_options)) { _, _ ->
                             viewModel.onIntent(ReadBookIntent.OpenTtsEnginesAndVoices)
                         }
                         .setNegativeButton(android.R.string.cancel, null)

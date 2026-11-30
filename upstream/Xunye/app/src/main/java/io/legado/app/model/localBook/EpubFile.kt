@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import android.text.TextUtils
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -22,6 +23,7 @@ import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
 import org.jsoup.select.Elements
+import splitties.init.appCtx
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -282,7 +284,7 @@ class EpubFile(var book: Book) {
     private fun upBookInfo() {
         if (epubBook == null) {
             eFile = null
-            book.intro = "书籍导入异常"
+            book.intro = appCtx.getString(R.string.x_infra_book_import_failed)
         } else {
             upBookCover()
             val metadata = epubBook!!.metadata
@@ -336,7 +338,7 @@ class EpubFile(var book: Book) {
                     chapter.bookUrl = book.bookUrl
                     chapter.url = resource.href
                     if (i == 0 && title.isEmpty()) {
-                        chapter.title = "封面"
+                        chapter.title = appCtx.getString(R.string.x_infra_book_cover_chapter)
                     } else {
                         chapter.title = title
                     }
@@ -389,7 +391,7 @@ class EpubFile(var book: Book) {
                     if (elements.isNotEmpty() && elements[0].text().isNotBlank())
                         elements[0].text()
                     else
-                        "--卷首--"
+                        appCtx.getString(R.string.x_infra_book_first_page)
             }
             chapter.bookUrl = book.bookUrl
             chapter.title = title

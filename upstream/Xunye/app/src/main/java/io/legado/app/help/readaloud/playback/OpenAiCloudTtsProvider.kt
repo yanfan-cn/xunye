@@ -1,5 +1,6 @@
 package io.legado.app.help.readaloud.playback
 
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -9,6 +10,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import splitties.init.appCtx
 
 internal class OpenAiCloudTtsProvider : CloudTtsProvider {
     override val type = CloudTtsProviderType.OpenAiSpeech
@@ -20,14 +22,22 @@ internal class OpenAiCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.apiKey.isNotBlank()) { "OpenAI API Key 不能为空" }
-        require(engine.model.isNotBlank()) { "OpenAI TTS 模型不能为空" }
-        require(request.voiceId.isNotBlank()) { "OpenAI 音色不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_openai_key_required)
+        }
+        require(engine.model.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_openai_model_required)
+        }
+        require(request.voiceId.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_openai_voice_required)
+        }
         require(request.speed.isFinite() && request.speed in 0.25f..4f) {
-            "OpenAI TTS 速度必须在 0.25 到 4.0 之间"
+            appCtx.getString(R.string.x_readaloud_openai_speed_range)
         }
         val format = request.format.lowercase()
-        require(format in FORMATS) { "OpenAI TTS 不支持音频格式：$format" }
+        require(format in FORMATS) {
+            appCtx.getString(R.string.x_readaloud_openai_format_unsupported, format)
+        }
         val instructions = listOfNotNull(
             request.style.takeIf(String::isNotBlank),
             request.instructions.takeIf(String::isNotBlank),
@@ -56,7 +66,9 @@ internal class OpenAiCloudTtsProvider : CloudTtsProvider {
             .build()
         return cloudTtsHttpClient.newCall(httpRequest).execute().use { response ->
             val bytes = response.requireCloudTtsSuccessful("OpenAI TTS").body.bytes()
-            require(bytes.isNotEmpty()) { "OpenAI TTS 没有返回音频数据" }
+            require(bytes.isNotEmpty()) {
+                appCtx.getString(R.string.x_readaloud_openai_no_audio)
+            }
             CloudTtsAudio(bytes, format)
         }
     }

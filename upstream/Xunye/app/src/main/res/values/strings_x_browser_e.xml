@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: tablet browser chrome (English) -->
+    <string name="x_browser_e_open_page_first">Open a page first</string>
+    <string name="x_browser_e_no_copy_link">No link to copy</string>
+</resources>

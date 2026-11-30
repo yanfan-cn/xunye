@@ -1,5 +1,6 @@
 package io.legado.app.domain.usecase
 
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.BookType
 import io.legado.app.data.entities.Book
@@ -10,6 +11,7 @@ import io.legado.app.help.book.removeType
 import io.legado.app.model.webBook.WebBook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 
 /**
  * 处理「加入书架时发现疑似同一作品」的两个方向。
@@ -32,7 +34,10 @@ import kotlinx.coroutines.withContext
 class BookTocUnavailableException(
     val bookName: String,
     cause: Throwable? = null,
-) : IllegalStateException("获取目录失败：$bookName", cause)
+) : IllegalStateException(
+    appCtx.getString(R.string.x_infra_toc_unavailable, bookName),
+    cause
+)
 
 class ResolveBookshelfConflictUseCase(
     private val bookRepository: BookRepository,

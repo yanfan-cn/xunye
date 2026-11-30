@@ -52,7 +52,11 @@ class AiSummaryConfigViewModel(
                 }
                 _effects.tryEmit(
                     AiSummaryConfigEffect.ShowMessage(
-                        "加载章节摘要配置失败: ${error.localizedMessage ?: "使用默认参数"}"
+                        appCtx.getString(
+                            R.string.x_settings_summary_config_load_failed,
+                            error.localizedMessage
+                                ?: appCtx.getString(R.string.x_settings_use_default_params)
+                        )
                     )
                 )
             }

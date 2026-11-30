@@ -2,6 +2,7 @@ package io.legado.app.ui.dict.rule
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseRuleViewModel
 import io.legado.app.data.entities.DictRule
 import io.legado.app.data.repository.DictRuleRepository
@@ -133,7 +134,7 @@ class DictRuleViewModel(
         return when {
             text.isJsonArray() -> GSON.fromJsonArray<DictRule>(text).getOrThrow()
             text.isJsonObject() -> listOf(GSON.fromJsonObject<DictRule>(text).getOrThrow())
-            else -> throw Exception("格式不正确")
+            else -> throw Exception(context.getString(R.string.x_misc_invalid_format))
         }
     }
 
@@ -206,13 +207,13 @@ class DictRuleViewModel(
     fun pasteRule(): DictRule? {
         val text = context.getClipText()
         if (text.isNullOrBlank()) {
-            _effects.tryEmit(DictRuleEffect.ShowMessage("剪贴板没有内容"))
+            _effects.tryEmit(DictRuleEffect.ShowMessage(context.getString(R.string.x_misc_clipboard_empty)))
             return null
         }
         return try {
             GSON.fromJsonObject<DictRule>(text).getOrThrow()
         } catch (e: Exception) {
-            _effects.tryEmit(DictRuleEffect.ShowMessage("格式不对"))
+            _effects.tryEmit(DictRuleEffect.ShowMessage(context.getString(R.string.x_misc_invalid_format)))
             null
         }
     }

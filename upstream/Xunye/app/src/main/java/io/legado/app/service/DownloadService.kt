@@ -71,7 +71,7 @@ class DownloadService : BaseService() {
                 if (completeDownloads.contains(id)) {
                     openDownload(id, downloads[id]?.fileName)
                 } else {
-                    toastOnUi("未完成,下载的文件夹Download")
+                    toastOnUi(R.string.x_infra_download_incomplete)
                 }
             }
 
@@ -95,7 +95,7 @@ class DownloadService : BaseService() {
             return
         }
         if (downloads.values.any { it.url == url }) {
-            toastOnUi("已在下载列表")
+            toastOnUi(R.string.x_infra_already_downloading)
             return
         }
         kotlin.runCatching {
@@ -116,8 +116,8 @@ class DownloadService : BaseService() {
         }.onFailure {
             it.printStackTrace()
             val msg = when (it) {
-                is SecurityException -> "下载出错,没有存储权限"
-                else -> "下载出错,${it.localizedMessage}"
+                is SecurityException -> getString(R.string.x_infra_download_no_permission)
+                else -> getString(R.string.x_infra_download_failed, it.localizedMessage)
             }
             toastOnUi(msg)
             AppLog.put(msg, it)

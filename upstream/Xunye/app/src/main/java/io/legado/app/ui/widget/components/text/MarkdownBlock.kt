@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -684,7 +685,11 @@ private fun MarkdownCodeBlock(
         }
         if (canCollapse) {
             Text(
-                text = if (isExpanded) "▲ 收起" else "▼ 展开 (${codeLines.size} 行)",
+                text = if (isExpanded) {
+                    stringResource(R.string.x_settings_collapse)
+                } else {
+                    stringResource(R.string.x_settings_expand_lines, codeLines.size)
+                },
                 style = LegadoTheme.typography.labelSmall,
                 color = LegadoTheme.colorScheme.primary,
                 modifier = Modifier

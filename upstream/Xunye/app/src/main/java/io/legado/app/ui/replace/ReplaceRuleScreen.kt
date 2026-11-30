@@ -131,6 +131,10 @@ fun ReplaceRuleScreen(
     var showGroupManageSheet by remember { mutableStateOf(false) }
 
     val tabItems = remember(groups) { listOf("全部") + groups }
+    val allTabTitle = stringResource(R.string.x_infra_all)
+    val tabTitles = tabItems.mapIndexed { index, title ->
+        if (index == 0) allTabTitle else title
+    }
     val selectedTabIndex = state.selectedGroup
         ?.let(tabItems::indexOf)
         ?.takeIf { it >= 0 }
@@ -332,7 +336,7 @@ fun ReplaceRuleScreen(
                 AppTabRow(
                     modifier = Modifier
                         .adaptiveHorizontalPadding(),
-                    tabTitles = tabItems,
+                    tabTitles = tabTitles,
                     selectedTabIndex = selectedTabIndex,
                     onTabSelected = { index ->
                         onIntent(ReplaceRuleIntent.SetGroup(tabItems[index]))

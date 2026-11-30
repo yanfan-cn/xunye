@@ -2,6 +2,7 @@ package io.legado.app.ui.browser
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.browser.engine.StorageCacheAutoTrim
 import io.legado.app.browser.engine.StorageCacheCategory
 import io.legado.app.browser.engine.formatStorageSize
@@ -67,7 +68,13 @@ class StorageCacheViewModel : ViewModel() {
             val freed = runCatching { category.clear(appCtx) }.getOrDefault(0L)
             _uiState.update { it.copy(busyCategory = null) }
             _effects.tryEmit(
-                StorageCacheEffect.ShowToast("已清理 ${category.title}，释放 ${formatStorageSize(freed)}"),
+                StorageCacheEffect.ShowToast(
+                    appCtx.getString(
+                        R.string.x_finish_a_cleared_category,
+                        category.title,
+                        formatStorageSize(freed, appCtx)
+                    )
+                ),
             )
             refresh()
         }
@@ -82,7 +89,12 @@ class StorageCacheViewModel : ViewModel() {
             }.getOrDefault(0L)
             _uiState.update { it.copy(clearingAll = false) }
             _effects.tryEmit(
-                StorageCacheEffect.ShowToast("已清理全部缓存，释放 ${formatStorageSize(freed)}"),
+                StorageCacheEffect.ShowToast(
+                    appCtx.getString(
+                        R.string.x_finish_a_cleared_all,
+                        formatStorageSize(freed, appCtx)
+                    )
+                ),
             )
             refresh()
         }

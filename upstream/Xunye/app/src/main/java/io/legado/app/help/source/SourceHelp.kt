@@ -1,5 +1,6 @@
 package io.legado.app.help.source
 
+import io.legado.app.R
 import io.legado.app.constant.SourceType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BaseSource
@@ -118,7 +119,7 @@ object SourceHelp {
             is18Plus(it.sourceUrl)
         }
         rssSourcesGroup[true]?.forEach {
-            appCtx.toastOnUi("${it.sourceName}是18+网址,禁止导入.")
+            appCtx.toastOnUi(appCtx.getString(R.string.x_misc_source_adult_blocked, it.sourceName))
         }
         rssSourcesGroup[false]?.let {
             appDb.rssSourceDao.insert(*it.toTypedArray())
@@ -130,7 +131,7 @@ object SourceHelp {
             is18Plus(it.bookSourceUrl)
         }
         bookSourcesGroup[true]?.forEach {
-            appCtx.toastOnUi("${it.bookSourceName}是18+网址,禁止导入.")
+            appCtx.toastOnUi(appCtx.getString(R.string.x_misc_source_adult_blocked, it.bookSourceName))
         }
         bookSourcesGroup[false]?.let {
             appDb.bookSourceDao.insert(*it.toTypedArray())

@@ -1215,7 +1215,12 @@ class HttpReadAloudService : BaseReadAloudService(),
         deleteCurrentSpeakFile()
         playErrorNo++
         if (playErrorNo >= 5) {
-            toastOnUi("朗读连续5次错误, 最后一次错误代码(${error.localizedMessage})")
+            toastOnUi(
+                getString(
+                    R.string.x_readaloud_playback_repeated_error,
+                    error.localizedMessage.orEmpty(),
+                )
+            )
             AppLog.put("朗读连续5次错误, 最后一次错误代码(${error.localizedMessage})", error)
             pauseReadAloud()
         } else {

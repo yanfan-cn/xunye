@@ -133,7 +133,7 @@ class ImportRssSourceViewModel(
                 GSON.fromJsonArray<RssSource>(mText).getOrThrow().let {
                     val source = it.firstOrNull() ?: return@let
                     if (source.sourceUrl.isEmpty()) {
-                        throw NoStackTraceException("不是订阅源")
+                        throw NoStackTraceException(context.getString(R.string.x_finish_a_not_rss_source))
 
 
                     }
@@ -145,7 +145,7 @@ class ImportRssSourceViewModel(
                 GSON.fromJsonArray<RssSource>(mText).getOrThrow().let {
                     val source = it.firstOrNull() ?: return@let
                     if (source.sourceUrl.isEmpty()) {
-                        throw NoStackTraceException("不是订阅源")
+                        throw NoStackTraceException(context.getString(R.string.x_finish_a_not_rss_source))
                     }
                     allSources.addAll(it)
                 }
@@ -177,7 +177,7 @@ class ImportRssSourceViewModel(
             val items: List<Map<String, Any>> = jsonPath.parse(body).read("$")
             for (item in items) {
                 if (!item.containsKey("sourceUrl")) {
-                    throw NoStackTraceException("不是订阅源")
+                    throw NoStackTraceException(context.getString(R.string.x_finish_a_not_rss_source))
                 }
                 val jsonItem = jsonPath.parse(item)
                 GSON.fromJsonObject<RssSource>(jsonItem.jsonString()).getOrThrow().let { source ->

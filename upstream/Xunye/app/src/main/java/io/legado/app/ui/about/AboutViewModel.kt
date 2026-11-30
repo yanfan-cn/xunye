@@ -10,6 +10,7 @@ import io.legado.app.constant.AppLog
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.help.CrashHandler
+import io.legado.app.help.storage.LocalizedAssets
 import io.legado.app.utils.FileDoc
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.compress.ZipUtils
@@ -45,6 +46,9 @@ class AboutViewModel(
     private val _effects = MutableSharedFlow<AboutEffect>(extraBufferCapacity = 8)
     val effects = _effects.asSharedFlow()
 
+    private var lastSocialAt = 0L
+    private var lastSocialPlatform: AboutSocialPlatform? = null
+
     fun onIntent(intent: AboutIntent) {
         when (intent) {
             is AboutIntent.DismissSheet -> _uiState.update { it.copy(sheet = AboutSheet.None) }
@@ -52,15 +56,24 @@ class AboutViewModel(
             is AboutIntent.ShowCrashLogs -> showCrashLogs()
             is AboutIntent.SaveLog -> saveLog()
             is AboutIntent.CreateHeapDump -> createHeapDump()
+            is AboutIntent.OpenSocial -> openSocial(intent.platform)
             is AboutIntent.OpenUrl -> _effects.tryEmit(AboutEffect.OpenUrl(intent.url))
             is AboutIntent.ClearCrashLogs -> clearCrashLogs()
             is AboutIntent.ReadCrashFile -> readCrashFile(intent.fileDoc)
         }
     }
 
+    private fun openSocial(platform: AboutSocialPlatform) {
+        val now = System.currentTimeMillis()
+        if (platform == lastSocialPlatform && now - lastSocialAt < SOCIAL_DEBOUNCE_MS) return
+        lastSocialPlatform = platform
+        lastSocialAt = now
+        _effects.tryEmit(AboutEffect.OpenSocial(platform))
+    }
+
     private fun showMdFile(title: String, fileName: String) {
         execute {
-            String(context.assets.open(fileName).readBytes())
+            LocalizedAssets.readText(context, fileName)
         }.onSuccess { content ->
             _uiState.update { it.copy(sheet = AboutSheet.Markdown(title, content)) }
         }
@@ -207,5 +220,9 @@ class AboutViewModel(
         } catch (e: Exception) {
             AppLog.put("保存Logcat失败\n$e", e)
         }
+    }
+
+    private companion object {
+        const val SOCIAL_DEBOUNCE_MS = 800L
     }
 }

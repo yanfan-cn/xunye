@@ -35,7 +35,7 @@ fun RssSourceEditRoute(
                 is RssSourceEditEffect.Share -> context.share(effect.text)
                 RssSourceEditEffect.ReadClipboard -> {
                     val text = context.getClipText()
-                    if (text.isNullOrBlank()) context.toastOnUi("剪贴板为空")
+                    if (text.isNullOrBlank()) context.toastOnUi(R.string.x_rss_clipboard_empty)
                     else viewModel.onIntent(RssSourceEditIntent.Import(text))
                 }
 

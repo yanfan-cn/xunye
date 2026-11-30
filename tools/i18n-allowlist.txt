@@ -1,0 +1,186 @@
+# SPEC-274 i18n allowlist.
+# file:<glob>  skip a whole file (relative to app/src/main)
+# re:<regex>   skip a matching literal
+#
+# Brand names are kept as-is in data/regex examples only; UI brand is a resource.
+file:java/io/legado/app/utils/ChineseUtils.kt
+file:java/io/legado/app/help/JsEncodeUtils.kt
+file:java/io/legado/app/help/JsExtensions.kt
+file:java/io/legado/app/model/analyzeRule/*
+file:java/io/legado/app/browser/reader/WebArticleChromeFilter.kt
+file:java/io/legado/app/browser/reader/WebArticleDebugLineFilter.kt
+file:java/io/legado/app/browser/reader/WebArticleVideoThumb.kt
+file:java/com/haleydu/cimoc/*
+re:^巡页$
+re:^巡頁$
+re:^[\u4e00-\u9fff]$
+re:^(万|千|百)$
+re:^(周|月|年|总)$
+re:^(开|关)$
+re:^(前|后)$
+re:^的$
+re:^字$
+# Non-UI: @Deprecated annotation text (developer-facing)
+re:^使用 .*Gateway.*
+# Non-UI: log-only file
+file:java/io/legado/app/ui/about/AboutViewModel.kt
+# Batch 2: date/time format strings are localized there
+re:^yyyy年M月d日 EEEE$
+# Protocol sentinel prefix, never rendered
+re:^错误:$
+# Non-UI: AppLog/Log messages and internal control-flow exceptions
+re:^清除 WebView 数据失败$
+re:^.*获取目录出错.*$
+re:^WebView加载失败$
+re:^拦截请求处理失败$
+re:^更新目录出错.*$
+re:^添加网址出错.*$
+re:^添加书籍 .* 出错$
+re:^.*导入为JSON文件失败.*$
+re:^打开链接失败$
+re:^显示对话框失败.*$
+re:^请重新设置书籍保存位置.*$
+file:java/io/legado/app/ui/widget/dialog/BottomWebViewDialog.kt
+
+# ---------------------------------------------------------------------------
+# SPEC-274 batch 2+3 (2026-11-28): internal-only remnants left Chinese by design.
+# Each file below was reviewed: the remaining literals are AppLog/log output,
+# control-flow exceptions, injected JS, prompts sent to the model, seed/persisted
+# data, regex/word lists, or Web API text. User-visible strings in these files
+# were migrated to resources; add new UI text as resources instead of extending
+# this list.
+# ---------------------------------------------------------------------------
+
+# Web API (remote web service responses) — out of scope by product decision.
+file:java/io/legado/app/api/*
+file:java/io/legado/app/web/socket/*
+
+# Book-source / RSS debug console output (product decision: debug pages stay Chinese).
+file:java/io/legado/app/model/webBook/*
+file:java/io/legado/app/model/rss/*
+file:java/io/legado/app/model/Debug.kt
+
+# Injected JS with Chinese site regex keywords (functional matching).
+file:java/io/legado/app/browser/reader/WebChapterExpandJs.kt
+file:java/io/legado/app/browser/reader/WebTocDiscoverJs.kt
+file:java/io/legado/app/browser/manga/cimoc/json/CimocJsonMangaBridge.kt
+
+# Seed / persisted data and SQL (locale-independent by design).
+file:java/io/legado/app/data/entities/*
+file:java/io/legado/app/data/dao/*
+file:java/io/legado/app/data/AppDatabase.kt
+file:java/io/legado/app/data/repository/HighlightRulePresets.kt
+file:java/io/legado/app/data/repository/HighlightRuleRepository.kt
+file:java/io/legado/app/data/repository/BookSourceCheckRepository.kt
+file:java/io/legado/app/data/repository/AiToolRepository.kt
+file:java/io/legado/app/domain/model/TranslationConstants.kt
+file:java/io/legado/app/domain/model/AiModels.kt
+file:java/io/legado/app/domain/gateway/AiChatGateway.kt
+file:java/io/legado/app/domain/usecase/AiChatGenerationUseCase.kt
+file:java/io/legado/app/domain/usecase/IdentifyBookCharactersUseCase.kt
+file:java/io/legado/app/domain/usecase/CheckBookContentQualityUseCase.kt
+
+# LLM / TTS prompt payloads and provider style vocabularies (behavioural).
+file:java/io/legado/app/help/readaloud/playback/CharacterPerformanceInstructionBuilder.kt
+file:java/io/legado/app/help/readaloud/playback/CloudTtsEmotionMapper.kt
+file:java/io/legado/app/help/readaloud/playback/MimoCloudTtsProvider.kt
+file:java/io/legado/app/help/readaloud/playback/VolcengineCloudTtsProvider.kt
+
+# Segmenters / word lists / regex / char maps used for Chinese text analysis.
+file:java/io/legado/app/help/readaloud/segment/*
+file:java/io/legado/app/help/readaloud/resolve/*
+file:java/io/legado/app/feature/reader/core/readaloud/ReaderReadAloudChapter.kt
+file:java/io/legado/app/feature/reader/core/source/ReaderBodyOnlyFilter.kt
+file:java/io/legado/app/utils/HtmlFormatter.kt
+file:java/io/legado/app/utils/StringUtils.kt
+file:java/io/legado/app/constant/AppPattern.kt
+file:java/io/legado/app/model/translation/TranslationLang.kt
+file:java/io/legado/app/utils/FileUtils.kt
+
+# Logs, control-flow exceptions, file-format internals.
+file:java/io/legado/app/base/BaseActivity.kt
+file:java/io/legado/app/base/BaseBottomSheetDialogFragment.kt
+file:java/io/legado/app/data/repository/CoverAlbumRepository.kt
+file:java/io/legado/app/data/repository/ReadBookStyleConfigRepository.kt
+file:java/io/legado/app/data/repository/ReadStyleRepository.kt
+file:java/io/legado/app/domain/usecase/ChangeBookSourceUseCase.kt
+file:java/io/legado/app/domain/usecase/ResolveBookshelfConflictUseCase.kt
+file:java/io/legado/app/domain/usecase/SearchBooksUseCase.kt
+file:java/io/legado/app/help/AppFreezeMonitor.kt
+file:java/io/legado/app/help/AppWebDav.kt
+file:java/io/legado/app/help/ConcurrentRateLimiter.kt
+file:java/io/legado/app/help/CrashHandler.kt
+file:java/io/legado/app/help/TTS.kt
+file:java/io/legado/app/help/book/*
+file:java/io/legado/app/help/coil/*
+file:java/io/legado/app/help/config/AppConfig.kt
+file:java/io/legado/app/help/config/AppConfigStore.kt
+file:java/io/legado/app/help/config/SettingsWriter.kt
+file:java/io/legado/app/help/glide/*
+file:java/io/legado/app/help/http/*
+file:java/io/legado/app/help/source/SourceVerificationHelp.kt
+file:java/io/legado/app/help/storage/Backup.kt
+file:java/io/legado/app/help/storage/Restore.kt
+file:java/io/legado/app/help/update/*
+file:java/io/legado/app/help/webView/WebJsExtensions.kt
+file:java/io/legado/app/lib/cronet/*
+file:java/io/legado/app/lib/permission/PermissionActivity.kt
+file:java/io/legado/app/lib/webdav/WebDav.kt
+file:java/io/legado/app/model/AudioPlay.kt
+file:java/io/legado/app/model/CacheBook.kt
+file:java/io/legado/app/model/CacheBookModel.kt
+file:java/io/legado/app/model/ReadBook.kt
+file:java/io/legado/app/model/SharedJsScope.kt
+file:java/io/legado/app/model/SourceCallBack.kt
+file:java/io/legado/app/model/cache/CacheDownloadRepository.kt
+file:java/io/legado/app/model/localBook/*
+file:java/io/legado/app/service/*
+file:java/io/legado/app/utils/FileDocExtensions.kt
+file:java/io/legado/app/utils/GsonExtensions.kt
+file:java/io/legado/app/utils/ImageUtils.kt
+file:java/io/legado/app/utils/LogUtils.kt
+file:java/io/legado/app/utils/NetworkUtils.kt
+file:java/io/legado/app/utils/UriExtensions.kt
+file:java/io/legado/app/utils/compress/*
+
+# UI ViewModels/controllers whose remaining literals are logs or control sentinels.
+file:java/io/legado/app/ui/ai/chat/AiChatViewModel.kt
+file:java/io/legado/app/ui/ai/chat/AiGeneratedMessageContent.kt
+file:java/io/legado/app/ui/book/audio/AudioPlayViewModel.kt
+file:java/io/legado/app/ui/book/changecover/ChangeCoverViewModel.kt
+file:java/io/legado/app/ui/book/changesource/ChangeBookSourceComposeViewModel.kt
+file:java/io/legado/app/ui/book/conflict/BookshelfConflictController.kt
+file:java/io/legado/app/ui/book/import/local/ImportBookViewModel.kt
+file:java/io/legado/app/ui/book/import/remote/RemoteBookViewModel.kt
+file:java/io/legado/app/ui/book/info/BookInfoViewModel.kt
+file:java/io/legado/app/ui/book/info/edit/BookInfoEditViewModel.kt
+file:java/io/legado/app/ui/book/manage/BookshelfManageScreenViewModel.kt
+file:java/io/legado/app/ui/book/read/BookmarkBadgeDelegate.kt
+file:java/io/legado/app/ui/book/read/ReadAiDelegate.kt
+file:java/io/legado/app/ui/book/read/ReadBookController.kt
+file:java/io/legado/app/ui/book/read/ReadBookLoadDelegate.kt
+file:java/io/legado/app/ui/book/read/ReadBookRouteScreen.kt
+file:java/io/legado/app/ui/book/read/ReadBookViewModel.kt
+file:java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt
+file:java/io/legado/app/ui/book/read/ReadHighlightRuleDelegate.kt
+file:java/io/legado/app/ui/book/read/ReadStyleDelegate.kt
+file:java/io/legado/app/ui/book/read/sheet/HighlightRuleEditSheet.kt
+file:java/io/legado/app/ui/book/readaloud/cache/TtsCacheViewModel.kt
+file:java/io/legado/app/ui/book/readaloud/player/ReadAloudPlayerCoordinator.kt
+file:java/io/legado/app/ui/book/search/SearchContract.kt
+file:java/io/legado/app/ui/book/source/debug/BookSourceDebugViewModel.kt
+file:java/io/legado/app/ui/book/toc/TocViewModel.kt
+file:java/io/legado/app/ui/login/SourceLoginViewModel.kt
+file:java/io/legado/app/ui/replace/ReplaceRuleScreen.kt
+file:java/io/legado/app/ui/replace/ReplaceRuleViewModel.kt
+file:java/io/legado/app/ui/rss/article/RssArticlesCompose.kt
+file:java/io/legado/app/ui/rss/article/RssArticlesViewModel.kt
+file:java/io/legado/app/ui/rss/read/RssReadWebController.kt
+file:java/io/legado/app/ui/rss/source/debug/RssSourceDebugViewModel.kt
+file:java/io/legado/app/ui/rss/source/manage/RssSourceViewModel.kt
+
+# Control sentinels shared with persisted values ("全部" / "未分组" / "我的" / "系统").
+re:^全部$
+re:^未分组$
+re:^我的$
+re:^系统$

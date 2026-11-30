@@ -259,7 +259,8 @@ internal fun MenuBottomBar(
                                 backdrop = backdrop,
                                 glassEnabled = buttonGlassEnabled,
                                 labelColor = labelColor,
-                                modifier = Modifier.width(if (buttonGlassEnabled) 48.dp else 40.dp),
+                                // SPEC-276: 每格均分宽度，标签才能在本格内换行而不压到相邻键。
+                                modifier = Modifier.weight(1f),
                             )
                         }
                     }

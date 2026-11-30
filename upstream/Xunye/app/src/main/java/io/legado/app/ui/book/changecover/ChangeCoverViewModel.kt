@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Bundle
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.domain.gateway.DownloadCacheSettingsGateway
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppLog
@@ -48,7 +49,7 @@ class ChangeCoverViewModel(
     private val defaultCover by lazy {
         listOf(
             SearchBook(
-                originName = "默认封面",
+                originName = context.getString(R.string.x_book_import_default_cover),
                 name = name,
                 author = author,
                 coverUrl = "use_default_cover"

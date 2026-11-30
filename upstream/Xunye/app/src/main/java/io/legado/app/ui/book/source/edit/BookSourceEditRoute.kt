@@ -52,8 +52,9 @@ fun BookSourceEditRoute(
                 is BookSourceEditEffect.ShareText -> context.share(effect.text)
                 BookSourceEditEffect.ReadClipboard -> {
                     val text = context.getClipText()
-                    if (text.isNullOrBlank()) context.toastOnUi("剪贴板为空")
-                    else viewModel.onIntent(BookSourceEditIntent.ImportText(text))
+                    if (text.isNullOrBlank()) {
+                        context.toastOnUi(context.getString(R.string.x_rss_clipboard_empty))
+                    } else viewModel.onIntent(BookSourceEditIntent.ImportText(text))
                 }
 
                 is BookSourceEditEffect.OpenVariable -> Unit

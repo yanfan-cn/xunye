@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserNtpPrefs
@@ -76,7 +78,7 @@ private fun BrowserConfigBody(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             GlassMediumFlexibleTopAppBar(
-                title = "浏览器",
+                title = stringResource(R.string.browser),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     TopBarNavigationButton(onClick = onBackClick)
@@ -94,7 +96,7 @@ private fun BrowserConfigBody(
             item {
                 // SPEC-059: 网页背景三档 = Force Dark；壳色跟 App 外观
                 // SPEC-203: 「每日自动更换壁纸」仅保留主页自定义菜单入口，设置页不再放。
-                SplicedColumnGroup(title = "网页背景") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_webpage_background)) {
                     ThemeModeSelector(
                         selectedMode = webDarkToSelector(webDarkMode),
                         onModeSelected = { value ->
@@ -105,10 +107,13 @@ private fun BrowserConfigBody(
                 }
             }
             item {
-                SplicedColumnGroup(title = "浏览") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_browse_section)) {
                     ClickableSettingItem(
-                        title = "浏览器UA标识",
-                        description = "当前：${uaMode.label}，点击切换，刷新后生效",
+                        title = stringResource(R.string.x_settings_browser_ua),
+                        description = stringResource(
+                            R.string.x_settings_browser_ua_summary,
+                            stringResource(uaMode.labelRes),
+                        ),
                         onClick = {
                             uaMode = when (uaMode) {
                                 BrowserUa.Mode.Mobile -> BrowserUa.Mode.Desktop
@@ -118,11 +123,11 @@ private fun BrowserConfigBody(
                         },
                     )
                     SwitchSettingItem(
-                        title = "滚动时隐藏浏览栏",
+                        title = stringResource(R.string.x_settings_hide_browser_bar_on_scroll),
                         description = if (isTablet) {
-                            "网页向下滚动时自动收起标签栏与功能栏"
+                            stringResource(R.string.x_settings_hide_browser_bar_tablet_desc)
                         } else {
-                            "网页向下滚动时自动收起顶栏和底栏"
+                            stringResource(R.string.x_settings_hide_browser_bar_phone_desc)
                         },
                         checked = autoHideTop,
                         onCheckedChange = {
@@ -135,8 +140,8 @@ private fun BrowserConfigBody(
                         mutableStateOf(chromePrefs.restoreSessionOnLaunch)
                     }
                     SwitchSettingItem(
-                        title = "启动时恢复上次浏览页面",
-                        description = "恢复上次未关闭的标签页",
+                        title = stringResource(R.string.x_settings_restore_last_page),
+                        description = stringResource(R.string.x_settings_restore_last_page_desc),
                         checked = restoreSession,
                         onCheckedChange = {
                             restoreSession = it
@@ -151,8 +156,8 @@ private fun BrowserConfigBody(
                         mutableStateOf(chromePrefs.videoPlayerPromptEnabled)
                     }
                     SwitchSettingItem(
-                        title = "检测到视频时提示用播放器打开",
-                        description = "网页出现可播放视频时提示",
+                        title = stringResource(R.string.x_settings_video_player_prompt),
+                        description = stringResource(R.string.x_settings_video_player_prompt_desc),
                         checked = videoPlayerPrompt,
                         onCheckedChange = {
                             videoPlayerPrompt = it
@@ -164,8 +169,8 @@ private fun BrowserConfigBody(
                         mutableStateOf(chromePrefs.videoFloatingBallPreferred)
                     }
                     SwitchSettingItem(
-                        title = "净视悬浮球",
-                        description = "检测到视频时直接显示悬浮球",
+                        title = stringResource(R.string.x_settings_video_floating_ball),
+                        description = stringResource(R.string.x_settings_video_floating_ball_desc),
                         checked = videoFloatingBall,
                         onCheckedChange = {
                             videoFloatingBall = it
@@ -177,8 +182,8 @@ private fun BrowserConfigBody(
                         mutableStateOf(ntpPrefs.showSearchHistory)
                     }
                     SwitchSettingItem(
-                        title = "显示搜索记录",
-                        description = "主页搜索框显示最近 5 条搜索记录",
+                        title = stringResource(R.string.x_settings_show_search_history),
+                        description = stringResource(R.string.x_settings_show_search_history_desc),
                         checked = showSearchHistory,
                         onCheckedChange = {
                             showSearchHistory = it
@@ -188,13 +193,16 @@ private fun BrowserConfigBody(
                 }
             }
             item {
-                SplicedColumnGroup(title = "净读模式") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_reader_mode)) {
                     val readerPrefs = remember { BrowserReaderPrefs(context) }
                     var trigger by remember { mutableStateOf(readerPrefs.triggerMode) }
                     var autoTranslate by remember { mutableStateOf(readerPrefs.autoTranslateOnOpen) }
                     ClickableSettingItem(
-                        title = "进入净读模式",
-                        description = "当前：${trigger.label}（点击切换：手动 / 自动识别 / 站点自动）",
+                        title = stringResource(R.string.x_settings_enter_reader_mode),
+                        description = stringResource(
+                            R.string.x_settings_reader_mode_summary,
+                            stringResource(trigger.labelRes),
+                        ),
                         onClick = {
                             trigger = when (trigger) {
                                 BrowserReaderPrefs.TriggerMode.Manual ->
@@ -208,8 +216,8 @@ private fun BrowserConfigBody(
                         },
                     )
                     SwitchSettingItem(
-                        title = "打开净读时自动翻译",
-                        description = "进入净读时自动翻译章节",
+                        title = stringResource(R.string.x_settings_reader_auto_translate),
+                        description = stringResource(R.string.x_settings_reader_auto_translate_desc),
                         checked = autoTranslate,
                         onCheckedChange = {
                             autoTranslate = it
@@ -221,8 +229,8 @@ private fun BrowserConfigBody(
                         mutableStateOf(readerPrefs.strongContentExtract)
                     }
                     SwitchSettingItem(
-                        title = "极致净化",
-                        description = "优先抽取正文主区域",
+                        title = stringResource(R.string.x_settings_extreme_cleanup),
+                        description = stringResource(R.string.x_settings_extreme_cleanup_desc),
                         checked = strongExtract,
                         onCheckedChange = {
                             strongExtract = it
@@ -233,24 +241,24 @@ private fun BrowserConfigBody(
             }
             item {
                 // SPEC-120: dedicated privacy page (not inline switches).
-                SplicedColumnGroup(title = "隐私与安全") {
+                SplicedColumnGroup(title = stringResource(R.string.x_browser_privacy_title)) {
                     ClickableSettingItem(
-                        title = "隐私与安全",
-                        description = "Cookie 与安全浏览设置",
+                        title = stringResource(R.string.x_browser_privacy_title),
+                        description = stringResource(R.string.x_settings_cookie_security_desc),
                         onClick = onOpenPrivacy,
                     )
                     ClickableSettingItem(
-                        title = "清除浏览数据",
-                        description = "Cookie、缓存、历史等",
+                        title = stringResource(R.string.x_browser_privacy_clear_data),
+                        description = stringResource(R.string.x_browser_privacy_clear_data_desc),
                         onClick = onOpenClearBrowsingData,
                     )
                 }
             }
             item {
-                SplicedColumnGroup(title = "净化") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_shield)) {
                     SwitchSettingItem(
-                        title = "自动屏蔽广告",
-                        description = "使用内置规则拦截广告类网络请求",
+                        title = stringResource(R.string.x_settings_ad_block),
+                        description = stringResource(R.string.x_settings_ad_block_desc),
                         checked = adBlock,
                         onCheckedChange = {
                             adBlock = it
@@ -258,8 +266,8 @@ private fun BrowserConfigBody(
                         },
                     )
                     SwitchSettingItem(
-                        title = "阻止弹出窗口",
-                        description = "拦截网页尝试打开的新窗口",
+                        title = stringResource(R.string.x_settings_block_popups),
+                        description = stringResource(R.string.x_settings_block_popups_desc),
                         checked = blockPopups,
                         onCheckedChange = {
                             blockPopups = it
@@ -267,8 +275,8 @@ private fun BrowserConfigBody(
                         },
                     )
                     SwitchSettingItem(
-                        title = "阻止打开其它应用",
-                        description = "拦截网页跳转其它应用",
+                        title = stringResource(R.string.x_settings_block_external_apps),
+                        description = stringResource(R.string.x_settings_block_external_apps_desc),
                         checked = blockExternal,
                         onCheckedChange = {
                             blockExternal = it
@@ -279,13 +287,13 @@ private fun BrowserConfigBody(
             }
             item {
                 // SPEC-134: dedicated pick-block rules page.
-                SplicedColumnGroup(title = "点选屏蔽") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_pick_block)) {
                     ClickableSettingItem(
-                        title = "点选屏蔽",
+                        title = stringResource(R.string.x_settings_pick_block),
                         description = if (pickRuleCount > 0) {
-                            "已有 $pickRuleCount 条规则 · 查看 / 多选删除"
+                            stringResource(R.string.x_settings_pick_block_count, pickRuleCount)
                         } else {
-                            "按域名管理点选屏蔽规则"
+                            stringResource(R.string.x_settings_pick_block_desc)
                         },
                         onClick = onOpenPickBlock,
                     )

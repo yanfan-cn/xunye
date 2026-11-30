@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: browser bookmarks / history / link menu / reader mode / tab menu -->
+    <string name="x_browser_c_import_file_too_large">File is too large (8 MB limit)</string>
+    <string name="x_browser_c_import_read_failed">Could not read the selected file</string>
+    <string name="x_browser_c_import_no_bookmarks">No bookmarks found in the file</string>
+    <string name="x_browser_c_select_bookmarks_first">Select bookmarks first</string>
+    <string name="x_browser_c_bookmark_missing">Bookmark not found</string>
+    <string name="x_browser_c_book_not_found">Corresponding book not found</string>
+    <string name="x_browser_c_search_favorites">Search favorites</string>
+    <string name="x_browser_c_search_bookmarks">Search bookmarks</string>
+    <string name="x_browser_c_no_favorites_yet">No favorites yet</string>
+    <string name="x_browser_c_no_bookmarks_yet">No bookmarks yet</string>
+    <string name="x_browser_c_no_matching_favorites">No matching favorites</string>
+    <string name="x_browser_c_no_matching_bookmarks">No matching bookmarks</string>
+    <string name="x_browser_c_added_to_home">Added to homepage</string>
+    <string name="x_browser_c_invalid_url">Enter a valid URL</string>
+    <string name="x_browser_c_new_folder">New folder</string>
+    <string name="x_browser_c_create">Create</string>
+    <string name="x_browser_c_delete_folder">Delete folder</string>
+    <string name="x_browser_c_delete_folder_message">This will delete “%1$s” its %2$d subfolders and %3$d bookmarks. This cannot be undone.</string>
+    <string name="x_browser_c_import_bookmarks">Import bookmarks</string>
+    <string name="x_browser_c_bookmark_file">Bookmark file</string>
+    <string name="x_browser_c_import_preview_message">Parsed %2$d bookmarks and %3$d folders from “%1$s”\nExisting URLs will be skipped; the rest will be imported into Favorites.</string>
+    <string name="x_browser_c_import_overwrite">Overwrite existing URLs (update the title and move them into the matching folder)</string>
+    <string name="x_browser_c_import_result">Imported %1$d</string>
+    <string name="x_browser_c_import_result_skipped">, skipped %1$d duplicates</string>
+    <string name="x_browser_c_import_result_overwritten">, overwritten %1$d</string>
+    <string name="x_browser_c_import_result_truncated">; limit reached, the rest were not imported</string>
+    <string name="x_browser_c_import_failed">Import failed</string>
+    <string name="x_browser_c_move_to">Move to…</string>
+    <string name="x_browser_c_root_folder">Root folder</string>
+    <string name="x_browser_c_no_folders">No folders yet. Create one first.</string>
+    <string name="x_browser_c_delete_selected">Delete selected</string>
+    <string name="x_browser_c_add_to_home">Add to homepage</string>
+    <string name="x_browser_c_segment_favorites">Favorites</string>
+    <string name="x_browser_c_segment_bookmarks">Bookmarks</string>
+    <string name="x_browser_c_segment_favorites_count">Favorites (%1$d)</string>
+    <string name="x_browser_c_segment_bookmarks_count">Bookmarks (%1$d)</string>
+    <string name="x_browser_c_select">Select</string>
+    <string name="x_browser_c_open_new_tab">Open in new tab</string>
+    <string name="x_browser_c_open_incognito_tab">Open in incognito tab</string>
+    <string name="x_browser_c_untitled">Untitled</string>
+    <string name="x_browser_c_reading_bookmark">Clean-read bookmark</string>
+    <string name="x_browser_c_edit_favorite">Edit favorite</string>
+    <string name="x_browser_c_import_other_browser">Import bookmarks from another browser</string>
+
+    <string name="x_browser_c_search_history">Search history</string>
+    <string name="x_browser_c_no_history">No history yet</string>
+    <string name="x_browser_c_delete_history_record">Delete this record?</string>
+    <string name="x_browser_c_today">Today</string>
+    <string name="x_browser_c_yesterday">Yesterday</string>
+
+    <string name="x_browser_c_open_incognito">Open in incognito</string>
+    <string name="x_browser_c_open_new_window">Open in new window</string>
+    <string name="x_browser_c_copy_link_address">Copy link address</string>
+    <string name="x_browser_c_copy_link_text">Copy link text</string>
+    <string name="x_browser_c_download_image">Download image</string>
+
+    <string name="x_browser_c_auto_reader_mode">Auto mode</string>
+    <string name="x_browser_c_extreme_purge">Extreme cleanup</string>
+    <string name="x_browser_c_text_mode">Text mode</string>
+    <string name="x_browser_c_image_mode">Image mode</string>
+    <string name="x_browser_c_mixed_mode">Mixed text and images</string>
+
+    <string name="x_browser_c_close_all_tabs">Close all tabs</string>
+    <string name="x_browser_c_clipboard_link">Clipboard link</string>
+    <string name="x_browser_c_fill_search_box">Fill in search box</string>
+</resources>
+
+

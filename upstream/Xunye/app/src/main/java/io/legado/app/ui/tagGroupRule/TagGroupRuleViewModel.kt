@@ -132,7 +132,7 @@ class TagGroupRuleViewModel(
         return when {
             text.isJsonArray() -> GSON.fromJsonArray<TagGroupRule>(text).getOrThrow()
             text.isJsonObject() -> listOf(GSON.fromJsonObject<TagGroupRule>(text).getOrThrow())
-            else -> throw Exception("格式不正确")
+            else -> throw Exception(context.getString(R.string.x_misc_invalid_format))
         }
     }
 
@@ -214,13 +214,13 @@ class TagGroupRuleViewModel(
     fun pasteRule(): TagGroupRule? {
         val text = context.getClipText()
         if (text.isNullOrBlank()) {
-            context.toastOnUi("剪贴板没有内容")
+            context.toastOnUi(context.getString(R.string.x_misc_clipboard_empty))
             return null
         }
         return try {
             GSON.fromJsonObject<TagGroupRule>(text).getOrThrow()
         } catch (e: Exception) {
-            context.toastOnUi("格式不对")
+            context.toastOnUi(context.getString(R.string.x_misc_invalid_format))
             null
         }
     }

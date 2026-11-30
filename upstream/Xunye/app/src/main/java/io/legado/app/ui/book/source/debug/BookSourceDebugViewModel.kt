@@ -2,6 +2,7 @@ package io.legado.app.ui.book.source.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.repository.BookSourceRepository
 import io.legado.app.help.source.exploreKinds
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
+import splitties.init.appCtx
 
 class BookSourceDebugViewModel(
     private val repository: BookSourceRepository,
@@ -53,7 +55,11 @@ class BookSourceDebugViewModel(
         source = loaded
         if (loaded == null) {
             _uiState.update { it.copy(status = BookSourceDebugStatus.Failed) }
-            _effects.tryEmit(BookSourceDebugEffect.ShowMessage("未获取到书源"))
+            _effects.tryEmit(
+                BookSourceDebugEffect.ShowMessage(
+                    appCtx.getString(R.string.x_book_import_source_not_found)
+                )
+            )
             return@launch
         }
         val examples = buildList<BookSourceDebugExampleUi> {
@@ -79,12 +85,21 @@ class BookSourceDebugViewModel(
     private fun start() {
         val currentSource = source
         if (currentSource == null) {
-            _effects.tryEmit(BookSourceDebugEffect.ShowMessage("未获取到书源"))
+            _effects.tryEmit(
+                BookSourceDebugEffect.ShowMessage(
+                    appCtx.getString(R.string.x_book_import_source_not_found)
+                )
+            )
             return
         }
         val state = _uiState.value
         if (state.query.isBlank()) {
-            _effects.tryEmit(BookSourceDebugEffect.ShowMessage("调试内容不能为空")); return
+            _effects.tryEmit(
+                BookSourceDebugEffect.ShowMessage(
+                    appCtx.getString(R.string.x_rss_debug_content_empty)
+                )
+            )
+            return
         }
         session?.cancel()
         _uiState.update { it.copy(entries = persistentListOf(), status = BookSourceDebugStatus.Running) }

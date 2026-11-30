@@ -59,6 +59,10 @@ class BrowserAwContentsClient(
     /** SPEC-093: long-press link/image context payload (JSON after prefix). */
     private val onContextMenuHit: ((String) -> Unit)? = null,
     private val onScrollDirection: ((String) -> Unit)? = null,
+    /** SPEC-279/280: position + velocity for scroll memory and the fast-scroll handle. */
+    private val onScrollMetrics: ((BrowserScrollMetrics) -> Unit)? = null,
+    /** SPEC-282: delayed probe says the finished page has no visible content. */
+    private val onBlankPage: ((String) -> Unit)? = null,
     private val userAgentProvider: () -> String = { BrowserUa.MOBILE },
     /** SPEC-058: page-triggered downloads. */
     private val onDownloadRequested: ((
@@ -242,11 +246,19 @@ class BrowserAwContentsClient(
                 return true
             }
         }
-        if (msg.startsWith(SCROLL_Y_PREFIX)) {
-            val y = msg.removePrefix(SCROLL_Y_PREFIX).trim().toIntOrNull()
-            if (y != null) {
-                BrowserScrollMemory.remember(lastUrl, y)
+        if (msg.startsWith(BrowserScrollBridge.STATE_PREFIX)) {
+            val metrics = BrowserScrollBridge.parse(
+                msg.removePrefix(BrowserScrollBridge.STATE_PREFIX),
+            )
+            if (metrics != null) {
+                BrowserScrollMemory.remember(metrics.url, metrics.y)
+                onScrollMetrics?.invoke(metrics)
             }
+            return true
+        }
+        if (msg.startsWith(BrowserPageHealth.BLANK_PREFIX)) {
+            val url = msg.removePrefix(BrowserPageHealth.BLANK_PREFIX).trim()
+            if (url.isNotEmpty()) onBlankPage?.invoke(url)
             return true
         }
         if (msg.startsWith(VIDEO_SRC_PREFIX)) {
@@ -504,8 +516,6 @@ class BrowserAwContentsClient(
         const val MIDPAGE_MARKER = "browsesth-midpage-skip"
         const val BLOCK_PICK_PREFIX = "BROWSESTH_BLOCK:"
         const val SCROLL_PREFIX = "BROWSESTH_SCROLL:"
-        /** SPEC-073: throttled scrollY for history restore. */
-        const val SCROLL_Y_PREFIX = "BROWSESTH_SCROLLY:"
         /** SPEC-166: http(s) currentSrc from an in-page video element. */
         const val VIDEO_SRC_PREFIX = "BROWSESTH_VIDEO:"
         /** SPEC-235: MSE 播放器的 blob: 源（ExoPlayer 不可播，仅日志用于定位「检测不到视频」）。 */
@@ -518,15 +528,7 @@ class BrowserAwContentsClient(
                 "if(s.indexOf('http')===0)console.log('BROWSESTH_VIDEO:'+s);" +
                 "else if(s.indexOf('blob:')===0)console.log('BROWSESTH_VIDEO_BLOB:'+s);" +
                 "},true);})();"
-        const val SCROLL_HOOK_JS =
-            "(function(){if(window.__browsesthScrollHook)return;window.__browsesthScrollHook=1;" +
-                "var last=0;var t=null;" +
-                "window.addEventListener('scroll',function(){var y=window.scrollY||0;" +
-                "if(y-last>24){console.log('BROWSESTH_SCROLL:down');}else if(last-y>24){console.log('BROWSESTH_SCROLL:up');}" +
-                "last=y;" +
-                "if(t)return;t=setTimeout(function(){t=null;" +
-                "console.log('BROWSESTH_SCROLLY:'+(window.scrollY||0));},180);" +
-                "},{passive:true});})();"
+        val SCROLL_HOOK_JS = BrowserScrollBridge.HOOK_JS
 
         fun extractSkipTarget(url: String): String? {
             val marker = "to="

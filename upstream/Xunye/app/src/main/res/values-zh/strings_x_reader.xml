@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: 阅读器 / 阅读菜单 / 阅读记录 / 目录 / 听书 / 漫画 用户可见文案（简体中文回退） -->
+    <string name="x_reader_no_playable_video">暂无可播放视频</string>
+    <string name="x_reader_tts_engine_tip">请您在引擎选项中，选择手机厂商自带的语音引擎（默认为安卓TTS）。音色的调节通常位于系统设置的无障碍里面，请自行调节。</string>
+    <string name="x_reader_tts_engine_options">引擎选项</string>
+    <string name="x_reader_init_data_failed">初始化数据失败\n%1$s</string>
+    <string name="x_reader_open_local_book_failed">打开本地书籍出错：%1$s</string>
+    <string name="x_reader_details_error">详情页出错：%1$s</string>
+    <string name="x_reader_auto_change_source_failed">自动换源失败\n%1$s</string>
+    <string name="x_reader_no_duplicate_title">未找到可移除的重复标题</string>
+    <string name="x_reader_save_image_failed">保存图片失败：%1$s</string>
+    <string name="x_reader_highlight_preset">预设%1$d</string>
+    <string name="x_reader_load_info">加载详情</string>
+    <string name="x_reader_chinese_convert">繁简转换</string>
+    <string name="x_reader_highlight_sample_text">她轻声说：今晚就出发。</string>
+    <string name="x_reader_apply_typography">应用排版</string>
+    <string name="x_reader_font_replace">字体替换</string>
+    <string name="x_reader_custom_font">自定义字体</string>
+    <string name="x_reader_date_day">yyyy年M月d日</string>
+    <string name="x_reader_date_month">yyyy年M月</string>
+    <string name="x_reader_date_year">yyyy年</string>
+    <string name="x_reader_reading_time_distribution">阅读时长分布</string>
+    <string name="x_reader_period_day">日</string>
+    <string name="x_reader_period_week">周</string>
+    <string name="x_reader_period_month">月</string>
+    <string name="x_reader_period_year">年</string>
+    <string name="x_reader_period_all">总</string>
+    <string name="x_reader_weekday_sun">日</string>
+    <string name="x_reader_weekday_mon">一</string>
+    <string name="x_reader_weekday_tue">二</string>
+    <string name="x_reader_weekday_wed">三</string>
+    <string name="x_reader_weekday_thu">四</string>
+    <string name="x_reader_weekday_fri">五</string>
+    <string name="x_reader_weekday_sat">六</string>
+</resources>

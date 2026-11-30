@@ -138,6 +138,12 @@
     <string name="offline_cache_s">缓存选择的章节到本地</string>
     <string name="change_origin">换源</string>
     <string name="about_description">巡览万页，自在阅览。</string>
+    <string name="about_social_douyin">抖音</string>
+    <string name="about_social_xiaohongshu">小红书</string>
+    <string name="about_social_coolapk">酷安</string>
+    <string name="about_social_bilibili">哔哩哔哩</string>
+    <string name="about_social_not_installed">未安装%1$s，已打开网页版</string>
+    <string name="about_social_open_failed">打开主页失败，请稍后重试</string>
     <string name="app_share_description">
         阅读 3.0 下载地址：\nhttps://github.com/gedoor/legado/releases
     </string>

@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.browser.engine.BrowserPrivacyControls
 import io.legado.app.browser.engine.BrowserSessionHolder
@@ -63,7 +65,7 @@ private fun BrowserPrivacyBody(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             GlassMediumFlexibleTopAppBar(
-                title = "隐私与安全",
+                title = stringResource(R.string.x_browser_privacy_title),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     TopBarNavigationButton(onClick = onBack)
@@ -79,10 +81,10 @@ private fun BrowserPrivacyBody(
             ),
         ) {
             item {
-                SplicedColumnGroup(title = "Cookie") {
+                SplicedColumnGroup(title = stringResource(R.string.x_browser_privacy_cookies)) {
                     SwitchSettingItem(
-                        title = "允许 Cookie",
-                        description = "关闭后网站将无法读写 Cookie（可能影响登录状态）",
+                        title = stringResource(R.string.x_browser_privacy_allow_cookies),
+                        description = stringResource(R.string.x_browser_privacy_allow_cookies_desc),
                         checked = acceptCookies,
                         onCheckedChange = {
                             acceptCookies = it
@@ -91,8 +93,8 @@ private fun BrowserPrivacyBody(
                         },
                     )
                     SwitchSettingItem(
-                        title = "允许第三方 Cookie",
-                        description = "关闭可减少跨站跟踪；部分嵌入登录可能受影响",
+                        title = stringResource(R.string.x_browser_privacy_allow_third_party),
+                        description = stringResource(R.string.x_browser_privacy_allow_third_party_desc),
                         checked = acceptThirdParty,
                         onCheckedChange = {
                             acceptThirdParty = it
@@ -103,10 +105,10 @@ private fun BrowserPrivacyBody(
                 }
             }
             item {
-                SplicedColumnGroup(title = "安全") {
+                SplicedColumnGroup(title = stringResource(R.string.x_browser_privacy_security)) {
                     SwitchSettingItem(
-                        title = "安全浏览（Safe Browsing）",
-                        description = "在内核支持时拦截已知危险网站；部分 Aloha 构建可能无此接口",
+                        title = stringResource(R.string.x_browser_privacy_safe_browsing),
+                        description = stringResource(R.string.x_browser_privacy_safe_browsing_desc),
                         checked = safeBrowsing,
                         onCheckedChange = {
                             safeBrowsing = it
@@ -115,8 +117,8 @@ private fun BrowserPrivacyBody(
                         },
                     )
                     ClickableSettingItem(
-                        title = "清除浏览数据",
-                        description = "Cookie、缓存、历史等",
+                        title = stringResource(R.string.x_browser_privacy_clear_data),
+                        description = stringResource(R.string.x_browser_privacy_clear_data_desc),
                         onClick = onOpenClearBrowsingData,
                     )
                 }

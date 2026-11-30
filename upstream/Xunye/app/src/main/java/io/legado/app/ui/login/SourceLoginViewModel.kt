@@ -132,7 +132,11 @@ class SourceLoginViewModel(
             }.onSuccess { loaded ->
                 source = loaded
                 if (loaded == null) {
-                    _effects.tryEmit(SourceLoginEffect.ShowMessage("未找到书源"))
+                    _effects.tryEmit(
+                        SourceLoginEffect.ShowMessage(
+                            application.getString(R.string.x_infra_login_source_not_found)
+                        )
+                    )
                     _effects.tryEmit(SourceLoginEffect.Finish)
                     return@onSuccess
                 }
@@ -164,7 +168,8 @@ class SourceLoginViewModel(
                 AppLog.put("登录 UI 初始化失败\n$error", error, true)
                 _effects.tryEmit(
                     SourceLoginEffect.ShowMessage(
-                        error.localizedMessage ?: "登录初始化失败"
+                        error.localizedMessage
+                            ?: application.getString(R.string.x_infra_login_init_failed)
                     )
                 )
                 _effects.tryEmit(SourceLoginEffect.Finish)
@@ -310,7 +315,11 @@ class SourceLoginViewModel(
                 _effects.tryEmit(SourceLoginEffect.Finish)
             }.onFailure {
                 AppLog.put("登录出错\n${it.localizedMessage}", it)
-                _effects.tryEmit(SourceLoginEffect.ShowMessage("登录出错\n${it.localizedMessage}"))
+                _effects.tryEmit(
+                    SourceLoginEffect.ShowMessage(
+                        application.getString(R.string.x_infra_login_failed, it.localizedMessage)
+                    )
+                )
             }
         }
     }

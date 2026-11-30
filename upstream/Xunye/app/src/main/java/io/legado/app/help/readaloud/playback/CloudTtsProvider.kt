@@ -1,5 +1,6 @@
 package io.legado.app.help.readaloud.playback
 
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -8,6 +9,7 @@ import io.legado.app.domain.model.readaloud.CloudTtsVoiceDescriptor
 import io.legado.app.help.http.okHttpClient
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import splitties.init.appCtx
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
@@ -32,7 +34,12 @@ internal class CloudTtsProviderRegistry(
     private val providersByType = providers.associateBy(CloudTtsProvider::type)
 
     fun get(type: CloudTtsProviderType): CloudTtsProvider =
-        providersByType[type] ?: error("不支持的云 TTS 引擎：${type.storageValue}")
+        providersByType[type] ?: error(
+            appCtx.getString(
+                R.string.x_readaloud_cloud_tts_engine_unsupported,
+                type.storageValue,
+            )
+        )
 }
 
 internal val cloudTtsHttpClient: OkHttpClient by lazy {
@@ -44,8 +51,23 @@ internal val cloudTtsHttpClient: OkHttpClient by lazy {
 internal fun Response.requireCloudTtsSuccessful(providerName: String): Response {
     if (isSuccessful) return this
     val detail = body.string().trim().take(2_000)
-    val suffix = detail.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()
-    error("$providerName 请求失败：HTTP $code$suffix")
+    if (detail.isBlank()) {
+        error(
+            appCtx.getString(
+                R.string.x_readaloud_cloud_tts_http_failed,
+                providerName,
+                code,
+            )
+        )
+    }
+    error(
+        appCtx.getString(
+            R.string.x_readaloud_cloud_tts_http_failed_detail,
+            providerName,
+            code,
+            detail,
+        )
+    )
 }
 
 internal fun String.escapeXml(): String = buildString(length) {

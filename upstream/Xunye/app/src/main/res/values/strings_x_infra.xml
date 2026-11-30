@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: core / utils / services / domain user-visible strings (English default) -->
+
+    <!-- utils: clipboard, time, word count -->
+    <string name="x_infra_clip_truncated">…(content too long, truncated)…</string>
+    <string name="x_infra_copy_failed">Copy failed</string>
+    <string name="x_infra_read_duration_days">%1$dd</string>
+    <string name="x_infra_read_duration_hours">%1$dh</string>
+    <string name="x_infra_read_duration_minutes">%1$dm</string>
+    <string name="x_infra_read_duration_seconds">%1$ds</string>
+    <string name="x_infra_read_duration_zero">0s</string>
+    <string name="x_infra_time_seconds">%1$d seconds</string>
+    <string name="x_infra_time_minutes">%1$d minutes</string>
+    <string name="x_infra_time_hours">%1$d hours</string>
+    <string name="x_infra_time_days">%1$d days</string>
+    <string name="x_infra_time_weeks">%1$d weeks</string>
+    <string name="x_infra_time_months">%1$d months</string>
+    <string name="x_infra_time_years">%1$d years</string>
+    <string name="x_infra_time_ago">%1$s ago</string>
+    <string name="x_infra_time_after">%1$s later</string>
+    <string name="x_infra_today">Today</string>
+    <string name="x_infra_yesterday">Yesterday</string>
+    <string name="x_infra_days_ago">%1$d days ago</string>
+    <string name="x_infra_seconds_ago">%1$d seconds ago</string>
+    <string name="x_infra_minutes_ago">%1$d minutes ago</string>
+    <string name="x_infra_hours_ago">%1$d hours ago</string>
+    <string name="x_infra_word_count">%1$s words</string>
+    <string name="x_infra_word_count_wan">%2$d words</string>
+    <string name="x_infra_regex_timeout">Replace timed out; the app will restart in 3 seconds if it does not finish.\nRule: %1$s\nContent: %2$s</string>
+
+    <!-- domain: homepage module titles -->
+    <string name="x_infra_home_banner">Carousel</string>
+    <string name="x_infra_home_ranking">Ranking</string>
+    <string name="x_infra_home_grid_ranking">Grid ranking</string>
+    <string name="x_infra_home_grid">Grid</string>
+    <string name="x_infra_home_card">Recommendation cards</string>
+    <string name="x_infra_home_infinite_grid">Infinite grid</string>
+    <string name="x_infra_home_button_group">Button group</string>
+    <string name="x_infra_home_waterfall">Staggered waterfall</string>
+    <string name="x_infra_home_unknown">Unknown</string>
+
+    <!-- domain: cloud TTS profile labels -->
+    <string name="x_infra_tts_model">Model</string>
+    <string name="x_infra_tts_model_optional">Model (optional)</string>
+    <string name="x_infra_tts_synthesis_engine">Synthesis engine</string>
+
+    <!-- domain: translation provider labels (see TranslationConstants: kept as JVM-test data) -->
+
+    <!-- domain use cases -->
+    <string name="x_infra_invalid_format">Invalid format</string>
+    <string name="x_infra_importing">Importing…</string>
+    <string name="x_infra_book_not_found_search">No results for &lt;%1$s&gt;%2$s</string>
+    <string name="x_infra_no_enabled_sources">No enabled book sources</string>
+    <string name="x_infra_no_searchable_sources">No searchable book sources</string>
+    <string name="x_infra_all_sources_failed">Search failed on all book sources</string>
+    <string name="x_infra_too_few_chapters">Not enough chapters</string>
+    <string name="x_infra_no_checkable_chapters">No chapters to check</string>
+    <string name="x_infra_book_source_missing">Book source not found</string>
+    <string name="x_infra_mlkit_removed">On-device ML Kit was removed. Use Bergamot (on-device) in translation settings.</string>
+    <string name="x_infra_baidu_removed">Baidu Translate was removed. Use Bergamot (on-device) instead.</string>
+    <string name="x_infra_ai_translation_not_configured">No App AI translation model configured</string>
+    <string name="x_infra_unsupported_translation_provider">Unsupported translation provider: %1$s</string>
+    <string name="x_infra_bergamot_requires_android9">On-device Bergamot requires Android 9 or later. Use Google or App AI instead.</string>
+    <string name="x_infra_baidu_http_error">Baidu Translate HTTP %1$d</string>
+    <string name="x_infra_baidu_failed">Baidu Translate failed: %1$s</string>
+    <string name="x_infra_chapter_word_count">[%1$d] %2$s\nWord count: %3$d</string>
+    <string name="x_infra_chapter_word_count_failed">[%1$d] %2$s\nFailed to get word count: %3$s</string>
+    <string name="x_infra_toc_unavailable">Failed to load table of contents: %1$s</string>
+
+    <!-- data repositories -->
+    <string name="x_infra_webdav_not_configured">WebDAV is not configured</string>
+    <string name="x_infra_webdav_not_configured_upload">WebDAV is not configured</string>
+    <string name="x_infra_not_remote_book">Not a remote book</string>
+    <string name="x_infra_remote_file_missing">Remote file does not exist</string>
+    <string name="x_infra_import_failed">Import failed</string>
+    <string name="x_infra_unknown_error">Unknown error</string>
+    <string name="x_infra_save_ai_preset_failed">Failed to save AI preset: %1$s</string>
+
+    <!-- ui/replace -->
+    <string name="x_infra_all">All</string>
+    <string name="x_infra_default_group">Default</string>
+    <string name="x_infra_rule_copied">Rule copied to clipboard</string>
+    <string name="x_infra_clipboard_empty">Clipboard is empty</string>
+    <string name="x_infra_imported_rules">Imported %1$d rules</string>
+
+    <!-- ui/login -->
+    <string name="x_infra_login_source_not_found">Book source not found</string>
+    <string name="x_infra_login_init_failed">Login initialization failed</string>
+    <string name="x_infra_login_failed">Login failed\n%1$s</string>
+    <string name="x_infra_already_in_login">Already on the login screen</string>
+
+    <!-- base -->
+    <string name="x_infra_background_too_large">Background image is too large; out of memory</string>
+    <string name="x_infra_no_selected_rules">No rules selected to export</string>
+    <string name="x_infra_export_success">Export successful</string>
+    <string name="x_infra_export_failed">Export failed: %1$s</string>
+    <string name="x_infra_upload_success">Uploaded: %1$s</string>
+    <string name="x_infra_copy_link">Copy link</string>
+    <string name="x_infra_upload_failed">Upload failed: %1$s</string>
+
+    <!-- receiver -->
+    <string name="x_infra_cannot_favorite">Unable to add to favorites</string>
+    <string name="x_infra_added_to_favorites">Added to favorites</string>
+
+    <!-- services -->
+    <string name="x_infra_download_incomplete">Not finished; the file is in the Download folder</string>
+    <string name="x_infra_already_downloading">Already in the download list</string>
+    <string name="x_infra_download_no_permission">Download failed: storage permission denied</string>
+    <string name="x_infra_download_failed">Download failed: %1$s</string>
+    <string name="x_infra_export_complete">Export complete</string>
+    <string name="x_infra_book_fetch_failed">Failed to load book %1$s</string>
+    <string name="x_infra_export_chapters_missing">No chapters found for &lt;%1$s&gt; (%2$d)</string>
+    <string name="x_infra_audio_play_error">Audio playback error\n%1$s %2$d</string>
+    <string name="x_infra_cache_pending_queue">%1$s | Queued: %2$d</string>
+    <!-- storage / backup / update / webdav / local book (English default) -->
+    <string name="x_infra_book_type_audio">Audiobook</string>
+    <string name="x_infra_book_type_comic">Comic</string>
+    <string name="x_infra_book_type_novel">Novel</string>
+    <string name="x_infra_book_type_web_file">Web file</string>
+    <string name="x_infra_book_type_unknown">Unknown type</string>
+    <string name="x_infra_book_save_dir_invalid">Book storage folder is unavailable. Please set it again.</string>
+    <string name="x_infra_chinese_convert_failed">Chinese conversion failed</string>
+    <string name="x_infra_replace_rule_failed">Replace rule %1$s failed</string>
+    <string name="x_infra_book_import_failed">Book import failed</string>
+    <string name="x_infra_book_cover_chapter">Cover</string>
+    <string name="x_infra_book_first_page">--Front matter--</string>
+    <string name="x_infra_book_volume_start">Front matter</string>
+    <string name="x_infra_book_untitled_chapter">Untitled chapter</string>
+    <string name="x_infra_book_content_failed">Failed to load local book content\n%1$s</string>
+    <string name="x_infra_book_preface">Preface</string>
+    <string name="x_infra_book_segment_title">Segment %1$d</string>
+    <string name="x_infra_book_chapter_number">Chapter %1$d (%2$d)</string>
+    <string name="x_infra_import_shelf_success">Imported %1$d books</string>
+    <string name="x_infra_import_shelf_failed">Failed to import books\n%1$s</string>
+    <string name="x_infra_import_source_success">Imported %1$d book sources</string>
+    <string name="x_infra_import_source_failed">Failed to import sources\n%1$s</string>
+    <string name="x_infra_import_replace_success">Imported %1$d replace rules</string>
+    <string name="x_infra_import_replace_failed">Failed to import replace rules\n%1$s</string>
+    <string name="x_infra_import_replace_not_found">No replace rules found</string>
+    <string name="x_infra_restore_failed">Failed to restore backup\n%1$s</string>
+    <string name="x_infra_restore_read_failed">%1$s\nFailed to read file\n%2$s</string>
+    <string name="x_infra_theme_pkg_create_failed">Could not create the theme package</string>
+    <string name="x_infra_theme_pkg_manifest_incomplete">Theme package manifest is incomplete</string>
+    <string name="x_infra_theme_pkg_version_unsupported">Unsupported theme package version: %1$d</string>
+    <string name="x_infra_theme_legacy_read_failed">Could not read the legacy theme config</string>
+    <string name="x_infra_theme_legacy_invalid">Legacy theme config is invalid or its fields are obfuscated</string>
+    <string name="x_infra_theme_asset_read_failed">Could not read theme asset: %1$s</string>
+    <string name="x_infra_theme_album_image_missing">Cover album image not found: %1$s</string>
+    <string name="x_infra_theme_asset_missing">Theme asset not found: %1$s</string>
+    <string name="x_infra_theme_album_ref_empty">Theme package cover album id is empty</string>
+    <string name="x_infra_theme_album_ref_duplicate">Duplicate theme package cover album id: %1$s</string>
+    <string name="x_infra_theme_pkg_read_failed">Could not read the theme package</string>
+    <string name="x_infra_theme_pkg_too_many_entries">Theme package contains too many files</string>
+    <string name="x_infra_theme_pkg_duplicate_path">Theme package contains a duplicate path: %1$s</string>
+    <string name="x_infra_theme_pkg_too_large">Theme package is too large after extraction</string>
+    <string name="x_infra_theme_pkg_empty">Theme package is empty</string>
+    <string name="x_infra_theme_pkg_empty_path">Theme package contains an empty path</string>
+    <string name="x_infra_theme_pkg_invalid_path">Invalid theme package path: %1$s</string>
+    <string name="x_infra_theme_pkg_path_out_of_bounds">Theme package path escapes the package root: %1$s</string>
+    <string name="x_infra_theme_pkg_album_missing">Theme package references a missing cover album: %1$s</string>
+    <string name="x_infra_theme_asset_unreadable">Could not read theme asset</string>
+    <string name="x_infra_theme_pkg_entry_too_large">A file in the theme package is too large</string>
+    <string name="x_infra_webdav_no_server_id">Missing serverID</string>
+    <string name="x_infra_webdav_file_not_exist">File does not exist</string>
+    <string name="x_infra_webdav_url_empty">URL cannot be empty</string>
+    <string name="x_infra_webdav_upload_failed">WebDAV upload failed\n%1$s</string>
+    <string name="x_infra_webdav_download_url_empty">WebDAV download error: URL is empty</string>
+    <string name="x_infra_webdav_unknown_error_code">Unknown error, code: %1$d</string>
+    <string name="x_infra_network_unavailable">Network unavailable</string>
+    <string name="x_infra_book_save_path_not_set">Book storage location is not set</string>
+    <string name="x_infra_webdav_not_configured_short">WebDAV is not configured</string>
+    <string name="x_infra_network_not_connected">Network not connected</string>
+    <string name="x_infra_webdav_account_empty">Account or password is empty</string>
+    <string name="x_infra_webdav_service_available">WebDAV service is available</string>
+    <string name="x_infra_upload_url_not_configured">Upload URL is not configured</string>
+    <string name="x_infra_download_rule_not_configured">Download URL rule is not configured</string>
+    <string name="x_infra_direct_upload_failed">Upload failed, %1$s</string>
+</resources>

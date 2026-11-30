@@ -3,6 +3,7 @@ package io.legado.app.utils
 import androidx.core.os.postDelayed
 import com.script.ScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import io.legado.app.R
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
@@ -69,7 +70,7 @@ fun CharSequence.replace(
             val timeoutRunnable = handler.postDelayed(timeout) {
                 if (coroutine.isActive) {
                     val timeoutMsg =
-                        "替换超时,3秒后还未结束将重启应用\n替换规则$regex\n替换内容:$charSequence"
+                        appCtx.getString(R.string.x_infra_regex_timeout, regex.toString(), charSequence.toString())
                     val exception = RegexTimeoutException(timeoutMsg)
                     block.cancel(exception)
                     appCtx.longToastOnUi(timeoutMsg)

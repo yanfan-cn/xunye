@@ -12,6 +12,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import io.legado.app.R
 import io.legado.app.constant.AppConst
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BaseSource
@@ -135,7 +136,7 @@ class BackstageWebView(
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     private fun createWebView(): WebView {
         // Xunye 方案 A：禁止后台系统 WebView，避免与 Aloha 双核冲突。
-        throw NoStackTraceException("后台 WebView 已禁用（请使用主浏览器 Aloha）")
+        throw NoStackTraceException(appCtx.getString(R.string.x_misc_backstage_webview_disabled))
     }
 
     private fun destroy() {

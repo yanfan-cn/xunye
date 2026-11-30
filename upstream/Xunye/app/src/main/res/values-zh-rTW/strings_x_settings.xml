@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: 设置、书架与通用组件 UI 中文回退 -->
+    <string name="x_settings_last_updated">上次更新</string>
+    <string name="x_settings_summary_config_load_failed">載入章節摘要配置失敗: %1$s</string>
+    <string name="x_settings_use_default_params">使用預設引數</string>
+
+    <string name="x_settings_webpage_background">網頁背景</string>
+    <string name="x_settings_browse_section">瀏覽</string>
+    <string name="x_settings_browser_ua">瀏覽器UA標識</string>
+    <string name="x_settings_browser_ua_summary">當前：%1$s，點選切換，重新整理後生效</string>
+    <string name="x_settings_hide_browser_bar_on_scroll">滾動時隱藏瀏覽欄</string>
+    <string name="x_settings_hide_browser_bar_tablet_desc">網頁向下滾動時自動收起標籤欄與功能欄</string>
+    <string name="x_settings_hide_browser_bar_phone_desc">網頁向下滾動時自動收起頂欄和底欄</string>
+    <string name="x_settings_restore_last_page">啟動時恢復上次瀏覽頁面</string>
+    <string name="x_settings_restore_last_page_desc">恢復上次未關閉的標籤頁</string>
+    <string name="x_settings_video_player_prompt">檢測到影片時提示用播放器開啟</string>
+    <string name="x_settings_video_player_prompt_desc">網頁出現可播放影片時提示</string>
+    <string name="x_settings_video_floating_ball">淨視懸浮球</string>
+    <string name="x_settings_video_floating_ball_desc">檢測到影片時直接顯示懸浮球</string>
+    <string name="x_settings_show_search_history">顯示搜尋記錄</string>
+    <string name="x_settings_show_search_history_desc">主頁搜尋框顯示最近 5 條搜尋記錄</string>
+    <string name="x_settings_reader_mode">淨讀模式</string>
+    <string name="x_settings_enter_reader_mode">進入淨讀模式</string>
+    <string name="x_settings_reader_mode_summary">當前：%1$s（點選切換：手動 / 自動識別 / 站點自動）</string>
+    <string name="x_settings_reader_auto_translate">開啟淨讀時自動翻譯</string>
+    <string name="x_settings_reader_auto_translate_desc">進入淨讀時自動翻譯章節</string>
+    <string name="x_settings_extreme_cleanup">極致淨化</string>
+    <string name="x_settings_extreme_cleanup_desc">優先抽取正文主區域</string>
+    <string name="x_settings_cookie_security_desc">Cookie 與安全瀏覽設定</string>
+    <string name="x_settings_shield">淨化</string>
+    <string name="x_settings_ad_block">自動遮蔽廣告</string>
+    <string name="x_settings_ad_block_desc">使用內建規則攔截廣告類網路請求</string>
+    <string name="x_settings_block_popups">阻止彈出視窗</string>
+    <string name="x_settings_block_popups_desc">攔截網頁嘗試開啟的新視窗</string>
+    <string name="x_settings_block_external_apps">阻止開啟其它應用</string>
+    <string name="x_settings_block_external_apps_desc">攔截網頁跳轉其它應用</string>
+    <string name="x_settings_pick_block">點選遮蔽</string>
+    <string name="x_settings_pick_block_count">已有 %1$d 條規則 · 檢視 / 多選刪除</string>
+    <string name="x_settings_pick_block_desc">按域名管理點選遮蔽規則</string>
+
+    <string name="x_settings_album_cover_added">已新增相簿封面</string>
+    <string name="x_settings_random_match_cover">隨機匹配封面</string>
+    <string name="x_settings_random_match_cover_desc">關閉後可勾選僅使用哪些配色封面</string>
+    <string name="x_settings_pick_cover_from_gallery">從相簿選擇封面</string>
+    <string name="x_settings_pick_cover_from_gallery_desc">加入可用封面池；點縮圖可移除</string>
+    <string name="x_settings_palette_covers">配色封面</string>
+    <string name="x_settings_album_cover">相簿封面</string>
+    <string name="x_settings_album">相簿</string>
+
+    <string name="x_settings_cache_cleanup_total">快取清理（共 %1$s）</string>
+    <string name="x_settings_clearing">清理中…</string>
+    <string name="x_settings_auto_cleanup">自動清理</string>
+    <string name="x_settings_browser_cache_auto_control">瀏覽器快取自動控制</string>
+    <string name="x_settings_browser_cache_auto_control_desc">瀏覽器快取超限時下次啟動自動清理，不影響登入狀態</string>
+    <string name="x_settings_browser_cache_limit">瀏覽器網頁快取上限</string>
+    <string name="x_settings_browser_cache_limit_desc">超過上限時下次啟動自動清理</string>
+    <string name="x_settings_clear_all_cache">一鍵清理全部快取</string>
+    <string name="x_settings_setting_failed">設定失敗</string>
+
+    <string name="x_settings_background_image_desc">日間/夜間背景圖與背景虛化</string>
+    <string name="x_settings_large_container_background">大容器背景圖片</string>
+    <string name="x_settings_item_background">專案背景圖片</string>
+    <string name="x_settings_day_background_blur">日間背景圖片虛化</string>
+    <string name="x_settings_night_background_blur">夜間背景圖片虛化</string>
+    <string name="x_settings_large_container_background_opacity">大容器背景圖透明度</string>
+    <string name="x_settings_item_background_opacity">專案背景圖透明度</string>
+
+    <string name="x_settings_bergamot_unsupported">當前系統不支援本機 Bergamot（需 Android 9 及以上），翻譯將使用 Google 或應用 AI。</string>
+    <string name="x_settings_webpage_auto_translate">網頁自動翻譯</string>
+    <string name="x_settings_webpage_auto_translate_desc">開啟外文網頁時自動頁內翻譯（預設關閉）</string>
+    <string name="x_settings_reader_fulltext_auto_translate">淨讀自動翻譯</string>
+    <string name="x_settings_reader_fulltext_auto_translate_desc">進入淨讀時自動翻譯全文（預設關閉）</string>
+
+    <string name="x_settings_cannot_read_image">無法讀取圖片</string>
+    <string name="x_settings_book_or_page_not_found">找不到對應書本或網頁</string>
+    <string name="x_settings_explore">探索</string>
+
+    <string name="x_settings_copy_link">複製連結</string>
+    <string name="x_settings_back_to_browser">返回瀏覽器</string>
+    <string name="x_settings_update_group_failed">更新分組失敗\n%1$s</string>
+    <string name="x_settings_save_order_failed">排序儲存失敗\n%1$s</string>
+    <string name="x_settings_added_to_cache_queue">已加入快取佇列: %1$d 本</string>
+    <string name="x_settings_batch_cache_failed">批次快取失敗\n%1$s</string>
+    <string name="x_settings_adding">新增中...</string>
+    <string name="x_settings_adding_with_name">新增中... (%1$s)</string>
+    <string name="x_settings_add_url_failed">新增網址失敗</string>
+    <string name="x_settings_export_failed">匯出失敗\n%1$s</string>
+    <string name="x_settings_upload_failed">上傳失敗: %1$s</string>
+    <string name="x_settings_books_cannot_be_empty">書籍不能為空</string>
+    <string name="x_settings_export_books_error">匯出書籍出錯\n%1$s</string>
+    <string name="x_settings_saved_page">已儲存網頁</string>
+    <string name="x_settings_open_rss_failed">開啟訂閱源失敗</string>
+
+    <string name="x_settings_columns">列數 (Columns)</string>
+    <string name="x_settings_rows">行數 (Rows)</string>
+    <string name="x_settings_selected">已選擇</string>
+    <string name="x_settings_unselected">未選擇</string>
+
+    <string name="x_settings_change_source_failed">換源失敗</string>
+    <string name="x_settings_disable">禁用</string>
+    <string name="x_settings_change_source_options">換源選項</string>
+    <string name="x_settings_collapse">▲ 收起</string>
+    <string name="x_settings_expand_lines">▼ 展開 (%1$d 行)</string>
+    <string name="x_settings_load_failed_with_reason">載入失敗：%1$s</string>
+    <string name="x_settings_save_image_failed">儲存圖片失敗:%1$s</string>
+    <string name="x_settings_click_for_details">點選檢視詳情</string>
+</resources>

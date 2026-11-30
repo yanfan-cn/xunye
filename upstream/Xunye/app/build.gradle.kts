@@ -180,7 +180,8 @@ android {
             versionNameSuffix = "-noR8"
         }
         getByName("debug") {
-            // Xunye: same applicationId as probe / release for install overlay
+            // SPEC-276: 独立包名，可与正式包同时安装，避免测试时覆盖正式版。
+            applicationIdSuffix = ".debug"
             if (project.hasProperty("RELEASE_STORE_FILE")) {
                 signingConfig = signingConfigs.getByName("myConfig")
             }
@@ -217,6 +218,9 @@ android {
         // SPEC-222: side-path without Aloha — system WebView only.
         create("systemWv") {
             dimension = "mode"
+            // SPEC-273: Android 8 support for the system-WebView line; Aloha stays 28.
+            // Foxlet (Bergamot) declares minSdk 28 and is blocked at runtime on API<28.
+            minSdk = 26
             manifestPlaceholders["APP_CHANNEL_VALUE"] = "systemWv"
             versionNameSuffix = "-systemwv"
             buildConfigField("boolean", "USE_SYSTEM_WEBVIEW", "true")

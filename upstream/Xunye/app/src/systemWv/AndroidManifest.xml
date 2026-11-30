@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- SPEC-273: Foxlet/Bergamot declares minSdk 28. The system-WebView line supports
+         Android 8 by blocking all Bergamot entry points at runtime on API < 28, so the
+         library's own minSdk declaration can be overridden here. -->
+    <uses-sdk tools:overrideLibrary="io.github.yinvoker.foxlet" />
+
+</manifest>

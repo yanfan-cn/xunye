@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1 finishing pass: 关联打开、浏览器 ViewModel 与杂项 UI（简体中文回退） -->
+    <string name="x_finish_a_url_required">url不能為空</string>
+    <string name="x_finish_a_save_to_album_failed">保存到相冊失敗</string>
+    <string name="x_finish_a_save_image_failed">保存圖片失敗: %1$s</string>
+    <string name="x_finish_a_cleared_category">已清理 %1$s，釋放 %2$s</string>
+    <string name="x_finish_a_cleared_all">已清理全部緩存，釋放 %1$s</string>
+    <string name="x_finish_a_not_rss_source">不是訂閲源</string>
+    <string name="x_finish_a_already_in_bookshelf">%1$s 已在書架</string>
+    <string name="x_finish_a_book_url_invalid">書籍地址格式不對</string>
+    <string name="x_finish_a_no_matching_source">未找到匹配書源</string>
+    <string name="x_finish_a_cannot_open_file">無法打開文件\n%1$s</string>
+    <string name="x_finish_a_storage_permission_failed">請求存儲權限失敗。</string>
+    <string name="x_finish_a_import_book_failed">導入書籍失敗\n%1$s</string>
+    <string name="x_finish_a_import_read_style_success">導入排版成功</string>
+    <string name="x_finish_a_open_url_confirm">%1$s 正在請求跳轉鏈接/應用，是否跳轉？</string>
+    <string name="x_finish_a_image_data_empty">圖片數據為空</string>
+</resources>

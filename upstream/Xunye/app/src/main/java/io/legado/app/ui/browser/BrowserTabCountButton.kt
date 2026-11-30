@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import io.legado.app.R
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.icon.MaterialSymbol
 import io.legado.app.ui.widget.components.icon.SymbolIcon
@@ -191,7 +193,7 @@ fun BrowserTabCountMenu(
         ) {
             TabCountMenuRow(
                 icon = Symbols.Add,
-                label = "新建标签页",
+                label = stringResource(R.string.x_browser_a_new_tab),
                 tint = scheme.onSurface,
                 onClick = {
                     onDismiss()
@@ -200,7 +202,7 @@ fun BrowserTabCountMenu(
             )
             TabCountMenuRow(
                 icon = Symbols.ClearAll,
-                label = "关闭所有标签页",
+                label = stringResource(R.string.x_browser_c_close_all_tabs),
                 tint = scheme.onSurface,
                 onClick = {
                     onDismiss()
@@ -210,7 +212,7 @@ fun BrowserTabCountMenu(
             if (onAddBookmark != null) {
                 TabCountMenuRow(
                     icon = Symbols.BookmarkAdd,
-                    label = "加入收藏",
+                    label = stringResource(R.string.browser_add_favorite),
                     tint = scheme.onSurface,
                     onClick = {
                         onDismiss()

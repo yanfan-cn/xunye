@@ -47,8 +47,9 @@ object ShortCuts {
             action = Intent.ACTION_VIEW
         }
         return ShortcutInfoCompat.Builder(context, ID_BOOKMARKS)
-            .setShortLabel("收藏/书签")
-            .setLongLabel("收藏/书签")
+            // SPEC-276: 快捷方式文案随应用语言（四语资源）。
+            .setShortLabel(context.getString(R.string.x_misc_shortcut_bookmarks))
+            .setLongLabel(context.getString(R.string.x_misc_shortcut_bookmarks))
             .setIcon(symbolIcon(context, Symbols.Bookmarks))
             .setIntent(intent)
             .build()
@@ -62,8 +63,8 @@ object ShortCuts {
             putExtra(MainIntent.EXTRA_BROWSER_NEW_TAB, true)
         }
         return ShortcutInfoCompat.Builder(context, ID_NEW_TAB)
-            .setShortLabel("新建标签页")
-            .setLongLabel("新建标签页")
+            .setShortLabel(context.getString(R.string.x_misc_shortcut_new_tab))
+            .setLongLabel(context.getString(R.string.x_misc_shortcut_new_tab))
             .setIcon(symbolIcon(context, Symbols.Add))
             .setIntent(intent)
             .build()
@@ -78,8 +79,8 @@ object ShortCuts {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return ShortcutInfoCompat.Builder(context, ID_SCAN)
-            .setShortLabel("扫一扫")
-            .setLongLabel("扫一扫")
+            .setShortLabel(context.getString(R.string.x_misc_shortcut_scan))
+            .setLongLabel(context.getString(R.string.x_misc_shortcut_scan))
             .setIcon(symbolIcon(context, Symbols.QrCodeScanner))
             .setIntent(intent)
             .build()
@@ -92,8 +93,8 @@ object ShortCuts {
             putExtra(MainIntent.EXTRA_HOME_TAB, MainIntent.HOME_TAB_BOOKSHELF)
         }
         return ShortcutInfoCompat.Builder(context, ID_BOOKSHELF)
-            .setShortLabel("阅读列表")
-            .setLongLabel("阅读列表")
+            .setShortLabel(context.getString(R.string.x_misc_shortcut_bookshelf))
+            .setLongLabel(context.getString(R.string.x_misc_shortcut_bookshelf))
             .setIcon(symbolIcon(context, Symbols.Book))
             .setIntent(intent)
             .build()

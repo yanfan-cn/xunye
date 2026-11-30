@@ -349,7 +349,7 @@ fun ReplaceEditScreen(
 
             ManageGroupDialog(
                 show = state.showGroupDialog,
-                groups = state.allGroups.filter { it != "默认" },
+                groups = state.allGroups.filter { it.isNotBlank() },
                 onDismiss = { onIntent(ReplaceEditIntent.ToggleGroupDialog(false)) },
                 onDelete = { onIntent(ReplaceEditIntent.DeleteGroups(it)) }
             )
@@ -380,7 +380,7 @@ fun GroupSelector(
                 onValueChange = onGroupChange,
                 label = stringResource(R.string.group),
                 backgroundColor = backgroundColor,
-                placeholder = { AppText("默认") },
+                placeholder = { AppText(stringResource(R.string.x_infra_default_group)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                 modifier = Modifier
                     .fillMaxWidth()

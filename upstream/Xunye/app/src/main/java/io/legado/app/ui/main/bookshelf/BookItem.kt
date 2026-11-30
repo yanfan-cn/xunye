@@ -462,6 +462,7 @@ fun BookGroupItemGrid(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?
 ) {
+    val groupTitle = group.displayName()
     BookshelfGridItem(
         gridStyle = gridStyle,
         cover = {
@@ -473,8 +474,8 @@ fun BookGroupItemGrid(
                 modifier = it
             )
         },
-        title = group.groupName,
-        accessibilityLabel = groupAccessibilityLabel(group.groupName, countText),
+        title = groupTitle,
+        accessibilityLabel = groupAccessibilityLabel(groupTitle, countText),
         modifier = modifier,
         titleSmallFont = titleSmallFont,
         titleCenter = titleCenter,
@@ -514,6 +515,7 @@ fun BookGroupItemList(
         return
     }
     val firstBookName = previewBooks.firstOrNull()?.book?.name
+    val groupTitle = group.displayName()
     val descAnnotated = if (firstBookName != null) {
         buildAnnotatedString {
             append(stringResource(R.string.recently_read))
@@ -535,11 +537,11 @@ fun BookGroupItemList(
                 modifier = it,
             )
         },
-        title = group.groupName,
+        title = groupTitle,
         subTitle = countText,
         descAnnotated = descAnnotated,
         accessibilityLabel = groupAccessibilityLabel(
-            group.groupName,
+            groupTitle,
             countText,
             firstBookName?.let { "${stringResource(R.string.recently_read)}$it" },
         ),
@@ -565,6 +567,7 @@ fun BookGroupItemHorizontalCovers(
 ) {
     Column {
         val isDark = LegadoTheme.isDark
+        val groupTitle = group.displayName()
         val bookshelfCardColor =
             if (isDark) settings.bookshelfCardColorDark else settings.bookshelfCardColor
         NormalCard(
@@ -572,7 +575,7 @@ fun BookGroupItemHorizontalCovers(
                 .fillMaxWidth()
                 .padding(all = 4.dp)
                 .semantics {
-                    contentDescription = groupAccessibilityLabel(group.groupName, countText)
+                    contentDescription = groupAccessibilityLabel(groupTitle, countText)
                     role = Role.Button
                 },
             cornerRadius = 12.dp,
@@ -597,7 +600,7 @@ fun BookGroupItemHorizontalCovers(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AppText(
-                        text = group.groupName,
+                        text = groupTitle,
                         style = LegadoTheme.typography.titleMediumEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

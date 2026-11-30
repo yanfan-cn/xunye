@@ -99,9 +99,13 @@
     <string name="offline_cache_t">離線快取</string>
     <string name="offline_cache_s">快取選擇的章節到本機</string>
     <string name="change_origin">換源</string>
-    <string name="about_description">
-        \u3000\u3000這是一款使用Kotlin全新開發的開源的閱讀軟體，歡迎您的加入。
-    </string>
+    <string name="about_description">巡覽萬頁，自在閱覽。</string>
+    <string name="about_social_douyin">抖音</string>
+    <string name="about_social_xiaohongshu">小紅書</string>
+    <string name="about_social_coolapk">酷安</string>
+    <string name="about_social_bilibili">嗶哩嗶哩</string>
+    <string name="about_social_not_installed">未安裝%1$s，已開啟網頁版</string>
+    <string name="about_social_open_failed">開啟主頁失敗，請稍後重試</string>
     <string name="app_share_description">
         閱讀3.0下載網址：\nhttps://github.com/gedoor/legado/releases
     </string>

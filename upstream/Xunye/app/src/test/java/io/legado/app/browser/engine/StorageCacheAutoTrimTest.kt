@@ -68,7 +68,7 @@ class StorageCacheAutoTrimTest {
     @Test
     fun `format size boundaries`() {
         assertEquals("0 MB", formatStorageSize(0L))
-        assertEquals("小于 1 MB", formatStorageSize(1024L * 1024L - 1))
+        assertEquals("< 1 MB", formatStorageSize(1024L * 1024L - 1))
         assertEquals("1 MB", formatStorageSize(1024L * 1024L))
         assertEquals("220 MB", formatStorageSize(220L * 1024L * 1024L))
     }

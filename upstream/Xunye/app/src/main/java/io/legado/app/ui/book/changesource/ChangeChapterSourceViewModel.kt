@@ -2,6 +2,7 @@ package io.legado.app.ui.book.changesource
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.SearchBook
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 
 class ChangeChapterSourceViewModel(
     private val changeSourceSearchUseCase: ChangeSourceSearchUseCase,
@@ -436,7 +438,11 @@ class ChangeChapterSourceViewModel(
                         currentTocIndex = -1,
                     )
                 }
-                _effects.tryEmit(ChangeChapterSourceEffect.ShowToast("获取目录失败"))
+                _effects.tryEmit(
+                    ChangeChapterSourceEffect.ShowToast(
+                        appCtx.getString(R.string.x_book_import_toc_load_failed)
+                    )
+                )
             }
         }
     }
@@ -463,7 +469,8 @@ class ChangeChapterSourceViewModel(
                 _uiState.update { it.copy(isLoadingToc = false) }
                 _effects.tryEmit(
                     ChangeChapterSourceEffect.ShowToast(
-                        e.localizedMessage ?: "获取正文出错"
+                        e.localizedMessage
+                            ?: appCtx.getString(R.string.x_book_import_content_load_failed)
                     )
                 )
             }

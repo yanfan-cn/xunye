@@ -2,6 +2,7 @@ package io.legado.app.ui.rss.source.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.data.entities.RssSource
 import io.legado.app.data.repository.RssSourceEditRepository
 import io.legado.app.help.source.sortUrls
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import splitties.init.appCtx
 import java.util.concurrent.atomic.AtomicLong
 
 class RssSourceDebugViewModel(
@@ -47,12 +49,26 @@ class RssSourceDebugViewModel(
         source = loaded
         if (loaded == null) {
             _uiState.update { it.copy(status = BookSourceDebugStatus.Failed) }
-            _effects.tryEmit(RssSourceDebugEffect.ShowMessage("未获取到订阅源"))
+            _effects.tryEmit(
+                RssSourceDebugEffect.ShowMessage(appCtx.getString(R.string.x_rss_rss_source_not_loaded))
+            )
             return@launch
         }
         val examples = buildList {
-            add(RssSourceDebugExampleUi("我的", RssSourceDebugTarget.Search, "我的"))
-            add(RssSourceDebugExampleUi("系统", RssSourceDebugTarget.Search, "系统"))
+            add(
+                RssSourceDebugExampleUi(
+                    appCtx.getString(R.string.x_rss_example_mine),
+                    RssSourceDebugTarget.Search,
+                    "我的"
+                )
+            )
+            add(
+                RssSourceDebugExampleUi(
+                    appCtx.getString(R.string.x_rss_example_system),
+                    RssSourceDebugTarget.Search,
+                    "系统"
+                )
+            )
             runCatching { loaded.sortUrls() }.getOrNull()?.filter { it.second.isNotBlank() }?.forEach {
                 add(RssSourceDebugExampleUi(it.first, RssSourceDebugTarget.Sort, it.second))
             }
@@ -62,11 +78,18 @@ class RssSourceDebugViewModel(
 
     private fun start() {
         val rss = source ?: run {
-            _effects.tryEmit(RssSourceDebugEffect.ShowMessage("未获取到订阅源"))
+            _effects.tryEmit(
+                RssSourceDebugEffect.ShowMessage(appCtx.getString(R.string.x_rss_rss_source_not_loaded))
+            )
             return
         }
         val state = _uiState.value
-        if (state.query.isBlank()) { _effects.tryEmit(RssSourceDebugEffect.ShowMessage("调试内容不能为空")); return }
+        if (state.query.isBlank()) {
+            _effects.tryEmit(
+                RssSourceDebugEffect.ShowMessage(appCtx.getString(R.string.x_rss_debug_content_empty))
+            )
+            return
+        }
         session?.cancel()
         _uiState.update { it.copy(entries = persistentListOf(), status = BookSourceDebugStatus.Running) }
         val key = if (state.target == RssSourceDebugTarget.Sort) "分类::${state.query}" else state.query

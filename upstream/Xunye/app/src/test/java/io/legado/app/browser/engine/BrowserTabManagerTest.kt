@@ -9,7 +9,7 @@ class BrowserTabManagerTest {
 
     @Before
     fun resetTabs() {
-        BrowserTabManager.closeAll()
+        BrowserTabManager.closeAll(keepLocked = false)
     }
 
     @Test
@@ -87,8 +87,8 @@ class BrowserTabManagerTest {
         assertTrue(parked.showHome)
         assertEquals("https://example.com/path", parked.url)
         assertEquals("Example Domain", parked.title)
-        // SPEC-267: showHome tab label is always「新标签页」(url/title kept for restore).
-        assertEquals("新标签页", BrowserTabManager.tabDisplayTitle(parked))
+        // SPEC-267/274: showHome tab label comes from the UI-localized label (url/title kept for restore).
+        assertEquals("New tab", BrowserTabManager.tabDisplayTitle(parked, "New tab"))
         // SPEC-097: parked NTP must not count as web session (main bottom bar).
         assertTrue(!BrowserTabManager.isWebSessionShowing(parked))
         // SPEC-100: release is deferred until exit animation; explicit call is safe.
@@ -169,10 +169,84 @@ class BrowserTabManagerTest {
     }
 
     @Test
+    fun openUserUrlFromWebCreatesNewTabAndKeepsOldPage() {
+        BrowserTabManager.openUrlInActive("https://a.example/read")
+        val oldId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.openUserUrl(
+            "https://b.example/search",
+            omniboxLabel = "搜索词",
+        )
+        assertEquals(2, BrowserTabManager.tabs.value.size)
+        val old = BrowserTabManager.tabs.value.first { it.id == oldId }
+        assertEquals("https://a.example/read", old.url)
+        val active = BrowserTabManager.activeTab()!!
+        assertEquals("https://b.example/search", active.url)
+        assertEquals("搜索词", active.omniboxLabel)
+    }
+
+    @Test
+    fun openUserUrlFromSoleBlankHomeReusesTab() {
+        assertEquals(1, BrowserTabManager.tabs.value.size)
+        BrowserTabManager.openUserUrl("https://one.example/", omniboxLabel = "one")
+        assertEquals(1, BrowserTabManager.tabs.value.size)
+        assertEquals("https://one.example/", BrowserTabManager.activeTab()!!.url)
+    }
+
+    @Test
+    fun openUserUrlFromBlankHomeWithOtherTabsCreatesNewTab() {
+        val homeId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.openNewTab(url = "https://other.example/", select = false)
+        BrowserTabManager.openUserUrl("https://new.example/", omniboxLabel = "new")
+        assertEquals(3, BrowserTabManager.tabs.value.size)
+        assertTrue(BrowserTabManager.tabs.value.any { it.id == homeId })
+        assertEquals("https://new.example/", BrowserTabManager.activeTab()!!.url)
+    }
+
+    @Test
+    fun lockedTabSurvivesCloseAllButCanBeClosedIndividually() {
+        val keepId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.setTabLocked(keepId, true)
+        BrowserTabManager.openNewTab(url = "https://close.example/", select = true)
+        assertEquals(2, BrowserTabManager.tabs.value.size)
+        assertTrue(BrowserTabManager.closeAll())
+        assertEquals(1, BrowserTabManager.tabs.value.size)
+        assertEquals(keepId, BrowserTabManager.activeTabId.value)
+        // SPEC-282: lock only protects close-all; X still closes it.
+        BrowserTabManager.close(keepId)
+        assertEquals(1, BrowserTabManager.tabs.value.size)
+        assertTrue(BrowserTabManager.tabs.value.first().showHome)
+    }
+
+    @Test
+    fun closeAllReturnsFalseWhenEveryTabIsLocked() {
+        val first = BrowserTabManager.activeTabId.value
+        BrowserTabManager.setTabLocked(first, true)
+        BrowserTabManager.openNewTab(url = "https://two.example/", select = false)
+        val second = BrowserTabManager.tabs.value.last().id
+        BrowserTabManager.setTabLocked(second, true)
+        assertEquals(2, BrowserTabManager.tabs.value.size)
+        assertTrue(!BrowserTabManager.closeAll())
+        assertEquals(2, BrowserTabManager.tabs.value.size)
+    }
+
+    @Test
+    fun closeAllOfModeSkipsLockedTabs() {
+        val keepId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.setTabLocked(keepId, true)
+        BrowserTabManager.openNewTab(url = "https://normal.example/", select = false)
+        BrowserTabManager.openNewTab(incognito = true, select = false)
+        BrowserTabManager.closeAllOfMode(incognito = false)
+        val left = BrowserTabManager.tabs.value
+        assertEquals(2, left.size)
+        assertTrue(left.any { it.id == keepId })
+        assertTrue(left.any { it.incognito })
+    }
+
+    @Test
     fun tabDisplayTitleOnHomeIsNewTab() {
         BrowserTabManager.openUrlInActive("https://example.com/", omniboxLabel = "ex")
         BrowserTabManager.updateActiveMeta("https://example.com/", "Example")
         BrowserTabManager.clearActiveToNtp()
-        assertEquals("新标签页", BrowserTabManager.tabDisplayTitle(BrowserTabManager.activeTab()!!))
+        assertEquals("New tab", BrowserTabManager.tabDisplayTitle(BrowserTabManager.activeTab()!!, "New tab"))
     }
 }

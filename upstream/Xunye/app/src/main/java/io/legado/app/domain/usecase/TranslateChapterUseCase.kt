@@ -1,5 +1,6 @@
 package io.legado.app.domain.usecase
 
+import io.legado.app.R
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.TranslationCache
@@ -32,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 import java.net.URLEncoder
 
 class TranslateChapterUseCase(
@@ -94,7 +96,7 @@ class TranslateChapterUseCase(
             // SPEC-249/251: ML Kit removed from product; keep path for legacy prefs that slip through.
             if (provider == TranslationConstants.PROVIDER_MLKIT) {
                 return@withContext Result.failure(
-                    Exception("端上 ML Kit 已移除，请在翻译设置中改用 Bergamot（本机）"),
+                    Exception(appCtx.getString(R.string.x_infra_mlkit_removed)),
                 )
             }
 
@@ -298,7 +300,7 @@ class TranslateChapterUseCase(
                     TranslationConstants.PROVIDER_GOOGLE ->
                         translateWithGoogle(chunk.content, targetLanguage).map { ChunkTranslation(it) }
                     TranslationConstants.PROVIDER_BAIDU ->
-                        Result.failure(Exception("百度翻译已移除，请改用 Bergamot（本机）"))
+                        Result.failure(Exception(appCtx.getString(R.string.x_infra_baidu_removed)))
                     TranslationConstants.PROVIDER_APP_AI -> {
                         val allDictionaries = dictionaryGateway.getBookDictionaries(book).pairs
                         translateWithAiGateway(
@@ -345,7 +347,9 @@ class TranslateChapterUseCase(
                 TranslationConstants.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLanguage)
                 TranslationConstants.PROVIDER_APP_AI -> {
                     val preset = resolveTranslationPreset()
-                        ?: return@withContext Result.failure(Exception("未配置应用 AI 翻译模型"))
+                        ?: return@withContext Result.failure(
+                            Exception(appCtx.getString(R.string.x_infra_ai_translation_not_configured))
+                        )
                     translateWithAiGateway(
                         text = text,
                         targetLanguage = targetLanguage,
@@ -359,7 +363,11 @@ class TranslateChapterUseCase(
                 }
                 TranslationConstants.PROVIDER_BERGAMOT ->
                     translateWithBergamot(text, targetLanguage)
-                else -> Result.failure(Exception("不支持的翻译提供方: $provider"))
+                else -> Result.failure(
+                    Exception(
+                        appCtx.getString(R.string.x_infra_unsupported_translation_provider, provider)
+                    )
+                )
             }
         }
 
@@ -367,18 +375,26 @@ class TranslateChapterUseCase(
     private suspend fun translateWithBergamot(
         text: String,
         targetLanguage: String,
-    ): Result<String> = runCatching {
-        val source = when {
-            text.any { it in '\u3040'..'\u30ff' } -> "ja"
-            text.any { it in '\uac00'..'\ud7af' } -> "ko"
-            text.count { it in '\u4e00'..'\u9fff' } > text.length / 5 -> "zh"
-            else -> "en"
+    ): Result<String> {
+        // SPEC-273: Foxlet requires API 28; Android 8 must fail with a clear message.
+        if (!TranslationConstants.isBergamotSupported(android.os.Build.VERSION.SDK_INT)) {
+            return Result.failure(
+                Exception(appCtx.getString(R.string.x_infra_bergamot_requires_android9)),
+            )
         }
-        io.legado.app.model.translation.FoxletTranslateClient.translateText(
-            text = text,
-            sourceAppLang = source,
-            targetAppLang = targetLanguage,
-        )
+        return runCatching {
+            val source = when {
+                text.any { it in '\u3040'..'\u30ff' } -> "ja"
+                text.any { it in '\uac00'..'\ud7af' } -> "ko"
+                text.count { it in '\u4e00'..'\u9fff' } > text.length / 5 -> "zh"
+                else -> "en"
+            }
+            io.legado.app.model.translation.FoxletTranslateClient.translateText(
+                text = text,
+                sourceAppLang = source,
+                targetAppLang = targetLanguage,
+            )
+        }
     }
 
     /** SPEC-254: delegate to GoogleTranslateClient (POST/chunk/retry). */
@@ -401,7 +417,9 @@ class TranslateChapterUseCase(
         }
         val body = response.body.orEmpty()
         if (!response.isSuccessful()) {
-            return Result.failure(Exception("百度翻译 HTTP ${response.code()}"))
+            return Result.failure(
+                Exception(appCtx.getString(R.string.x_infra_baidu_http_error, response.code()))
+            )
         }
         return runCatching {
             val root = com.google.gson.JsonParser.parseString(body).asJsonObject
@@ -420,7 +438,11 @@ class TranslateChapterUseCase(
             out
         }.fold(
             onSuccess = { Result.success(it) },
-            onFailure = { Result.failure(Exception("百度翻译失败: ${it.message}", it)) },
+            onFailure = {
+                Result.failure(
+                    Exception(appCtx.getString(R.string.x_infra_baidu_failed, it.message), it)
+                )
+            },
         )
     }
 

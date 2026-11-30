@@ -58,6 +58,9 @@ class AwContentsHostView @JvmOverloads constructor(
 
     /** SPEC-218: Chromium floating text-selection ActionMode (copy/share bar). */
     private var activeActionMode: ActionMode? = null
+    /** SPEC-280 R2: coalesce drag targets to one JS call per frame. */
+    private var pendingScrollFraction: Float? = null
+    private var scrollFractionScheduled = false
     private val selectionGestureDetector = GestureDetector(
         context,
         object : GestureDetector.SimpleOnGestureListener() {
@@ -258,6 +261,7 @@ class AwContentsHostView @JvmOverloads constructor(
     fun loadUrl(url: String) {
         // SPEC-242: 浏览导航不再按站抬桌面 UA；播放端见 BrowserVideoMedia.playbackUserAgent。
         runOnChromeUi {
+            pendingScrollFraction = null
             awContents?.loadUrl(url) ?: Log.w(TAG, "loadUrl before attach: $url")
         }
     }
@@ -270,6 +274,7 @@ class AwContentsHostView @JvmOverloads constructor(
         historyUrl: String?,
     ) {
         runOnChromeUi {
+            pendingScrollFraction = null
             awContents?.loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl)
         }
     }
@@ -388,18 +393,38 @@ class AwContentsHostView @JvmOverloads constructor(
         )
     }
 
-    /** SPEC-073: restore document scroll after history navigation. */
+    /** SPEC-073/279: restore document scroll after history navigation. */
     fun restoreScrollY(scrollY: Int) {
         if (scrollY <= 0) return
-        evaluateJavaScript(
-            "(function(){var y=$scrollY;var go=function(){window.scrollTo(0,y);};" +
-                "go();requestAnimationFrame(function(){go();setTimeout(go,50);setTimeout(go,200);});})();",
-            null,
-        )
+        evaluateJavaScript(BrowserScrollBridge.restoreScript(scrollY), null)
+    }
+
+    /**
+     * SPEC-280 R2: fast-scroll handle drag (0f..1f).
+     * Keep only the latest target and issue at most one JS call per frame.
+     */
+    fun scrollToFraction(fraction: Float) {
+        val target = fraction.coerceIn(0f, 1f)
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            post { scrollToFraction(target) }
+            return
+        }
+        pendingScrollFraction = target
+        if (scrollFractionScheduled) return
+        scrollFractionScheduled = true
+        postOnAnimation {
+            scrollFractionScheduled = false
+            val pending = pendingScrollFraction ?: return@postOnAnimation
+            pendingScrollFraction = null
+            evaluateJavaScript(BrowserScrollBridge.scrollToFractionScript(pending), null)
+        }
     }
 
     fun onHostResume() {
         runOnChromeUi { awContents?.onResume() }
+        // SPEC-282: reattached/parked hosts must ask for a fresh frame; otherwise a
+        // page that finished before attach can stay visually blank until a reload.
+        post { postInvalidateOnAnimation() }
     }
 
     fun onHostPause() {
@@ -535,9 +560,14 @@ class AwContentsHostView @JvmOverloads constructor(
         super.onAttachedToWindow()
         awContents?.viewMethods?.onAttachedToWindow()
         requestApplyInsets()
+        postInvalidateOnAnimation()
     }
 
     override fun onDetachedFromWindow() {
+        // A queued frame callback may never run after detach; clear the gate so
+        // the handle still works after the host is re-attached.
+        pendingScrollFraction = null
+        scrollFractionScheduled = false
         awContents?.viewMethods?.onDetachedFromWindow()
         super.onDetachedFromWindow()
     }

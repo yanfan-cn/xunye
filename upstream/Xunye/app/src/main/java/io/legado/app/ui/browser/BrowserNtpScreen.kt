@@ -128,6 +128,7 @@ import io.legado.app.browser.engine.BrowserNtpNews
 import io.legado.app.browser.engine.BrowserNtpPrefs
 import io.legado.app.browser.engine.BrowserNtpScrollMemory
 import io.legado.app.browser.engine.BrowserClipboardUrl
+import io.legado.app.browser.engine.BrowserInputLimits
 import io.legado.app.browser.engine.BrowserNtpSearchRows
 import io.legado.app.browser.engine.BrowserOmniboxSuggest
 import io.legado.app.browser.engine.BrowserSearchEngine
@@ -514,6 +515,16 @@ fun BrowserNtpScreen(
     }
 
     fun submit() {
+        // SPEC-278: over-long text is rejected with a visible reason, never silently dropped.
+        if (BrowserInputLimits.exceedsSubmitLimit(query)) {
+            context.toastOnUi(
+                context.getString(
+                    R.string.x_browser_b_input_too_long_rejected,
+                    BrowserInputLimits.MAX_SUBMIT_CHARS,
+                ),
+            )
+            return
+        }
         val raw = query.trim()
         val url = resolveBrowserNavigationInput(raw, engine)
         if (url.isEmpty()) return
@@ -701,7 +712,7 @@ fun BrowserNtpScreen(
             Box {
                 NtpGlassIcon(
                     icon = Symbols.Tune,
-                    desc = "主页自定义",
+                    desc = stringResource(R.string.x_browser_a_customize_home),
                     tint = chromeTint,
                     containerColor = chromeBtnBg,
                     onClick = { customizeMenu = true },
@@ -756,14 +767,14 @@ fun BrowserNtpScreen(
             Spacer(modifier = Modifier.weight(1f))
                 NtpGlassIcon(
                     icon = Symbols.History,
-                    desc = "历史记录",
+                    desc = stringResource(R.string.x_browser_a_history_desc),
                     tint = chromeTint,
                     containerColor = chromeBtnBg,
                     onClick = onOpenHistory,
                 )
                 NtpGlassIcon(
                     icon = Symbols.Bookmark,
-                    desc = "收藏",
+                    desc = stringResource(R.string.x_browser_a_bookmarks),
                     tint = chromeTint,
                     containerColor = chromeBtnBg,
                     onClick = onOpenBookmarks,
@@ -941,7 +952,7 @@ fun BrowserNtpScreen(
                             // SPEC-069: circular engine logo, crop to fill.
                             Image(
                                 painter = painterResource(engine.logoRes),
-                                contentDescription = engine.displayName,
+                                contentDescription = stringResource(engine.labelRes),
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape),
@@ -973,7 +984,10 @@ fun BrowserNtpScreen(
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
-                                "在 ${engine.displayName} 中搜索或输入网址",
+                                stringResource(
+                                    R.string.x_browser_a_search_hint,
+                                    stringResource(engine.labelRes),
+                                ),
                                 color = secondary,
                                 fontSize = 14.sp,
                                 maxLines = 1,
@@ -1004,7 +1018,10 @@ fun BrowserNtpScreen(
                         decorationBox = { inner ->
                             if (query.isEmpty()) {
                                 Text(
-                                    "在 ${engine.displayName} 中搜索或输入网址",
+                                    stringResource(
+                                        R.string.x_browser_a_search_hint,
+                                        stringResource(engine.labelRes),
+                                    ),
                                     color = secondary,
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -1024,9 +1041,12 @@ fun BrowserNtpScreen(
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // SPEC-275: 四键同高 32dp；左组与右组之间至少 4dp，组内相邻至少 4dp。
                     Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         NtpActionChip(
@@ -1044,7 +1064,11 @@ fun BrowserNtpScreen(
                             onClick = onOpenAiChat,
                         )
                         NtpActionChip(
-                            label = if (incognito) "退出无痕" else "无痕浏览",
+                            label = if (incognito) {
+                                stringResource(R.string.x_browser_a_exit_incognito)
+                            } else {
+                                stringResource(R.string.x_browser_a_incognito_mode)
+                            },
                             icon = {
                                 SymbolIcon(
                                     Symbols.VisibilityOff,
@@ -1059,30 +1083,34 @@ fun BrowserNtpScreen(
                                 if (incognito) {
                                     BrowserNtpPrefs.clearIncognitoData()
                                     onIncognitoChange(false)
-                                    context.toastOnUi("已退出无痕浏览")
+                                    context.toastOnUi(context.getString(R.string.x_browser_a_incognito_exited))
                                 } else {
                                     onIncognitoChange(true)
-                                    context.toastOnUi("已进入无痕浏览")
+                                    context.toastOnUi(context.getString(R.string.x_browser_a_incognito_entered))
                                 }
                             },
                         )
                     }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         NtpGlassIcon(
                             icon = Symbols.QrCodeScanner,
-                            desc = "扫码",
+                            desc = stringResource(R.string.x_browser_a_scan_qr),
                             tint = secondary,
+                            size = 32.dp,
+                            iconSize = 18.dp,
                             onClick = { qrLauncher.launch(null) },
                         )
                         NtpGlassIcon(
                             icon = Symbols.Search,
-                            desc = "搜索",
+                            desc = stringResource(R.string.search),
                             tint = if (hasQuery) colors.cta else secondary,
                             filled = hasQuery,
                             enabled = hasQuery,
+                            size = 32.dp,
+                            iconSize = 18.dp,
                             onClick = { if (hasQuery) submit() },
                         )
                     }
@@ -1170,7 +1198,7 @@ fun BrowserNtpScreen(
                     )
                     Column(modifier = Modifier.padding(BrowserUiTokens.SpaceLg)) {
                         Text(
-                            "阅读列表",
+                            stringResource(R.string.bookshelf),
                             color = colors.primaryText,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Medium,
@@ -1181,7 +1209,7 @@ fun BrowserNtpScreen(
                         )
                         if (books.isEmpty()) {
                             Text(
-                                "阅读列表暂无内容，可在「阅读列表」页添加",
+                                stringResource(R.string.x_browser_a_reading_list_empty),
                                 color = colors.secondaryText,
                                 fontSize = 12.sp,
                                 modifier = Modifier
@@ -1278,7 +1306,7 @@ fun BrowserNtpScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "资讯",
+                                stringResource(R.string.x_browser_a_news),
                                 color = colors.primaryText,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Medium,
@@ -1290,7 +1318,7 @@ fun BrowserNtpScreen(
                             ) {
                                 SymbolIcon(
                                     Symbols.FilterList,
-                                    contentDescription = "资讯来源",
+                                    contentDescription = stringResource(R.string.x_browser_a_news_sources),
                                     tint = colors.primaryText,
                                     size = 22.dp,
                                 )
@@ -1302,7 +1330,7 @@ fun BrowserNtpScreen(
                             ) {
                                 SymbolIcon(
                                     Symbols.Refresh,
-                                    contentDescription = "刷新资讯",
+                                    contentDescription = stringResource(R.string.x_browser_a_news_refresh),
                                     tint = colors.primaryText,
                                     size = 22.dp,
                                 )
@@ -1311,7 +1339,7 @@ fun BrowserNtpScreen(
                         when {
                             newsLoading && newsItems.isEmpty() -> {
                                 Text(
-                                    "正在加载…",
+                                    stringResource(R.string.x_browser_a_news_loading),
                                     color = colors.secondaryText,
                                     fontSize = 13.sp,
                                     modifier = Modifier
@@ -1322,7 +1350,7 @@ fun BrowserNtpScreen(
                             }
                             newsLoading && newsItems.isNotEmpty() -> {
                                 Text(
-                                    "正在刷新…",
+                                    stringResource(R.string.x_browser_a_news_refreshing),
                                     color = colors.secondaryText,
                                     fontSize = 13.sp,
                                     modifier = Modifier
@@ -1345,7 +1373,7 @@ fun BrowserNtpScreen(
                             }
                             newsItems.isEmpty() -> {
                                 Text(
-                                    "暂无资讯，请检查网络或源开关",
+                                    stringResource(R.string.x_browser_a_news_empty),
                                     color = colors.secondaryText,
                                     fontSize = 13.sp,
                                     modifier = Modifier
@@ -1369,9 +1397,9 @@ fun BrowserNtpScreen(
                                 }
                                 Text(
                                     when {
-                                        newsLoadingMore -> "正在加载更多…"
-                                        newsHasMore -> "上滑加载更多"
-                                        else -> "没有更多了"
+                                        newsLoadingMore -> stringResource(R.string.x_browser_a_news_loading_more)
+                                        newsHasMore -> stringResource(R.string.x_browser_a_news_scroll_more)
+                                        else -> stringResource(R.string.x_browser_a_news_no_more)
                                     },
                                     color = colors.secondaryText,
                                     fontSize = 12.sp,
@@ -1433,20 +1461,28 @@ fun BrowserNtpScreen(
                 editShortcut = null
                 addingShortcut = false
             },
-            title = { Text(if (editing != null) "编辑快捷方式" else "添加快捷方式") },
+            title = {
+                Text(
+                    if (editing != null) {
+                        stringResource(R.string.x_browser_a_edit_shortcut)
+                    } else {
+                        stringResource(R.string.x_browser_a_add_shortcut)
+                    },
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("名称（可留空，自动用域名）") },
+                        label = { Text(stringResource(R.string.x_browser_a_shortcut_name_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = url,
                         onValueChange = { url = it },
-                        label = { Text("网址") },
+                        label = { Text(stringResource(R.string.x_browser_a_url)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1461,7 +1497,7 @@ fun BrowserNtpScreen(
                             else -> ""
                         }
                         if (cleanUrl.isEmpty()) {
-                            context.toastOnUi("请输入网址")
+                            context.toastOnUi(context.getString(R.string.x_browser_a_enter_url))
                             return@TextButton
                         }
                         val hostLabel = try {
@@ -1481,7 +1517,7 @@ fun BrowserNtpScreen(
                         editShortcut = null
                         addingShortcut = false
                     },
-                ) { Text("保存") }
+                ) { Text(stringResource(R.string.save)) }
             },
             dismissButton = {
                 Row {
@@ -1492,14 +1528,14 @@ fun BrowserNtpScreen(
                                 shortcuts = shortcutStore.list()
                                 editShortcut = null
                             },
-                        ) { Text("删除") }
+                        ) { Text(stringResource(R.string.delete)) }
                     }
                     TextButton(
                         onClick = {
                             editShortcut = null
                             addingShortcut = false
                         },
-                    ) { Text("取消") }
+                    ) { Text(stringResource(R.string.cancel)) }
                 }
             },
         )
@@ -1515,7 +1551,7 @@ fun BrowserNtpScreen(
         onSelect = { coverUrl ->
             pendingCover?.let { viewModel.updateCustomCover(it.bookUrl, coverUrl) }
             coverBook = null
-            context.toastOnUi("封面已更新")
+            context.toastOnUi(context.getString(R.string.x_browser_a_cover_updated))
         },
     )
         if (phoneSearchMounted) {
@@ -1563,11 +1599,14 @@ private fun NtpGlassIcon(
     filled: Boolean = false,
     enabled: Boolean = true,
     containerColor: Color = Color.Transparent,
+    // SPEC-275: 扫码/搜索与左侧芯片统一 32dp，图标 18dp。
+    size: androidx.compose.ui.unit.Dp = BrowserUiTokens.ControlMedium,
+    iconSize: androidx.compose.ui.unit.Dp = 22.dp,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(BrowserUiTokens.ControlMedium)
+            .size(size)
             .browserControlLiquidGlass(
                 CircleShape,
                 interactive = false,
@@ -1590,7 +1629,7 @@ private fun NtpGlassIcon(
             contentDescription = desc,
             tint = tint.copy(alpha = if (enabled) 1f else 0.45f),
             filled = filled,
-            size = 22.dp,
+            size = iconSize,
         )
     }
 }
@@ -1621,7 +1660,7 @@ private fun NtpNewsRow(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                item.source.label,
+                stringResource(item.source.labelRes),
                 color = secondaryText,
                 fontSize = 12.sp,
             )
@@ -1687,12 +1726,12 @@ private fun NtpNewsSourceMenu(
                 )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text("来源", color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            NtpCustomizeRow("新浪", sina, textColor, onSina)
-            NtpCustomizeRow("网易", netEase, textColor, onNetEase)
-            NtpCustomizeRow("腾讯", tencent, textColor, onTencent)
-            NtpCustomizeRow("BBC中文", bbcZh, textColor, onBbcZh)
-            NtpCustomizeRow("少数派", sspai, textColor, onSspai)
+            Text(stringResource(R.string.x_browser_a_sources), color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_sina), sina, textColor, onSina)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_netease), netEase, textColor, onNetEase)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_tencent), tencent, textColor, onTencent)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_bbc), bbcZh, textColor, onBbcZh)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_sspai), sspai, textColor, onSspai)
         }
     }
 }
@@ -1836,7 +1875,7 @@ private fun NtpCustomizePanel(
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("外观", color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.x_browser_a_appearance), color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Spacer(modifier = Modifier.height(8.dp))
             // SPEC-060: follow / light / dark → AppShell themeMode
             ThemeModeSelector(
@@ -1849,8 +1888,8 @@ private fun NtpCustomizePanel(
                 iconsOnly = true,
             )
             Spacer(modifier = Modifier.height(12.dp))
-            Text("主页", color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            NtpCustomizeRow("每日壁纸", dailyWallpaper, textColor, onDailyWallpaper)
+            Text(stringResource(R.string.source_tab_homepage), color = textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_daily_wallpaper), dailyWallpaper, textColor, onDailyWallpaper)
             // SPEC-239: drop the "背景" section title; keep thumbs + label.
             Spacer(modifier = Modifier.height(4.dp))
             Row(
@@ -1877,7 +1916,7 @@ private fun NtpCustomizePanel(
                     ) {
                         AsyncImage(
                             model = userFile(id),
-                            contentDescription = "相册",
+                            contentDescription = stringResource(R.string.x_browser_a_photo_album),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                         )
@@ -1900,15 +1939,15 @@ private fun NtpCustomizePanel(
                 }
             }
             Text(
-                NtpWallpaperIds.label(wallpaperId),
+                stringResource(NtpWallpaperIds.labelRes(wallpaperId)),
                 color = textColor.copy(alpha = 0.7f),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
             )
-                            NtpCustomizeRow("阅读列表卡", showBookshelf, textColor, onShowBookshelf)
-            NtpCustomizeRow("快捷书签", showShortcuts, textColor, onShowShortcuts)
+                            NtpCustomizeRow(stringResource(R.string.x_browser_a_reading_list_card), showBookshelf, textColor, onShowBookshelf)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_shortcut_bookmarks), showShortcuts, textColor, onShowShortcuts)
             // SPEC-087: master switch only; per-source toggles live in the news card.
-            NtpCustomizeRow("资讯信息流", newsFeedEnabled, textColor, onNewsFeedEnabled)
+            NtpCustomizeRow(stringResource(R.string.x_browser_a_news_feed), newsFeedEnabled, textColor, onNewsFeedEnabled)
         }
     }
 }
@@ -2060,10 +2099,14 @@ private fun AddShortcutChip(
             // SPEC-069: no ring border on add shortcut.
             contentAlignment = Alignment.Center,
         ) {
-            SymbolIcon(Symbols.Add, contentDescription = "添加", tint = labelColor)
+            SymbolIcon(
+                Symbols.Add,
+                contentDescription = stringResource(R.string.add),
+                tint = labelColor,
+            )
         }
         Text(
-            "添加",
+            stringResource(R.string.add),
             color = labelColor,
             fontSize = 12.sp,
             style = TextStyle(

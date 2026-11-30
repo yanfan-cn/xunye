@@ -233,9 +233,9 @@ class ImportRssSourceDialog() : BaseDialogFragment(R.layout.dialog_recycler_view
                 cbSourceName.text = item.sourceName
                 val localSource = viewModel.checkSources[holder.layoutPosition]
                 tvSourceState.text = when {
-                    localSource == null -> "新增"
-                    item.lastUpdateTime > localSource.lastUpdateTime -> "更新"
-                    else -> "已有"
+                    localSource == null -> context.getString(R.string.import_status_new)
+                    item.lastUpdateTime > localSource.lastUpdateTime -> context.getString(R.string.import_status_update)
+                    else -> context.getString(R.string.import_status_existing)
                 }
             }
         }

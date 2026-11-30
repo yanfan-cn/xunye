@@ -17,9 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.legado.app.R
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.icon.MaterialSymbol
 import io.legado.app.ui.widget.components.icon.SymbolIcon
@@ -77,7 +79,7 @@ fun BrowserReaderModeMenu(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "自动开启净读模式",
+                    stringResource(R.string.x_browser_c_auto_reader_mode),
                     color = scheme.onSurface,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f),
@@ -95,7 +97,7 @@ fun BrowserReaderModeMenu(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "极致净化",
+                    stringResource(R.string.x_browser_c_extreme_purge),
                     color = scheme.onSurface,
                     fontSize = 15.sp,
                     modifier = Modifier.weight(1f),
@@ -111,7 +113,7 @@ fun BrowserReaderModeMenu(
             )
             ReaderModeRow(
                 icon = Symbols.TextFields,
-                label = "文本模式",
+                label = stringResource(R.string.x_browser_c_text_mode),
                 onClick = {
                     onDismiss()
                     onTextMode()
@@ -119,7 +121,7 @@ fun BrowserReaderModeMenu(
             )
             ReaderModeRow(
                 icon = Symbols.Image,
-                label = "图片模式",
+                label = stringResource(R.string.x_browser_c_image_mode),
                 onClick = {
                     onDismiss()
                     onImageMode()
@@ -127,7 +129,7 @@ fun BrowserReaderModeMenu(
             )
             ReaderModeRow(
                 icon = Symbols.Collections,
-                label = "图文混合",
+                label = stringResource(R.string.x_browser_c_mixed_mode),
                 onClick = {
                     onDismiss()
                     onMixedMode()

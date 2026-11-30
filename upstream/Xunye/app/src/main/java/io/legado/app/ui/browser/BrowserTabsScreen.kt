@@ -3,9 +3,11 @@ package io.legado.app.ui.browser
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserSessionHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,11 +55,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserTab
@@ -97,6 +103,7 @@ private fun BrowserTabsBody(
 ) {
     val tabs by BrowserTabManager.tabs.collectAsStateWithLifecycle()
     val activeId by BrowserTabManager.activeTabId.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val thumbRev by BrowserTabThumbnailStore.revision.collectAsStateWithLifecycle()
     val activeIncognito = tabs.firstOrNull { it.id == activeId }?.incognito == true
     var showIncognito by remember { mutableStateOf(activeIncognito) }
@@ -132,7 +139,7 @@ private fun BrowserTabsBody(
                 showCloseAll = isTablet,
                 applyStatusBarInsets = applyStatusBarInsets,
                 onCloseAll = {
-                    // SPEC-080: close every tab (normal + incognito).
+                    // SPEC-080/282: close every unlocked tab; manager reports all-locked.
                     BrowserTabManager.closeAll()
                 },
                 onNewTab = {
@@ -154,7 +161,11 @@ private fun BrowserTabsBody(
         ) {
             if (visibleTabs.isEmpty()) {
                 Text(
-                    if (showIncognito) "没有无痕标签页" else "没有打开的标签页",
+                    if (showIncognito) {
+                        stringResource(R.string.x_browser_a_tabs_empty_incognito)
+                    } else {
+                        stringResource(R.string.x_browser_a_tabs_empty)
+                    },
                     modifier = Modifier.align(Alignment.Center),
                     color = LegadoTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp,
@@ -178,6 +189,20 @@ private fun BrowserTabsBody(
                                 onOpenActiveTab()
                             },
                             onClose = { BrowserTabManager.close(tab.id) },
+                            onToggleLock = {
+                                val locked = BrowserTabManager.toggleTabLocked(tab.id)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(
+                                        if (locked) {
+                                            R.string.x_browser_a_tab_locked
+                                        } else {
+                                            R.string.x_browser_a_tab_unlocked
+                                        },
+                                    ),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
                         )
                     }
                 }
@@ -207,7 +232,7 @@ private fun BrowserTabsBody(
                 ) {
                     SymbolIcon(
                         Symbols.Close,
-                        contentDescription = "全部关闭",
+                        contentDescription = stringResource(R.string.x_browser_a_close_all),
                         tint = scheme.onSurface,
                         modifier = Modifier.size(24.dp),
                     )
@@ -261,7 +286,8 @@ private fun TabsModeTopBar(
                 onShowIncognitoChange = onShowIncognitoChange,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .fillMaxWidth(0.5f),
+                    // SPEC-275: 英文 Normal/Incognito 较长，控件由屏宽 50% 加宽到 62%。
+                    .fillMaxWidth(0.62f),
             )
             Row(
                 modifier = Modifier
@@ -276,14 +302,14 @@ private fun TabsModeTopBar(
                     TopBarActionButton(
                         onClick = onCloseAll,
                         symbol = Symbols.Close,
-                        contentDescription = "全部关闭",
+                        contentDescription = stringResource(R.string.x_browser_a_close_all),
                         style = TopBarButtonStyle.Tonal,
                     )
                 }
                 TopBarActionButton(
                     onClick = onNewTab,
                     symbol = Symbols.Add,
-                    contentDescription = "新建标签页",
+                    contentDescription = stringResource(R.string.x_browser_a_new_tab),
                     style = TopBarButtonStyle.Tonal,
                 )
             }
@@ -330,12 +356,12 @@ private fun TabsModeSegmentedControl(
                 .zIndex(1f),
         ) {
             ModeSegment(
-                label = "常规 ($normalCount)",
+                label = stringResource(R.string.x_browser_a_mode_normal, normalCount),
                 selected = !showIncognito,
                 onClick = { onShowIncognitoChange(false) },
             )
             ModeSegment(
-                label = "无痕 ($incognitoCount)",
+                label = stringResource(R.string.x_browser_a_mode_incognito, incognitoCount),
                 selected = showIncognito,
                 onClick = { onShowIncognitoChange(true) },
             )
@@ -363,11 +389,12 @@ private fun RowScope.ModeSegment(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun SwipeCloseTabCard(
     tab: BrowserTab,
@@ -375,6 +402,7 @@ private fun SwipeCloseTabCard(
     thumbRev: Int,
     onClick: () -> Unit,
     onClose: () -> Unit,
+    onToggleLock: () -> Unit,
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         positionalThreshold = { it * 0.35f },
@@ -392,10 +420,18 @@ private fun SwipeCloseTabCard(
         modifier = Modifier.fillMaxWidth(),
         backgroundContent = {},
     ) {
-        TabCard(tab = tab, selected = selected, thumbRev = thumbRev, onClick = onClick, onClose = onClose)
+        TabCard(
+            tab = tab,
+            selected = selected,
+            thumbRev = thumbRev,
+            onClick = onClick,
+            onClose = onClose,
+            onToggleLock = onToggleLock,
+        )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TabCard(
     tab: BrowserTab,
@@ -403,6 +439,7 @@ private fun TabCard(
     thumbRev: Int,
     onClick: () -> Unit,
     onClose: () -> Unit,
+    onToggleLock: () -> Unit,
 ) {
     val scheme = LegadoTheme.colorScheme
     val preview = remember(tab.id, thumbRev) { BrowserTabThumbnailStore.get(tab.id) }
@@ -423,7 +460,10 @@ private fun TabCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(BrowserUiTokens.CardCorner))
             .background(scheme.surfaceContainer)
-            .clickable(onClick = onClick),
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onToggleLock,
+            ),
     ) {
         Row(
             modifier = Modifier
@@ -438,7 +478,7 @@ private fun TabCard(
                 tint = scheme.onSurfaceVariant,
             )
             Text(
-                BrowserTabManager.tabDisplayTitle(tab),
+                BrowserTabManager.tabDisplayTitle(tab, stringResource(R.string.x_engine_new_tab)),
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 6.dp),
@@ -448,10 +488,18 @@ private fun TabCard(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = scheme.onSurface,
             )
+            if (tab.locked) {
+                SymbolIcon(
+                    Symbols.Lock,
+                    contentDescription = stringResource(R.string.x_browser_a_tab_locked),
+                    modifier = Modifier.size(16.dp),
+                    tint = scheme.primary,
+                )
+            }
             IconButton(onClick = onClose, modifier = Modifier.size(BrowserUiTokens.ControlSmall)) {
                 SymbolIcon(
                     Symbols.Close,
-                    contentDescription = "关闭",
+                    contentDescription = stringResource(R.string.close),
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -471,13 +519,20 @@ private fun TabCard(
             if (preview != null) {
                 Image(
                     bitmap = preview.asImageBitmap(),
-                    contentDescription = tab.title,
+                    contentDescription = BrowserTabManager.tabDisplayTitle(
+                        tab,
+                        stringResource(R.string.x_engine_new_tab),
+                    ),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
                 Text(
-                    if (tab.url.isNullOrBlank()) "主页" else "网页",
+                    if (tab.url.isNullOrBlank()) {
+                        stringResource(R.string.source_tab_homepage)
+                    } else {
+                        stringResource(R.string.x_browser_a_tab_web)
+                    },
                     color = if (selected) BrowserUiTokens.Primary else scheme.onSurfaceVariant,
                     fontSize = 14.sp,
                 )

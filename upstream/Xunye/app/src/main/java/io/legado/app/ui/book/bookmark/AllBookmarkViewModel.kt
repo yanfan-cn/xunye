@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.data.entities.BookMarking
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.data.repository.BookRepository
@@ -36,6 +37,7 @@ import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import splitties.init.appCtx
 
 @Stable
 data class BookmarkBookKey(val name: String, val author: String)
@@ -238,8 +240,8 @@ class AllBookmarkViewModel(
                         else GSON.writeToOutputStream(output, ExportData(bookmarks, markings))
                     }
                 fileName
-            }.onSuccess { effectsFlow.emit(AllBookmarkEffect.ShowMessage("导出成功: $it")) }
-                .onFailure { effectsFlow.emit(AllBookmarkEffect.ShowMessage("导出失败: ${it.message}")) }
+            }.onSuccess { effectsFlow.emit(AllBookmarkEffect.ShowMessage(appCtx.getString(R.string.x_book_detail_exported, it))) }
+                .onFailure { effectsFlow.emit(AllBookmarkEffect.ShowMessage(appCtx.getString(R.string.x_book_detail_export_failed, it.message))) }
         }
     }
 
@@ -251,13 +253,15 @@ class AllBookmarkViewModel(
     ) {
         val text = buildString {
             append("# ${key.name}\n\n")
-            if (key.author.isNotBlank()) append("作者：${key.author}\n\n")
-            append("## 书签（${bookmarks.size}）\n\n")
+            if (key.author.isNotBlank()) {
+                append(appCtx.getString(R.string.x_book_detail_md_author, key.author)).append("\n\n")
+            }
+            append(appCtx.getString(R.string.x_book_detail_md_bookmarks, bookmarks.size)).append("\n\n")
             bookmarks.forEach {
                 append("### ${it.chapterName}\n\n> ${it.bookText}\n\n")
                 if (it.content.isNotBlank()) append("${it.content}\n\n")
             }
-            append("## 笔记（${markings.size}）\n\n")
+            append(appCtx.getString(R.string.x_book_detail_md_notes, markings.size)).append("\n\n")
             markings.forEach {
                 val selectedText = GSON.fromJsonObject<TextProcessAnchor>(it.anchorJson)
                     .getOrNull()?.selectedText.orEmpty()

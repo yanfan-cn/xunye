@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 1: 浏览器引擎标签、生成封面预设与引擎提示（简体中文回退，原文） -->
+
+    <!-- 浏览器 UA -->
+    <string name="x_engine_ua_mobile">手机</string>
+    <string name="x_engine_ua_desktop">电脑</string>
+
+    <!-- 净读自动打开触发 -->
+    <string name="x_engine_trigger_manual">手动</string>
+    <string name="x_engine_trigger_auto_detect">自动识别</string>
+    <string name="x_engine_trigger_site_auto">站点自动</string>
+
+    <!-- 书签排序 -->
+    <string name="x_engine_sort_manual">按手动顺序排序</string>
+    <string name="x_engine_sort_newest">从新到旧排序</string>
+    <string name="x_engine_sort_oldest">从旧到新排序</string>
+    <string name="x_engine_sort_last_opened">按上次打开时间排序</string>
+    <string name="x_engine_sort_title_az">从 A 到 Z 排序</string>
+    <string name="x_engine_sort_title_za">从 Z 到 A 排序</string>
+
+    <!-- 书签文件夹与标签页 -->
+    <string name="x_engine_unnamed_folder">未命名文件夹</string>
+    <string name="x_engine_new_folder">新建文件夹</string>
+    <string name="x_engine_new_tab">新标签页</string>
+
+    <!-- 搜索引擎与快捷方式品牌 -->
+    <string name="x_engine_brand_baidu">百度</string>
+    <string name="x_engine_brand_bing">必应</string>
+    <string name="x_engine_brand_google">谷歌</string>
+    <string name="x_engine_brand_sogou">搜狗</string>
+    <string name="x_engine_brand_douyin">抖音</string>
+    <string name="x_engine_brand_so360">360</string>
+    <string name="x_engine_brand_bilibili">哔哩哔哩</string>
+    <string name="x_engine_brand_trending">热榜</string>
+    <string name="x_engine_brand_ithome">IT之家</string>
+    <string name="x_engine_brand_thepaper">澎湃</string>
+    <string name="x_engine_brand_xunye">巡页</string>
+
+    <!-- 新标签页新闻源 -->
+    <string name="x_engine_news_sina">新浪</string>
+    <string name="x_engine_news_netease">网易</string>
+    <string name="x_engine_news_tencent">腾讯</string>
+    <string name="x_engine_news_bbc_zh">BBC中文</string>
+    <string name="x_engine_news_sspai">少数派</string>
+
+    <!-- 新标签页壁纸 -->
+    <string name="x_engine_wallpaper_blue_sky">蓝天</string>
+    <string name="x_engine_wallpaper_green">绿茵</string>
+    <string name="x_engine_wallpaper_cherry">落樱</string>
+    <string name="x_engine_wallpaper_morning">晨纸</string>
+    <string name="x_engine_wallpaper_mist">薄雾</string>
+    <string name="x_engine_wallpaper_linen">窗纱</string>
+    <string name="x_engine_wallpaper_cyber">赛博</string>
+    <string name="x_engine_wallpaper_neon">霓虹</string>
+    <string name="x_engine_wallpaper_album">相册</string>
+
+    <!-- 存储缓存分类 -->
+    <string name="x_engine_cache_cover_title">封面缓存</string>
+    <string name="x_engine_cache_cover_desc">书封与封面图片</string>
+    <string name="x_engine_cache_manga_title">漫画缓存</string>
+    <string name="x_engine_cache_manga_desc">漫画图片与预览缩略图</string>
+    <string name="x_engine_cache_media_title">播放缓存</string>
+    <string name="x_engine_cache_media_desc">净视与朗读的音频/视频临时数据</string>
+    <string name="x_engine_cache_kernel_http_title">浏览器网页缓存</string>
+    <string name="x_engine_cache_kernel_http_desc">浏览器内核缓存的网页资源，清后首次打开网页会变慢</string>
+    <string name="x_engine_cache_kernel_diag_title">浏览器指标与崩溃数据</string>
+    <string name="x_engine_cache_kernel_diag_desc">本地指标日志与崩溃转储，清理不影响使用</string>
+    <string name="x_engine_cache_other_title">其它缓存</string>
+    <string name="x_engine_cache_other_desc">临时文件与未归类缓存</string>
+    <string name="x_engine_size_less_than_1mb">小于 1 MB</string>
+
+    <!-- 生成封面预设 -->
+    <string name="x_engine_cover_hai_mu">海暮</string>
+    <string name="x_engine_cover_qiu_ye">秋叶</string>
+    <string name="x_engine_cover_ye_ying">夜樱</string>
+    <string name="x_engine_cover_zhu_ying">竹影</string>
+    <string name="x_engine_cover_shuang_tian">霜天</string>
+    <string name="x_engine_cover_hu_po">琥珀</string>
+    <string name="x_engine_cover_qian_hui">浅灰</string>
+    <string name="x_engine_cover_nai_you">奶油</string>
+
+    <!-- 下载错误 -->
+    <string name="x_engine_page_content_empty">页面内容为空</string>
+    <string name="x_engine_save_page_failed">保存网页失败</string>
+    <string name="x_engine_download_failed">下载失败</string>
+    <string name="x_engine_hls_playlist_parse_failed">无法解析视频列表</string>
+    <string name="x_engine_hls_no_segments">视频列表中没有分片</string>
+    <string name="x_engine_hls_segment_failed">分片下载失败 HTTP %1$d</string>
+    <string name="x_engine_hls_playlist_failed">视频列表获取失败 HTTP %1$d</string>
+
+    <!-- DLNA 投屏 -->
+    <string name="x_engine_dlna_device">DLNA 设备</string>
+    <string name="x_engine_dlna_default_title">视频</string>
+    <string name="x_engine_dlna_action_failed">DLNA %1$s 失败 (%2$d)</string>
+</resources>

@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.legado.app.R
 import io.legado.app.data.entities.RssReadRecord
 import io.legado.app.ui.rss.read.RedirectPolicy
-import io.legado.app.ui.rss.read.title
+import io.legado.app.ui.rss.read.titleRes
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.theme.adaptiveHorizontalPaddingTab
 import io.legado.app.ui.widget.components.AppScaffold
@@ -229,7 +229,7 @@ fun RssSortScreen(
                     ) { dismiss ->
                         RedirectPolicy.entries.forEach { policy ->
                             RoundDropdownMenuItem(
-                                text = policy.title(),
+                                text = stringResource(policy.titleRes()),
                                 isSelected = policy == redirectPolicy,
                                 onClick = {
                                     dismiss()

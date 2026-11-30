@@ -1,5 +1,6 @@
 package io.legado.app.model.localBook
 
+import io.legado.app.R
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.utils.DebugLog
@@ -7,6 +8,7 @@ import io.legado.app.utils.FileUtils
 import io.legado.app.utils.printOnDebug
 import me.ag2s.umdlib.domain.UmdBook
 import me.ag2s.umdlib.umd.UmdReader
+import splitties.init.appCtx
 import java.io.File
 import java.io.InputStream
 
@@ -87,7 +89,7 @@ class UmdFile(var book: Book) {
     private fun upBookInfo() {
         if (umdBook == null) {
             uFile = null
-            book.intro = "书籍导入异常"
+            book.intro = appCtx.getString(R.string.x_infra_book_import_failed)
         } else {
             upBookCover()
             val hd = umdBook!!.header

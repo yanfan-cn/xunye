@@ -1,5 +1,6 @@
 package io.legado.app.domain.usecase
 
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.BookSource
 import io.legado.app.data.entities.BookSourcePart
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withTimeout
+import splitties.init.appCtx
 import kotlin.coroutines.coroutineContext
 
 data class BookSearchRequest(
@@ -83,7 +85,7 @@ class SearchBooksUseCase(
 
         val sourceParts = gateway.getBookSourceParts(request.scope)
         if (sourceParts.isEmpty()) {
-            throw NoStackTraceException("启用书源为空")
+            throw NoStackTraceException(appCtx.getString(R.string.x_infra_no_enabled_sources))
         }
 
         val searchableSources = coroutineScope {
@@ -101,7 +103,7 @@ class SearchBooksUseCase(
             }.awaitAll().filterNotNull()
         }
         if (searchableSources.isEmpty()) {
-            throw NoStackTraceException("可搜索书源为空")
+            throw NoStackTraceException(appCtx.getString(R.string.x_infra_no_searchable_sources))
         }
 
         val merger = SearchResultMerger(keyword, request.matchMode)
@@ -162,7 +164,8 @@ class SearchBooksUseCase(
             }
 
         if (merger.count == 0 && failedSources == searchableSources.size) {
-            val error = firstFailureMessage?.takeIf { it.isNotBlank() } ?: "全部书源搜索失败"
+            val error = firstFailureMessage?.takeIf { it.isNotBlank() }
+                ?: appCtx.getString(R.string.x_infra_all_sources_failed)
             throw NoStackTraceException(error)
         }
 

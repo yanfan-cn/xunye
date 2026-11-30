@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowseStore
 import io.legado.app.browser.engine.BrowserChromePrefs
 import io.legado.app.data.entities.Book
@@ -131,6 +133,11 @@ fun TabletBrowserShell(
 ) {
     val scheme = LegadoTheme.colorScheme
     val context = LocalContext.current
+    val openPageFirst = stringResource(R.string.x_browser_e_open_page_first)
+    val adBlockOnMsg = stringResource(R.string.x_browser_b_adblock_on)
+    val adBlockOffMsg = stringResource(R.string.x_browser_b_adblock_off)
+    val eyeProtectionOnMsg = stringResource(R.string.x_browser_b_eye_protection_on)
+    val eyeProtectionOffMsg = stringResource(R.string.x_browser_b_eye_protection_off)
     val chromePrefs = remember { BrowserChromePrefs(context) }
     val shield = remember { BrowserShieldPrefs(context) }
     val store = remember { BrowseStore(context) }
@@ -210,7 +217,7 @@ fun TabletBrowserShell(
                     onCloseAll = { BrowserTabManager.closeAll() },
                     onAddBookmark = {
                         sessionActions?.addBookmark()
-                            ?: context.toastOnUi("请先打开网页")
+                            ?: context.toastOnUi(openPageFirst)
                     },
                 )
                 }
@@ -327,7 +334,7 @@ fun TabletBrowserShell(
                     shield.adBlockEnabled = enabled
                     if (enabled) sessionActions?.injectAdShield()
                     context.toastOnUi(
-                        if (enabled) "已开启广告拦截" else "已关闭广告拦截（新请求生效）",
+                        if (enabled) adBlockOnMsg else adBlockOffMsg,
                     )
                 },
                 uaMode = uaMode,
@@ -339,7 +346,12 @@ fun TabletBrowserShell(
                     uaMode = next
                     chromePrefs.uaMode = next
                     sessionActions?.applyUserAgentAndReload(next)
-                    context.toastOnUi("已切换为${next.label} UA")
+                    context.toastOnUi(
+                        context.getString(
+                            R.string.x_browser_b_ua_switched,
+                            context.getString(next.labelRes),
+                        ),
+                    )
                 },
                 webDarkMode = webDarkMode,
                 onWebDarkModeChange = { mode ->
@@ -348,9 +360,9 @@ fun TabletBrowserShell(
                     sessionActions?.applyWebContentDarkMode(mode)
                     context.toastOnUi(
                         when (mode) {
-                            BrowserChromePrefs.WEB_DARK_OFF -> "网页背景：浅色"
-                            BrowserChromePrefs.WEB_DARK_ON -> "网页背景：深色"
-                            else -> "网页背景：跟随系统"
+                            BrowserChromePrefs.WEB_DARK_OFF -> context.getString(R.string.x_browser_b_web_dark_light)
+                            BrowserChromePrefs.WEB_DARK_ON -> context.getString(R.string.x_browser_b_web_dark_dark)
+                            else -> context.getString(R.string.x_browser_b_web_dark_system)
                         },
                     )
                 },
@@ -360,7 +372,7 @@ fun TabletBrowserShell(
                     scope.launch {
                         themeSettingsGateway.update { it.copy(eyeProtectionEnabled = next) }
                     }
-                    context.toastOnUi(if (next) "已开启护眼模式" else "已关闭护眼模式")
+                    context.toastOnUi(if (next) eyeProtectionOnMsg else eyeProtectionOffMsg)
                 },
                 onOpenEyeProtectionSettings = { showEyeConfigSheet = true },
                 textZoomPercent = textZoomPercent,
@@ -485,7 +497,7 @@ fun TabletBrowserShell(
                         onCloseAll = { BrowserTabManager.closeAll() },
                         onAddBookmark = {
                             sessionActions?.addBookmark()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                         },
                     )
                     }
@@ -635,7 +647,7 @@ private fun TabletTabStrip(
             IconButton(onClick = onNewTab, modifier = Modifier.size(TabletChromeIconSlot)) {
                 SymbolIcon(
                     symbol = Symbols.Add,
-                    contentDescription = "新建标签页",
+                    contentDescription = stringResource(R.string.x_browser_a_new_tab),
                     modifier = Modifier.size(22.dp),
                     tint = scheme.onSurface,
                 )
@@ -662,7 +674,10 @@ private fun TabletTabStrip(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = BrowserTabManager.tabDisplayTitle(tab),
+                        text = BrowserTabManager.tabDisplayTitle(
+                            tab,
+                            stringResource(R.string.x_engine_new_tab),
+                        ),
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -671,7 +686,7 @@ private fun TabletTabStrip(
                     )
                     SymbolIcon(
                         symbol = Symbols.Close,
-                        contentDescription = "关闭",
+                        contentDescription = stringResource(R.string.close),
                         // SPEC-199: 关闭小钮涟漪随圆形。
                         modifier = Modifier.size(16.dp).clip(CircleShape).clickable { onCloseTab(tab.id) },
                         tint = scheme.onSurfaceVariant,
@@ -728,6 +743,8 @@ private fun TabletToolboxFloatingCard(
 ) {
     val scheme = LegadoTheme.colorScheme
     val context = LocalContext.current
+    val openPageFirst = stringResource(R.string.x_browser_e_open_page_first)
+    val noCopyLink = stringResource(R.string.x_browser_e_no_copy_link)
     val toolboxPrefs = remember { BrowserToolboxPrefs(context) }
     var toolboxOrder by remember { mutableStateOf(toolboxPrefs.orderedIds()) }
     var toolboxEditing by remember { mutableStateOf(false) }
@@ -771,7 +788,7 @@ private fun TabletToolboxFloatingCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "调整顺序",
+                            stringResource(R.string.x_browser_a_reorder),
                             Modifier.weight(1f),
                             fontSize = 16.sp,
                             color = scheme.onSurface,
@@ -781,7 +798,7 @@ private fun TabletToolboxFloatingCard(
                                 toolboxPrefs.saveOrder(toolboxOrder)
                                 toolboxEditing = false
                             },
-                        ) { Text("完成") }
+                        ) { Text(stringResource(R.string.x_browser_a_done)) }
                     }
                 }
                 BrowserToolboxBody(
@@ -808,26 +825,26 @@ private fun TabletToolboxFloatingCard(
                         },
                         onAddBookmark = {
                             sessionActions?.addBookmark()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                         },
                         pageBookmarked = sessionActions?.pageBookmarked == true,
                         onSavePage = {
                             sessionActions?.saveCurrentPage()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                             onSidePanelChange(TabletSidePanel.None)
                         },
                         onShare = {
                             sessionActions?.shareCurrentPage()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                             onSidePanelChange(TabletSidePanel.None)
                         },
                         onCopyLink = {
                             sessionActions?.copyCurrentUrl()
-                                ?: context.toastOnUi("当前没有可复制的链接")
+                                ?: context.toastOnUi(noCopyLink)
                         },
                         onPickBlock = {
                             sessionActions?.startPickMode()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                             onSidePanelChange(TabletSidePanel.None)
                         },
                         adBlockEnabled = adBlockEnabled,
@@ -850,7 +867,7 @@ private fun TabletToolboxFloatingCard(
                         onOpenVideoCapsule = {
                             onSidePanelChange(TabletSidePanel.None)
                             sessionActions?.openVideoCapsule()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                         },
                         onEnterFullscreen = {
                             onSidePanelChange(TabletSidePanel.None)
@@ -859,7 +876,7 @@ private fun TabletToolboxFloatingCard(
                         onTranslatePage = {
                             onSidePanelChange(TabletSidePanel.None)
                             sessionActions?.translatePage()
-                                ?: context.toastOnUi("请先打开网页")
+                                ?: context.toastOnUi(openPageFirst)
                         },
                         onOpenTranslationSettings = {
                             onSidePanelChange(TabletSidePanel.None)
@@ -909,6 +926,13 @@ private fun TabletFunctionBar(
 ) {
     val scheme = LegadoTheme.colorScheme
     val context = LocalContext.current
+    val openPageFirst = stringResource(R.string.x_browser_e_open_page_first)
+    val noBackPage = stringResource(R.string.x_browser_b_no_back_history)
+    val noForwardPage = stringResource(R.string.x_browser_b_no_forward_history)
+    val readerAutoOnMsg = stringResource(R.string.x_browser_b_auto_reader_on)
+    val readerAutoOffMsg = stringResource(R.string.x_browser_b_auto_reader_off)
+    val extremeOnMsg = stringResource(R.string.x_browser_b_extreme_purge_on)
+    val extremeOffMsg = stringResource(R.string.x_browser_b_extreme_purge_off)
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val ntpPrefs = remember { BrowserNtpPrefs(context) }
@@ -941,12 +965,12 @@ private fun TabletFunctionBar(
     ) {
         ChromeIcon(
             icon = Symbols.ArrowBack,
-            desc = "后退",
+            desc = stringResource(R.string.back),
             onClick = onBack,
             onLongClick = {
                 val items = sessionActions?.backHistoryItems?.invoke().orEmpty()
                 if (items.isEmpty()) {
-                    context.toastOnUi("没有可后退的页面")
+                    context.toastOnUi(noBackPage)
                 } else {
                     backHistoryItems = items
                     forwardHistoryMenu = false
@@ -965,12 +989,12 @@ private fun TabletFunctionBar(
         )
         ChromeIcon(
             icon = Symbols.ArrowForwardIos,
-            desc = "前进",
+            desc = stringResource(R.string.x_browser_b_cd_forward),
             onClick = onForward,
             onLongClick = {
                 val items = sessionActions?.forwardHistoryItems?.invoke().orEmpty()
                 if (items.isEmpty()) {
-                    context.toastOnUi("没有可前进的页面")
+                    context.toastOnUi(noForwardPage)
                 } else {
                     forwardHistoryItems = items
                     backHistoryMenu = false
@@ -989,13 +1013,13 @@ private fun TabletFunctionBar(
         )
         ChromeIcon(
             icon = Symbols.Refresh,
-            desc = "刷新",
+            desc = stringResource(R.string.refresh),
             onClick = onRefresh,
             onLongClick = { sessionActions?.scrollToTop?.invoke() },
         )
         // SPEC-126/168: 我的, then reading list, then the omnibox.
-        ChromeIcon(Symbols.Person, "我的", onOpenMy)
-        ChromeIcon(Symbols.Book, "阅读列表", onOpenBookshelf)
+        ChromeIcon(Symbols.Person, stringResource(R.string.my), onOpenMy)
+        ChromeIcon(Symbols.Book, stringResource(R.string.bookshelf), onOpenBookshelf)
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -1028,7 +1052,7 @@ private fun TabletFunctionBar(
                 ) {
                     Image(
                         painter = painterResource(engine.logoRes),
-                        contentDescription = engine.displayName,
+                        contentDescription = stringResource(engine.labelRes),
                         modifier = Modifier.size(20.dp),
                         contentScale = ContentScale.Fit,
                     )
@@ -1070,7 +1094,7 @@ private fun TabletFunctionBar(
                     Box {
                         if (address.text.isEmpty()) {
                             Text(
-                                "搜索或输入网址",
+                                stringResource(R.string.x_browser_b_omnibox_hint),
                                 color = scheme.onSurfaceVariant,
                                 fontSize = 14.sp,
                                 maxLines = 1,
@@ -1094,9 +1118,9 @@ private fun TabletFunctionBar(
                     SymbolIcon(
                         symbol = Symbols.Translate,
                         contentDescription = if (sessionActions?.pageTranslated == true) {
-                            "恢复原文"
+                            stringResource(R.string.x_browser_a_show_original)
                         } else {
-                            "翻译"
+                            stringResource(R.string.translate)
                         },
                         modifier = Modifier.size(22.dp),
                         tint = scheme.onSurface,
@@ -1108,21 +1132,25 @@ private fun TabletFunctionBar(
             IconButton(
                 onClick = {
                     sessionActions?.addBookmark()
-                        ?: context.toastOnUi("请先打开网页")
+                        ?: context.toastOnUi(openPageFirst)
                 },
                 modifier = Modifier.size(36.dp),
             ) {
                 SymbolIcon(
                     symbol = if (bookmarked) Symbols.BookmarkRemove else Symbols.BookmarkAdd,
-                    contentDescription = if (bookmarked) "移出收藏" else "加入收藏",
+                    contentDescription = if (bookmarked) {
+                        stringResource(R.string.x_browser_a_bookmark_remove)
+                    } else {
+                        stringResource(R.string.x_browser_a_bookmark_add)
+                    },
                     modifier = Modifier.size(22.dp),
                     tint = scheme.onSurface,
                 )
             }
         }
-        ChromeIcon(Symbols.Bookmark, "收藏", onOpenBookmarks)
-        ChromeIcon(Symbols.History, "历史", onOpenHistory)
-        ChromeIcon(Symbols.Box, "工具箱", onOpenToolbox)
+        ChromeIcon(Symbols.Bookmark, stringResource(R.string.x_browser_a_bookmarks), onOpenBookmarks)
+        ChromeIcon(Symbols.History, stringResource(R.string.x_browser_a_history), onOpenHistory)
+        ChromeIcon(Symbols.Box, stringResource(R.string.x_browser_b_cd_toolbox), onOpenToolbox)
         // SPEC-126: 「阅读」capsule at far right (icon + label, 24dp radius fill).
         Box {
             Row(
@@ -1156,7 +1184,7 @@ private fun TabletFunctionBar(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    "净读",
+                    stringResource(R.string.x_browser_b_cd_reader),
                     color = scheme.onSurface,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -1169,39 +1197,39 @@ private fun TabletFunctionBar(
                 onAutoOpenChange = { enabled ->
                     val actions = sessionActions
                     if (actions == null) {
-                        context.toastOnUi("请先打开网页")
+                        context.toastOnUi(openPageFirst)
                         return@BrowserReaderModeMenu
                     }
                     onReaderAutoOpenUiChange(enabled)
                     actions.setReaderAutoOpen(enabled)
                     context.toastOnUi(
-                        if (enabled) "已开启自动净读模式" else "已关闭自动净读模式",
+                        if (enabled) readerAutoOnMsg else readerAutoOffMsg,
                     )
                 },
                 extremePurgeEnabled = extremePurgeUi,
                 onExtremePurgeChange = { enabled ->
                     val actions = sessionActions
                     if (actions == null) {
-                        context.toastOnUi("请先打开网页")
+                        context.toastOnUi(openPageFirst)
                         return@BrowserReaderModeMenu
                     }
                     onExtremePurgeUiChange(enabled)
                     actions.setExtremePurge(enabled)
                     context.toastOnUi(
-                        if (enabled) "已开启极致净化" else "已关闭极致净化",
+                        if (enabled) extremeOnMsg else extremeOffMsg,
                     )
                 },
                 onTextMode = {
                     sessionActions?.openReaderText?.invoke()
-                        ?: context.toastOnUi("请先打开网页")
+                        ?: context.toastOnUi(openPageFirst)
                 },
                 onImageMode = {
                     sessionActions?.openReaderImage?.invoke()
-                        ?: context.toastOnUi("请先打开网页")
+                        ?: context.toastOnUi(openPageFirst)
                 },
                 onMixedMode = {
                     sessionActions?.openReaderMixed?.invoke()
-                        ?: context.toastOnUi("请先打开网页")
+                        ?: context.toastOnUi(openPageFirst)
                 },
                 belowAnchor = true,
             )

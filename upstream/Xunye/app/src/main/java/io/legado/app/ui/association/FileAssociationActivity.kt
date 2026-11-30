@@ -21,6 +21,7 @@ import io.legado.app.base.BaseComposeActivity
 import io.legado.app.constant.AppLog
 import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.exception.InvalidBooksDirException
+import io.legado.app.help.storage.LocalizedAssets
 import io.legado.app.lib.dialogs.alert
 import io.legado.app.lib.permission.Permissions
 import io.legado.app.lib.permission.PermissionsCompat
@@ -156,7 +157,7 @@ class FileAssociationActivity : BaseComposeActivity(transparent = true) {
                     .onGranted {
                         viewModel.dispatchIntent(data)
                     }.onDenied {
-                        toastOnUi("请求存储权限失败。")
+                        toastOnUi(R.string.x_finish_a_storage_permission_failed)
                         handler.postDelayed(2000) {
                             finish()
                         }
@@ -189,7 +190,7 @@ class FileAssociationActivity : BaseComposeActivity(transparent = true) {
     }
 
     private fun toastStorageHelp() {
-        val storageHelp = String(assets.open("storageHelp.md").readBytes())
+        val storageHelp = LocalizedAssets.readText(this, "storageHelp.md")
         toastOnUi(storageHelp)
     }
 
@@ -266,7 +267,10 @@ class FileAssociationActivity : BaseComposeActivity(transparent = true) {
                     }
 
                     else -> {
-                        val msg = "导入书籍失败\n${it.localizedMessage}"
+                        val msg = getString(
+                            R.string.x_finish_a_import_book_failed,
+                            it.localizedMessage
+                        )
                         AppLog.put(msg, it)
                         toastOnUi(msg)
                         handler.postDelayed(2000) {

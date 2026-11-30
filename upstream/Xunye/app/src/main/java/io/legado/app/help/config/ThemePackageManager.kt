@@ -105,7 +105,7 @@ class ThemePackageManager(
                         GSON.toJson(manifest).byteInputStream(),
                     )
                 }
-            } ?: error("无法创建主题包")
+            } ?: error(context.getString(R.string.x_infra_theme_pkg_create_failed))
         }
     }
 
@@ -120,11 +120,14 @@ class ThemePackageManager(
                 val manifestJson = manifestFile.readText()
                 val manifestRoot = JsonParser.parseString(manifestJson).asJsonObject
                 require(manifestRoot.has("formatVersion") && manifestRoot.has("config")) {
-                    "主题包清单不完整"
+                    context.getString(R.string.x_infra_theme_pkg_manifest_incomplete)
                 }
                 val manifest = GSON.fromJson(manifestJson, ThemePackageManifest::class.java)
                 require(manifest.formatVersion == FORMAT_VERSION) {
-                    "不支持的主题包版本: ${manifest.formatVersion}"
+                    context.getString(
+                        R.string.x_infra_theme_pkg_version_unsupported,
+                        manifest.formatVersion,
+                    )
                 }
 
                 val localAssets = importAssets(
@@ -195,9 +198,9 @@ class ThemePackageManager(
         runSuspendCatching {
             val json = context.contentResolver.openInputStream(uri)?.use {
                 it.bufferedReader().readText()
-            } ?: error("无法读取旧主题配置")
+            } ?: error(context.getString(R.string.x_infra_theme_legacy_read_failed))
             val preparedTheme = ThemeImportExport.prepareLegacyJson(json)
-                ?: error("旧主题配置格式无效或字段已被混淆")
+                ?: error(context.getString(R.string.x_infra_theme_legacy_invalid))
             var selectedCoverAlbumId: String? = null
             try {
                 stateTransaction.run {
@@ -524,7 +527,7 @@ class ThemePackageManager(
                 if (copied) {
                     result[source.key] = entryPath
                 } else if (config.assets?.get(source.legacyAssetKey).isNullOrBlank()) {
-                    error("无法读取主题资源: $path")
+                    error(context.getString(R.string.x_infra_theme_asset_read_failed, path))
                 }
             }
         }
@@ -714,7 +717,9 @@ class ThemePackageManager(
                 images: List<io.legado.app.domain.model.CoverAlbumImage>,
             ) = images.mapIndexed { index, image ->
                 val file = File(image.path)
-                require(file.isFile) { "图集图片不存在: ${image.path}" }
+                require(file.isFile) {
+                    context.getString(R.string.x_infra_theme_album_image_missing, image.path)
+                }
                 val extension = file.extension
                     .lowercase()
                     .takeIf { it.matches(Regex("[a-z0-9]{1,8}")) }
@@ -747,7 +752,9 @@ class ThemePackageManager(
     ): Map<String, String> {
         return entries.mapNotNull { (key, entryPath) ->
             val source = resolvePackageFile(root, entryPath)
-            require(source.isFile) { "主题资源不存在: $entryPath" }
+            require(source.isFile) {
+                context.getString(R.string.x_infra_theme_asset_missing, entryPath)
+            }
             val extension = sourceExtension(source.absolutePath, key)
             val targetDir = when (key) {
                 ASSET_BACKGROUND_LIGHT, ASSET_BACKGROUND_DARK,
@@ -784,13 +791,19 @@ class ThemePackageManager(
         val result = mutableMapOf<String, String>()
         val albumRefs = mutableSetOf<String>()
         albums.forEach { album ->
-            require(album.ref.isNotBlank()) { "主题包图集标识为空" }
-            require(albumRefs.add(album.ref)) { "主题包图集标识重复: ${album.ref}" }
+            require(album.ref.isNotBlank()) {
+                context.getString(R.string.x_infra_theme_album_ref_empty)
+            }
+            require(albumRefs.add(album.ref)) {
+                context.getString(R.string.x_infra_theme_album_ref_duplicate, album.ref)
+            }
         }
         albums.forEach { album ->
             fun toInputs(images: List<ThemePackageCoverImage>) = images.map { image ->
                 val source = resolvePackageFile(root, image.path)
-                require(source.isFile) { "图集图片不存在: ${image.path}" }
+                require(source.isFile) {
+                    context.getString(R.string.x_infra_theme_album_image_missing, image.path)
+                }
                 CoverAlbumImageInput(
                     displayName = source.name,
                     openStream = source::inputStream,
@@ -907,14 +920,16 @@ class ThemePackageManager(
         var totalBytes = 0L
         val entryNames = mutableSetOf<String>()
         val input = context.contentResolver.openInputStream(uri)
-            ?: error("无法读取主题包")
+            ?: error(context.getString(R.string.x_infra_theme_pkg_read_failed))
         ZipInputStream(BufferedInputStream(input)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
                 entryCount++
-                require(entryCount <= MAX_ENTRY_COUNT) { "主题包文件数量过多" }
+                require(entryCount <= MAX_ENTRY_COUNT) {
+                    context.getString(R.string.x_infra_theme_pkg_too_many_entries)
+                }
                 require(entryNames.add(entry.name.removeSuffix("/"))) {
-                    "主题包包含重复路径: ${entry.name}"
+                    context.getString(R.string.x_infra_theme_pkg_duplicate_path, entry.name)
                 }
                 val target = resolvePackageFile(root, entry.name)
                 if (entry.isDirectory) {
@@ -928,27 +943,31 @@ class ThemePackageManager(
                             currentTotalBytes = totalBytes,
                         )
                     }
-                    require(totalBytes <= MAX_TOTAL_BYTES) { "主题包解压后体积过大" }
+                    require(totalBytes <= MAX_TOTAL_BYTES) {
+                        context.getString(R.string.x_infra_theme_pkg_too_large)
+                    }
                 }
                 zip.closeEntry()
             }
         }
-        require(entryCount > 0) { "主题包为空" }
+        require(entryCount > 0) { context.getString(R.string.x_infra_theme_pkg_empty) }
     }
 
     private fun resolvePackageFile(root: File, relativePath: String): File {
         val normalizedPath = relativePath.removeSuffix("/")
-        require(normalizedPath.isNotBlank()) { "主题包包含空路径" }
+        require(normalizedPath.isNotBlank()) {
+            context.getString(R.string.x_infra_theme_pkg_empty_path)
+        }
         require(!normalizedPath.startsWith("/") && '\\' !in normalizedPath) {
-            "主题包路径无效: $relativePath"
+            context.getString(R.string.x_infra_theme_pkg_invalid_path, relativePath)
         }
         require(normalizedPath.split('/').none { it.isBlank() || it == "." || it == ".." }) {
-            "主题包路径无效: $relativePath"
+            context.getString(R.string.x_infra_theme_pkg_invalid_path, relativePath)
         }
         val canonicalRoot = root.canonicalFile
         val target = File(canonicalRoot, normalizedPath).canonicalFile
         require(target.path.startsWith(canonicalRoot.path + File.separator)) {
-            "主题包路径越界: $relativePath"
+            context.getString(R.string.x_infra_theme_pkg_path_out_of_bounds, relativePath)
         }
         return target
     }
@@ -959,7 +978,7 @@ class ThemePackageManager(
     ): String? {
         if (albumRef == null) return null
         return requireNotNull(albumIdMap[albumRef]) {
-            "主题包引用了不存在的图集: $albumRef"
+            context.getString(R.string.x_infra_theme_pkg_album_missing, albumRef)
         }
     }
 
@@ -1070,7 +1089,7 @@ class ThemePackageManager(
     private fun openSource(path: String): InputStream {
         return if (path.startsWith("content://")) {
             context.contentResolver.openInputStream(Uri.parse(path))
-                ?: error("无法读取主题资源")
+                ?: error(context.getString(R.string.x_infra_theme_asset_unreadable))
         } else {
             File(path).inputStream()
         }
@@ -1110,9 +1129,11 @@ class ThemePackageManager(
             val read = read(buffer)
             if (read < 0) break
             entryBytes += read
-            require(entryBytes <= maxEntryBytes) { "主题包单个文件过大" }
+            require(entryBytes <= maxEntryBytes) {
+                context.getString(R.string.x_infra_theme_pkg_entry_too_large)
+            }
             require(currentTotalBytes + entryBytes <= MAX_TOTAL_BYTES) {
-                "主题包解压后体积过大"
+                context.getString(R.string.x_infra_theme_pkg_too_large)
             }
             output.write(buffer, 0, read)
         }

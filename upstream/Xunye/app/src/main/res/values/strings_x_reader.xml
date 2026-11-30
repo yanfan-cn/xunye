@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: reader / read menu / read record / toc / audio / manga user-visible strings -->
+    <string name="x_reader_no_playable_video">No playable video</string>
+    <string name="x_reader_tts_engine_tip">Choose a built-in TTS engine from your phone manufacturer in Engine options (Android TTS by default). Voice tuning is usually found in the system accessibility settings; adjust it there.</string>
+    <string name="x_reader_tts_engine_options">Engine options</string>
+    <string name="x_reader_init_data_failed">Failed to initialize data\n%1$s</string>
+    <string name="x_reader_open_local_book_failed">Failed to open local book: %1$s</string>
+    <string name="x_reader_details_error">Details page error: %1$s</string>
+    <string name="x_reader_auto_change_source_failed">Auto source change failed\n%1$s</string>
+    <string name="x_reader_no_duplicate_title">No duplicate title found to remove</string>
+    <string name="x_reader_save_image_failed">Failed to save image: %1$s</string>
+    <string name="x_reader_highlight_preset">Preset %1$d</string>
+    <string name="x_reader_load_info">Load details</string>
+    <string name="x_reader_chinese_convert">Simplified/Traditional conversion</string>
+    <string name="x_reader_highlight_sample_text">She said softly: we leave tonight.</string>
+    <string name="x_reader_apply_typography">Apply typography</string>
+    <string name="x_reader_font_replace">Font replacement</string>
+    <string name="x_reader_custom_font">Custom font</string>
+    <string name="x_reader_date_day">MMM d, yyyy</string>
+    <string name="x_reader_date_month">MMM yyyy</string>
+    <string name="x_reader_date_year">yyyy</string>
+    <string name="x_reader_reading_time_distribution">Reading time distribution</string>
+    <string name="x_reader_period_day">Day</string>
+    <string name="x_reader_period_week">Week</string>
+    <string name="x_reader_period_month">Month</string>
+    <string name="x_reader_period_year">Year</string>
+    <string name="x_reader_period_all">All</string>
+    <string name="x_reader_weekday_sun">Sun</string>
+    <string name="x_reader_weekday_mon">Mon</string>
+    <string name="x_reader_weekday_tue">Tue</string>
+    <string name="x_reader_weekday_wed">Wed</string>
+    <string name="x_reader_weekday_thu">Thu</string>
+    <string name="x_reader_weekday_fri">Fri</string>
+    <string name="x_reader_weekday_sat">Sat</string>
+</resources>

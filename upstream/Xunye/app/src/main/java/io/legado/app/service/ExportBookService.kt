@@ -214,7 +214,7 @@ class ExportBookService : BaseService(), KoinComponent {
         exportJob = lifecycleScope.launch(IO) {
             while (isActive) {
                 val (bookUrl, exportConfig) = waitExportBooks.entries.firstOrNull() ?: let {
-                    notificationContentText = "导出完成"
+                    notificationContentText = getString(R.string.x_infra_export_complete)
                     upExportNotification(true)
                     stopSelf()
                     return@launch
@@ -227,7 +227,9 @@ class ExportBookService : BaseService(), KoinComponent {
                 currentChineseConverterType = exportConfig.chineseConverterType
                 val book = appDb.bookDao.getBook(bookUrl)
                 try {
-                    book ?: throw NoStackTraceException("获取${bookUrl}书籍出错")
+                    book ?: throw NoStackTraceException(
+                        getString(R.string.x_infra_book_fetch_failed, bookUrl)
+                    )
                     refreshChapterList(book)
                     notificationContentText = getString(
                         R.string.export_book_notification_content,
@@ -848,7 +850,9 @@ class ExportBookService : BaseService(), KoinComponent {
             }
             // val totalChapterNum = book.totalChapterNum / scope.size
             if (chapterList.isEmpty()) {
-                throw RuntimeException("书籍<${book.name}>(${epubBookIndex + 1})未找到章节信息")
+                throw RuntimeException(
+                    getString(R.string.x_infra_export_chapters_missing, book.name, epubBookIndex + 1)
+                )
             }
             chapterList = chapterList.subList(
                 epubBookIndex * size,

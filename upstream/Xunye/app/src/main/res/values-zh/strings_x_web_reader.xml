@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274: 网页阅读 / 网页漫画提取（生成书籍元数据 + 网页内翻译状态，简体中文回退） -->
+    <string name="x_web_reader_default_article_title">网页正文</string>
+    <string name="x_web_reader_default_manga_title">网页漫画</string>
+    <string name="x_web_reader_author_web">网页</string>
+    <string name="x_web_reader_origin_browser">浏览器</string>
+    <string name="x_web_reader_chapter_index">第%1$d章</string>
+    <string name="x_web_reader_chapter_default_title">章节</string>
+    <string name="x_web_reader_chapter_body">正文</string>
+    <string name="x_web_reader_current_chapter">当前章节</string>
+
+    <string name="x_web_reader_translate_restored">已还原原文</string>
+    <string name="x_web_reader_translate_analyzing">分析页面…</string>
+    <string name="x_web_reader_translate_read_failed">无法读取页面文本</string>
+    <string name="x_web_reader_translate_no_text">页面无可翻译文本</string>
+    <string name="x_web_reader_translate_analyze_failed">页面分析失败</string>
+    <string name="x_web_reader_translate_already_target">页面已是目标语言</string>
+    <string name="x_web_reader_translate_progress">翻译中 %1$d/%2$d…</string>
+    <string name="x_web_reader_translate_leftover">补译残留英文…</string>
+    <string name="x_web_reader_translate_done_failed">翻译完成（%1$d 段曾失败/补译）</string>
+    <string name="x_web_reader_translate_done">翻译完成</string>
+    <string name="x_web_reader_translate_need_android9">本机翻译需要 Android 9 及以上，请改用 Google 或应用 AI</string>
+    <string name="x_web_reader_translate_retrying">重试翻译…</string>
+    <string name="x_web_reader_translate_unsupported_provider">不支持的翻译提供方</string>
+    <string name="x_web_reader_translate_patched">已补译 %1$d 处</string>
+</resources>

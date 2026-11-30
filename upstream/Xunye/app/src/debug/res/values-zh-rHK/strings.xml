@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">巡頁 Debug</string>
+    <string name="receiving_shared_label">巡頁 Debug·搜尋</string>
+    <string name="receiving_shared_favorite_label">巡頁 Debug·收藏</string>
+</resources>

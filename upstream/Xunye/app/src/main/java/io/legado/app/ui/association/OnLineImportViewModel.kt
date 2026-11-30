@@ -61,7 +61,10 @@ class OnLineImportViewModel(app: Application) : BaseAssociationViewModel(app) {
         execute {
             readStyleGateway.importOrReplaceStyle(bytes)
         }.onSuccess {
-            finally.invoke(context.getString(R.string.success), "导入排版成功")
+            finally.invoke(
+                context.getString(R.string.success),
+                context.getString(R.string.x_finish_a_import_read_style_success)
+            )
         }.onError {
             finally.invoke(
                 context.getString(R.string.error),

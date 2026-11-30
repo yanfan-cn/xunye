@@ -1,9 +1,12 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.legado.app.R
 import io.legado.app.help.http.HttpCacheType
 import io.legado.app.help.http.clearHttpCache
 import java.io.File
+import splitties.init.appCtx
 
 /**
  * SPEC-230: 统一的存储与缓存口径。
@@ -12,14 +15,26 @@ import java.io.File
  * （下载内容、书籍缓存目录、书签/历史/密码、Cookie 与站点数据）。
  * 目录清单基于 2026-11-04 真机实测（见 LOG-230）。
  */
-enum class StorageCacheCategory(val title: String, val description: String) {
-    COVER("封面缓存", "书封与封面图片"),
-    MANGA("漫画缓存", "漫画图片与预览缩略图"),
-    MEDIA("播放缓存", "净视与朗读的音频/视频临时数据"),
-    KERNEL_HTTP("浏览器网页缓存", "浏览器内核缓存的网页资源，清后首次打开网页会变慢"),
-    KERNEL_DIAG("浏览器指标与崩溃数据", "本地指标日志与崩溃转储，清理不影响使用"),
-    OTHER("其它缓存", "临时文件与未归类缓存"),
+enum class StorageCacheCategory(
+    @StringRes val titleRes: Int,
+    @StringRes val descriptionRes: Int,
+) {
+    COVER(R.string.x_engine_cache_cover_title, R.string.x_engine_cache_cover_desc),
+    MANGA(R.string.x_engine_cache_manga_title, R.string.x_engine_cache_manga_desc),
+    MEDIA(R.string.x_engine_cache_media_title, R.string.x_engine_cache_media_desc),
+    KERNEL_HTTP(
+        R.string.x_engine_cache_kernel_http_title,
+        R.string.x_engine_cache_kernel_http_desc,
+    ),
+    KERNEL_DIAG(
+        R.string.x_engine_cache_kernel_diag_title,
+        R.string.x_engine_cache_kernel_diag_desc,
+    ),
+    OTHER(R.string.x_engine_cache_other_title, R.string.x_engine_cache_other_desc),
     ;
+
+    val title: String get() = appCtx.getString(titleRes)
+    val description: String get() = appCtx.getString(descriptionRes)
 
     fun dirs(context: Context): List<File> = when (this) {
         COVER -> listOf(
@@ -99,9 +114,12 @@ enum class StorageCacheCategory(val title: String, val description: String) {
     }
 }
 
-fun formatStorageSize(bytes: Long): String = when {
+fun formatStorageSize(bytes: Long): String = formatStorageSize(bytes, null)
+
+fun formatStorageSize(bytes: Long, context: Context?): String = when {
     bytes <= 0L -> "0 MB"
-    bytes < 1024L * 1024L -> "小于 1 MB"
+    bytes < 1024L * 1024L ->
+        context?.getString(R.string.x_engine_size_less_than_1mb) ?: "< 1 MB"
     bytes < 1024L * 1024L * 1024L -> "${bytes / (1024L * 1024L)} MB"
     else -> String.format("%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 }

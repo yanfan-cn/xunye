@@ -139,7 +139,10 @@ class ReadBookLoadDelegate(
         }.onSuccess {
             success?.invoke()
         }.onError {
-            val msg = "初始化数据失败\n${it.localizedMessage}"
+            val msg = context.getString(
+                R.string.x_reader_init_data_failed,
+                it.localizedMessage
+            )
             ReadBook.upMsg(msg)
             AppLog.put(msg, it)
         }.onFinally {
@@ -215,7 +218,7 @@ class ReadBookLoadDelegate(
             LocalBook.getBookInputStream(book)
             return true
         } catch (e: Throwable) {
-            ReadBook.upMsg("打开本地书籍出错: ${e.localizedMessage}")
+            ReadBook.upMsg(context.getString(R.string.x_reader_open_local_book_failed, e.localizedMessage))
             if (e is SecurityException || e is FileNotFoundException) {
                 host.requestBooksDirPicker(reloadChapterList = false)
             }
@@ -230,7 +233,7 @@ class ReadBookLoadDelegate(
             return true
         } catch (e: Throwable) {
             coroutineContext.ensureActive()
-            ReadBook.upMsg("详情页出错: ${e.localizedMessage}")
+            ReadBook.upMsg(context.getString(R.string.x_reader_details_error, e.localizedMessage))
             return false
         }
     }
@@ -428,7 +431,11 @@ class ReadBookLoadDelegate(
                 ReadBook.upMsg(null)
             }.catch {
                 AppLog.put("自动换源失败\n${it.localizedMessage}", it)
-                host.emitEffect(ReadBookEffect.ShowToast("自动换源失败\n${it.localizedMessage}"))
+                host.emitEffect(
+                    ReadBookEffect.ShowToast(
+                        context.getString(R.string.x_reader_auto_change_source_failed, it.localizedMessage)
+                    )
+                )
             }.collect()
         }
     }

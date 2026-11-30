@@ -10,8 +10,11 @@ interface AiChatGateway {
     fun observeMessages(conversationId: String): Flow<List<AiChatMessage>>
     fun observeSelectedMessages(conversationId: String): Flow<List<AiChatMessage>>
     suspend fun getConversation(id: String): AiChatConversation?
-    /** SPEC-261: default title is「新对话」(not "New Chat"). */
-    suspend fun createConversation(title: String = "新对话"): AiChatConversation
+    /**
+     * SPEC-277: 标题由调用方按当前语言传入（英文 `New Conversation` / 中文「新对话」），
+     * 不再写死中文默认值。
+     */
+    suspend fun createConversation(title: String): AiChatConversation
     suspend fun saveMessage(
         conversationId: String,
         role: String,

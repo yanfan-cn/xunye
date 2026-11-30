@@ -1,6 +1,8 @@
 package io.legado.app.ui.browser.video
 
 import org.json.JSONObject
+import io.legado.app.R
+import splitties.init.appCtx
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -23,7 +25,7 @@ object BrowserWebMediaBridge {
         private set
 
     @Volatile
-    var title: String = "视频播放中"
+    var title: String = appCtx.getString(R.string.x_browser_d_video_playing)
         private set
 
     @Volatile
@@ -50,7 +52,9 @@ object BrowserWebMediaBridge {
         playing = true
         durationMs = (durationSec * 1000.0).toLong().coerceAtLeast(0L)
         title = pageTitle.trim().ifBlank {
-            mediaUrl.substringAfterLast('/').substringBefore('?').ifBlank { "视频播放中" }
+            mediaUrl.substringAfterLast('/').substringBefore('?').ifBlank {
+                appCtx.getString(R.string.x_browser_d_video_playing)
+            }
         }
         // documentUrl kept for future diagnostics; unused for control.
         @Suppress("UNUSED_VARIABLE")

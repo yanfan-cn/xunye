@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserClipboardUrl
 import io.legado.app.browser.engine.BrowserNtpPrefs
 import io.legado.app.browser.engine.BrowserNtpSearchRows
@@ -290,7 +292,10 @@ fun PhoneNtpSearchOverlay(
                     decorationBox = { inner ->
                         if (query.isEmpty()) {
                             Text(
-                                "在 ${engine.displayName} 中搜索或输入网址",
+                                stringResource(
+                                    R.string.x_browser_a_search_hint,
+                                    engine.displayName,
+                                ),
                                 color = secondary,
                                 fontSize = 14.sp,
                                 maxLines = 1,
@@ -411,7 +416,7 @@ private fun SearchSuggestRow(
         ) {
             SymbolIcon(
                 Symbols.NorthWest,
-                contentDescription = "填入搜索框",
+                contentDescription = stringResource(R.string.x_browser_c_fill_search_box),
                 tint = secondary,
                 modifier = Modifier.size(18.dp),
             )

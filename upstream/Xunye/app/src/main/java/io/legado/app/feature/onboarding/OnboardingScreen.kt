@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +17,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -37,6 +44,8 @@ import io.legado.app.ui.config.themeConfig.ThemeModeSelector
 import io.legado.app.ui.theme.ChromeSurfaceStyle
 import io.legado.app.ui.theme.ChromeSurfaceStylePolicy
 import io.legado.app.ui.theme.LegadoTheme
+import io.legado.app.ui.widget.components.alert.AppAlertDialog
+import io.legado.app.ui.widget.components.button.series.MediumPlainButton
 import io.legado.app.ui.widget.components.button.series.MediumTonalButton
 import io.legado.app.ui.widget.components.icon.Symbols
 import io.legado.app.ui.widget.components.SplicedColumnGroup
@@ -54,6 +63,7 @@ fun OnboardingScreen(
     val configuration = LocalConfiguration.current
     val isTablet = remember(configuration) { BrowserFormFactor.isTablet(configuration) }
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var languagePicker by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -98,10 +108,19 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            contentAlignment = Alignment.CenterEnd,
         ) {
+            // SPEC-275: 第一页左下角语言入口；标签固定为 Language，不随语言翻译。
+            if (state.page == 0) {
+                MediumPlainButton(
+                    onClick = { languagePicker = true },
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    icon = Symbols.Language,
+                    text = "Language",
+                )
+            }
             MediumTonalButton(
                 onClick = { onIntent(OnboardingIntent.Next) },
+                modifier = Modifier.align(Alignment.CenterEnd),
                 text = nextButtonText(state.page, state.pageCount),
                 icon = if (state.page >= state.pageCount - 1) {
                     Symbols.Check
@@ -111,6 +130,54 @@ fun OnboardingScreen(
             )
         }
     }
+
+    if (languagePicker) {
+        LanguagePickerDialog(
+            language = state.language,
+            onSelect = { value ->
+                languagePicker = false
+                if (value != state.language) onIntent(OnboardingIntent.SetLanguage(value))
+            },
+            onDismiss = { languagePicker = false },
+        )
+    }
+}
+
+@Composable
+private fun LanguagePickerDialog(
+    language: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val labels = stringArrayResource(R.array.language)
+    val values = stringArrayResource(R.array.language_value)
+    AppAlertDialog(
+        show = true,
+        onDismissRequest = onDismiss,
+        title = "Language",
+        confirmText = stringResource(R.string.cancel),
+        onConfirm = onDismiss,
+        content = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                values.forEachIndexed { index, value ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(value) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = language == value,
+                            onClick = { onSelect(value) },
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = labels.getOrNull(index) ?: value)
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable

@@ -1,6 +1,8 @@
 package io.legado.app.browser.engine
 
+import io.legado.app.R
 import org.json.JSONArray
+import splitties.init.appCtx
 import org.json.JSONObject
 import java.io.File
 
@@ -262,7 +264,9 @@ object BrowseStoreBackup {
                 add(
                     BrowseStore.Folder(
                         id = id,
-                        name = o.optString("name", "未命名文件夹"),
+                        name = o.optString("name").ifBlank {
+                            appCtx.getString(R.string.x_engine_unnamed_folder)
+                        },
                         order = o.optInt("order", i),
                         parentId = o.optString("parentId", ""),
                     ),

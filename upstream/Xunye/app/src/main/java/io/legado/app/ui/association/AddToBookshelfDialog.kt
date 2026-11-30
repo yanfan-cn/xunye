@@ -64,7 +64,7 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
     override fun onFragmentCreated(view: View, savedInstanceState: Bundle?) {
         val bookUrl = arguments?.getString("bookUrl")
         if (bookUrl.isNullOrBlank()) {
-            toastOnUi("url不能为空")
+            toastOnUi(getString(R.string.x_finish_a_url_required))
             dismiss()
             return
         }
@@ -108,10 +108,14 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
         fun load(bookUrl: String, success: (book: Book) -> Unit) {
             execute {
                 appDb.bookDao.getBook(bookUrl)?.let {
-                    throw NoStackTraceException("${it.name} 已在书架")
+                    throw NoStackTraceException(
+                        context.getString(R.string.x_finish_a_already_in_bookshelf, it.name)
+                    )
                 }
                 val baseUrl = NetworkUtils.getBaseUrl(bookUrl)
-                    ?: throw NoStackTraceException("书籍地址格式不对")
+                    ?: throw NoStackTraceException(
+                        context.getString(R.string.x_finish_a_book_url_invalid)
+                    )
                 val urlMatch = AnalyzeUrl.paramPattern.find(bookUrl)
                 if (urlMatch != null) {
                     val origin = GSON.fromJsonObject<AnalyzeUrl.UrlOption>(
@@ -142,7 +146,9 @@ class AddToBookshelfDialog() : BaseDialogFragment(R.layout.dialog_add_to_bookshe
                     } catch (_: Exception) {
                     }
                 }
-                throw NoStackTraceException("未找到匹配书源")
+                throw NoStackTraceException(
+                    context.getString(R.string.x_finish_a_no_matching_source)
+                )
             }.onError {
                 AppLog.put("添加书籍 $bookUrl 出错", it)
                 loadErrorLiveData.postValue(it.localizedMessage)

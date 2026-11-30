@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import com.script.buildScriptBindings
 import com.script.rhino.RhinoScriptEngine
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.BookSourceType
@@ -126,11 +127,11 @@ fun Book.getBookTypeName(): String {
         isUmd        -> "UMD"
         isPdf        -> "PDF"
         isMobi       -> "MOBI"
-        isAudio      -> "有声书"
-        isImage      -> "漫画"
-        isOnLineTxt  -> "小说"
-        isWebFile    -> "网页文件"
-        else         -> "未知类型"
+        isAudio      -> appCtx.getString(R.string.x_infra_book_type_audio)
+        isImage      -> appCtx.getString(R.string.x_infra_book_type_comic)
+        isOnLineTxt  -> appCtx.getString(R.string.x_infra_book_type_novel)
+        isWebFile    -> appCtx.getString(R.string.x_infra_book_type_web_file)
+        else         -> appCtx.getString(R.string.x_infra_book_type_unknown)
     }
 }
 
@@ -213,7 +214,7 @@ fun Book.getLocalUri(): Uri {
         val treeFileDoc = FileDoc.fromUri(treeUri, true)
 
         if (!treeFileDoc.exists()) {
-            appCtx.toastOnUi("书籍保存目录失效，请重新设置！")
+            appCtx.toastOnUi(R.string.x_infra_book_save_dir_invalid)
         } else {
             val fileDoc = treeFileDoc.find(originName, 5, 100)
             if (fileDoc != null) {
@@ -355,7 +356,8 @@ fun Book.upKind() {
     if (isLocal) {
         // 添加格式
         val typeName = getBookTypeName()
-        if (typeName != "未知类型" && !kinds.contains(typeName)) {
+        val unknownTypeName = appCtx.getString(R.string.x_infra_book_type_unknown)
+        if (typeName != unknownTypeName && !kinds.contains(typeName)) {
             kinds.add(0, typeName)
         }
         // 添加大小

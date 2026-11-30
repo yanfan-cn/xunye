@@ -1,6 +1,7 @@
 package io.legado.app.model.remote
 
 import android.net.Uri
+import io.legado.app.R
 import io.legado.app.constant.AppPattern.archiveFileRegex
 import io.legado.app.constant.AppPattern.bookFileRegex
 import io.legado.app.constant.BookType
@@ -17,6 +18,7 @@ import io.legado.app.utils.NetworkUtils
 import io.legado.app.utils.isContentScheme
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.GlobalContext
+import splitties.init.appCtx
 
 class RemoteBookWebDav(
     val rootBookUrl: String,
@@ -35,7 +37,7 @@ class RemoteBookWebDav(
 
     @Throws(Exception::class)
     override suspend fun getRemoteBookList(path: String): MutableList<RemoteBook> {
-        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException(appCtx.getString(R.string.x_infra_network_unavailable))
         val remoteBooks = mutableListOf<RemoteBook>()
         //读取文件列表
         val remoteWebDavFileList: List<WebDavFile> = WebDav(path, authorization).listFiles()
@@ -53,7 +55,7 @@ class RemoteBookWebDav(
     }
 
     override suspend fun getRemoteBook(path: String): RemoteBook? {
-        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException(appCtx.getString(R.string.x_infra_network_unavailable))
         val webDavFile = WebDav(path, authorization).getWebDavFile()
             ?: return null
         return RemoteBook(webDavFile)
@@ -61,8 +63,10 @@ class RemoteBookWebDav(
 
     override suspend fun downloadRemoteBook(remoteBook: RemoteBook): Uri {
         otherSettingsGateway.currentSettings.defaultBookTreeUri
-            ?: throw NoStackTraceException("没有设置书籍保存位置!")
-        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+            ?: throw NoStackTraceException(
+                appCtx.getString(R.string.x_infra_book_save_path_not_set)
+            )
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException(appCtx.getString(R.string.x_infra_network_unavailable))
         val webdav = WebDav(remoteBook.path, authorization)
         return webdav.downloadInputStream().let { inputStream ->
             LocalBook.saveBookFile(inputStream, remoteBook.filename)
@@ -70,7 +74,7 @@ class RemoteBookWebDav(
     }
 
     override suspend fun upload(book: Book) {
-        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException(appCtx.getString(R.string.x_infra_network_unavailable))
         val localBookUri = Uri.parse(book.bookUrl)
         val putUrl = "$rootBookUrl${book.originName}"
         val webDav = WebDav(putUrl, authorization)
@@ -86,7 +90,7 @@ class RemoteBookWebDav(
     }
 
     override suspend fun delete(remoteBookUrl: String) {
-        if (!NetworkUtils.isAvailable()) throw NoStackTraceException("网络不可用")
+        if (!NetworkUtils.isAvailable()) throw NoStackTraceException(appCtx.getString(R.string.x_infra_network_unavailable))
         WebDav(remoteBookUrl, authorization).delete()
     }
 

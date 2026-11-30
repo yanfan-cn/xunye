@@ -2,6 +2,7 @@ package io.legado.app.data.entities
 
 import android.content.Context
 import android.os.Parcelable
+import androidx.annotation.StringRes
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -42,6 +43,27 @@ data class BookGroup(
         const val IdReadFinished = -22L
         const val IdReadFinishedUpdate = -23L
         const val IdReadFinishedComplete = -24L
+
+        /**
+         * SPEC-276: 内置分组 id → 名称字符串资源；用户自建分组返回 null。
+         */
+        @StringRes
+        fun builtInNameRes(groupId: Long): Int? = when (groupId) {
+            IdAll -> R.string.all
+            IdAudio -> R.string.audio
+            IdLocal -> R.string.local
+            IdNetNone -> R.string.net_no_group
+            IdLocalNone -> R.string.local_no_group
+            IdManga -> R.string.manga
+            IdText -> R.string.noval
+            IdError -> R.string.update_book_fail
+            IdReading -> R.string.is_reading
+            IdUnread -> R.string.is_unread
+            IdReadFinished -> R.string.is_read_finished
+            IdReadFinishedUpdate -> R.string.is_read_finished_update
+            IdReadFinishedComplete -> R.string.is_read_finished_complete
+            else -> null
+        }
     }
 
     data class GroupNameInfo(
@@ -50,22 +72,14 @@ data class BookGroup(
     )
 
     fun getManageName(context: Context): GroupNameInfo {
-        return when (groupId) {
-            IdAll -> GroupNameInfo(groupName, context.getString(R.string.all))
-            IdAudio -> GroupNameInfo(groupName, context.getString(R.string.audio))
-            IdLocal -> GroupNameInfo(groupName, context.getString(R.string.local))
-            IdNetNone -> GroupNameInfo(groupName, context.getString(R.string.net_no_group))
-            IdLocalNone -> GroupNameInfo(groupName, context.getString(R.string.local_no_group))
-            IdManga -> GroupNameInfo(groupName, context.getString(R.string.manga))
-            IdText -> GroupNameInfo(groupName, context.getString(R.string.noval))
-            IdError -> GroupNameInfo(groupName, context.getString(R.string.update_book_fail))
-            IdReading -> GroupNameInfo(groupName, context.getString(R.string.is_reading))
-            IdUnread -> GroupNameInfo(groupName, context.getString(R.string.is_unread))
-            IdReadFinished -> GroupNameInfo(groupName, context.getString(R.string.is_read_finished))
-            IdReadFinishedUpdate -> GroupNameInfo(groupName, context.getString(R.string.is_read_finished_update))
-            IdReadFinishedComplete -> GroupNameInfo(groupName, context.getString(R.string.is_read_finished_complete))
-            else -> GroupNameInfo(groupName)
-        }
+        return GroupNameInfo(groupName, builtInNameRes(groupId)?.let(context::getString))
+    }
+
+    /**
+     * SPEC-276: 内置分组名按当前语言显示；用户自建分组（groupId > 0）保持用户输入的名称。
+     */
+    fun getDisplayName(context: Context): String {
+        return builtInNameRes(groupId)?.let(context::getString) ?: groupName
     }
 
     fun getRealBookSort(defaultBookSort: Int): Int {

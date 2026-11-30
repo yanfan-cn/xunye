@@ -62,7 +62,7 @@ fun ConfigNavScreen(
                         onClick = onOpenSoftwareUpdate,
                     )
                     ClickableSettingItem(
-                        title = "浏览器",
+                        title = stringResource(R.string.browser),
                         onClick = onNavigateToBrowser
                     )
                     ClickableSettingItem(

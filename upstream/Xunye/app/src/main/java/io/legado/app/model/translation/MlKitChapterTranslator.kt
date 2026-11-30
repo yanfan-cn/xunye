@@ -6,7 +6,9 @@ import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
+import io.legado.app.R
 import kotlinx.coroutines.suspendCancellableCoroutine
+import splitties.init.appCtx
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -28,8 +30,8 @@ object MlKitChapterTranslator {
                 tag == "en" || tag.startsWith("en") -> TranslateLanguage.ENGLISH
                 tag == "ja" || tag.startsWith("ja") -> TranslateLanguage.JAPANESE
                 tag == "und" -> guessSourceFromScript(sample)
-                    ?: error("无法识别语种。端上翻译仅支持英语或日语译为简体中文。")
-                else -> error("当前语种「$tag」不受支持。端上翻译仅支持英语或日语译为简体中文。")
+                    ?: error(appCtx.getString(R.string.x_misc_translation_lang_undetectable))
+                else -> error(appCtx.getString(R.string.x_misc_translation_lang_unsupported, tag))
             }
             translateChunks(text, source)
         }

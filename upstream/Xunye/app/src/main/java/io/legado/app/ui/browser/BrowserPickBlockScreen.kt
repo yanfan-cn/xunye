@@ -21,8 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowserShieldPrefs
 import io.legado.app.ui.theme.adaptiveContentPadding
 import io.legado.app.ui.widget.components.AppScaffold
@@ -75,7 +77,11 @@ private fun BrowserPickBlockBody(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             GlassMediumFlexibleTopAppBar(
-                title = if (selecting) "已选 ${selected.size}" else "点选屏蔽",
+                title = if (selecting) {
+                    stringResource(R.string.x_browser_a_selected_count, selected.size)
+                } else {
+                    stringResource(R.string.x_browser_a_pick_block)
+                },
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
                     TopBarNavigationButton(
@@ -94,7 +100,7 @@ private fun BrowserPickBlockBody(
                         TopBarActionButton(
                             onClick = {
                                 if (selected.isEmpty()) {
-                                    context.toastOnUi("未选择规则")
+                                    context.toastOnUi(context.getString(R.string.x_browser_a_no_rule_selected))
                                     return@TopBarActionButton
                                 }
                                 val pairs = selected.map { key ->
@@ -104,10 +110,10 @@ private fun BrowserPickBlockBody(
                                 selected = emptySet()
                                 selecting = false
                                 refresh()
-                                context.toastOnUi("已删除")
+                                context.toastOnUi(context.getString(R.string.x_browser_a_deleted))
                             },
                             symbol = Symbols.Delete,
-                            contentDescription = "删除所选",
+                            contentDescription = stringResource(R.string.delete_selected),
                         )
                     } else if (hosts.isNotEmpty()) {
                         TopBarActionButton(
@@ -116,7 +122,7 @@ private fun BrowserPickBlockBody(
                                 selected = emptySet()
                             },
                             symbol = Symbols.DeleteSweep,
-                            contentDescription = "多选删除",
+                            contentDescription = stringResource(R.string.x_browser_a_multi_select),
                         )
                     }
                 },
@@ -132,10 +138,10 @@ private fun BrowserPickBlockBody(
         ) {
             if (hosts.isEmpty()) {
                 item {
-                    SplicedColumnGroup(title = "规则") {
+                    SplicedColumnGroup(title = stringResource(R.string.x_browser_a_rules)) {
                         ClickableSettingItem(
-                            title = "暂无自定义规则",
-                            description = "在浏览器工具箱点「点选屏蔽」后点选页面元素，再点确认即可添加",
+                            title = stringResource(R.string.x_browser_a_no_custom_rules),
+                            description = stringResource(R.string.x_browser_a_pick_block_hint),
                             onClick = {},
                         )
                     }
@@ -181,7 +187,7 @@ private fun BrowserPickBlockBody(
                             } else {
                                 ClickableSettingItem(
                                     title = sel,
-                                    description = "点击删除此规则",
+                                    description = stringResource(R.string.x_browser_a_delete_rule_hint),
                                     onClick = {
                                         prefs.removeRule(host, sel)
                                         refresh()
@@ -196,7 +202,7 @@ private fun BrowserPickBlockBody(
                                     refresh()
                                 },
                             ) {
-                                Text("清空该域名全部规则")
+                                Text(stringResource(R.string.x_browser_a_clear_host_rules))
                             }
                         }
                     }

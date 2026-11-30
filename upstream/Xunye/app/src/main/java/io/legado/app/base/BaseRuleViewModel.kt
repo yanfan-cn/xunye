@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.constant.AppConst
 import io.legado.app.data.repository.UploadRepository
 import io.legado.app.help.http.decompressed
@@ -169,7 +170,11 @@ abstract class BaseRuleViewModel<T : SelectableItem<ID>, Entity, ID, S : ListUiS
                     .map { ruleItemToEntity(it) }
 
                 if (rulesToExport.isEmpty()) {
-                    _eventChannel.send(BaseRuleEvent.ShowSnackbar("没有选中的规则可导出"))
+                    _eventChannel.send(
+                        BaseRuleEvent.ShowSnackbar(
+                            context.getString(R.string.x_infra_no_selected_rules)
+                        )
+                    )
                     return@launch
                 }
 
@@ -181,10 +186,16 @@ abstract class BaseRuleViewModel<T : SelectableItem<ID>, Entity, ID, S : ListUiS
                         writer.flush()
                     }
                 }
-                _eventChannel.send(BaseRuleEvent.ShowSnackbar("导出成功"))
+                _eventChannel.send(
+                    BaseRuleEvent.ShowSnackbar(context.getString(R.string.x_infra_export_success))
+                )
             } catch (e: Exception) {
                 e.printStackTrace()
-                _eventChannel.send(BaseRuleEvent.ShowSnackbar("导出失败: ${e.localizedMessage}"))
+                _eventChannel.send(
+                    BaseRuleEvent.ShowSnackbar(
+                        context.getString(R.string.x_infra_export_failed, e.localizedMessage)
+                    )
+                )
             }
         }
     }
@@ -213,15 +224,18 @@ abstract class BaseRuleViewModel<T : SelectableItem<ID>, Entity, ID, S : ListUiS
 
                 _eventChannel.send(
                     BaseRuleEvent.ShowSnackbar(
-                        message = "上传成功: $url",
-                        actionLabel = "复制链接",
+                        message = context.getString(R.string.x_infra_upload_success, url),
+                        actionLabel = context.getString(R.string.x_infra_copy_link),
                         url = url
                     )
                 )
             } catch (e: Exception) {
                 _eventChannel.send(
                     BaseRuleEvent.ShowSnackbar(
-                        message = "上传失败: ${e.localizedMessage}"
+                        message = context.getString(
+                            R.string.x_infra_upload_failed,
+                            e.localizedMessage
+                        )
                     )
                 )
             } finally {

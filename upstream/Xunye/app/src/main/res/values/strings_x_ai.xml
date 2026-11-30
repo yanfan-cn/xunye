@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: AI chat relative time / thinking card / chat errors -->
+    <string name="x_ai_just_now">Just now</string>
+    <string name="x_ai_minutes_ago">%1$d min ago</string>
+    <string name="x_ai_hours_ago">%1$d hr ago</string>
+    <string name="x_ai_days_ago">%1$d days ago</string>
+    <string name="x_ai_weeks_ago">%1$d wk ago</string>
+    <string name="x_ai_switch_model_failed">Failed to switch model</string>
+    <string name="x_ai_tool_rejected">You declined the tool calls, so I will not perform these actions. What else can I help you with?</string>
+    <string name="x_ai_request_failed">Request failed: %1$s</string>
+    <string name="x_ai_thinking_and_tools">Thinking and tools</string>
+    <string name="x_ai_tool_calls">Tool calls</string>
+    <string name="x_ai_thinking_in_progress">Thinking…</string>
+    <string name="x_ai_thinking">Thinking</string>
+    <string name="x_ai_no_output">· No output</string>
+    <string name="x_ai_tool_input">**Input:**\n</string>
+    <string name="x_ai_tool_result">**Result:**\n</string>
+</resources>

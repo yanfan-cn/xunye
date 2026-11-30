@@ -1,5 +1,6 @@
 package io.legado.app.help.readaloud.playback
 
+import io.legado.app.R
 import io.legado.app.domain.gateway.CloudTtsEngineGateway
 import io.legado.app.domain.model.readaloud.CloudTtsSynthesisRequest
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
@@ -9,6 +10,7 @@ import io.legado.app.domain.model.readaloud.CharacterPerformanceProfile
 import io.legado.app.domain.model.readaloud.ReadAloudVoice
 import io.legado.app.domain.model.readaloud.SpeechRoleType
 import io.legado.app.utils.GSON
+import splitties.init.appCtx
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,8 +22,12 @@ class CloudTtsAudioSynthesizer(
 
     suspend fun fetchVoices(engineId: String): List<CloudTtsVoiceDescriptor> =
         withContext(Dispatchers.IO) {
-            val engine = engineGateway.get(engineId) ?: error("云 TTS 引擎不存在")
-            require(engine.enabled) { "云 TTS 引擎已停用" }
+            val engine = engineGateway.get(engineId) ?: error(
+                appCtx.getString(R.string.x_readaloud_cloud_tts_engine_missing)
+            )
+            require(engine.enabled) {
+                appCtx.getString(R.string.x_readaloud_cloud_tts_engine_disabled)
+            }
             registry.get(engine.provider).fetchVoices(engine)
         }
 

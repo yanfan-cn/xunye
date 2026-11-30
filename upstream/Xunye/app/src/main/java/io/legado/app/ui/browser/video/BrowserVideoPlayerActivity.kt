@@ -8,11 +8,13 @@ import android.content.pm.ActivityInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Rational
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.devbrackets.android.exomedia.ui.widget.VideoView
@@ -28,7 +30,8 @@ import io.legado.app.utils.keepScreenOn
 class BrowserVideoPlayerActivity : BaseComposeActivity() {
 
     private var videoView: VideoView? = null
-    private var offer: BrowserVideoOffer? = null
+    private var offer by mutableStateOf<BrowserVideoOffer?>(null)
+    private var externalLaunch by mutableStateOf(false)
     private var autoPip: Boolean = false
     private var enteredAutoPip: Boolean = false
     private var inPipMode by mutableStateOf(false)
@@ -39,10 +42,16 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        offer = readOffer(intent) ?: BrowserVideoOfferBus.offer.value
+        externalLaunch = intent?.action == Intent.ACTION_VIEW && intent?.data != null
+        offer = readOffer(intent)
+            ?: if (externalLaunch) readExternalOffer(intent) else BrowserVideoOfferBus.offer.value
         autoPip = intent.getBooleanExtra(EXTRA_AUTO_PIP, false)
         if (offer == null) {
-            Toast.makeText(this, "无法打开视频", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                getString(R.string.x_browser_d_cannot_open_video),
+                Toast.LENGTH_SHORT,
+            ).show()
             finish()
             return
         }
@@ -51,6 +60,29 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
         BrowserVideoPlaybackService.stop(this)
         keepScreenOn(true)
         applyRotationPolicy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val nextExternal = intent.action == Intent.ACTION_VIEW && intent.data != null
+        val next = readOffer(intent)
+            ?: if (nextExternal) readExternalOffer(intent) else BrowserVideoOfferBus.offer.value
+        if (next == null) {
+            Toast.makeText(
+                this,
+                getString(R.string.x_browser_d_cannot_open_video),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        externalLaunch = nextExternal
+        autoPip = false
+        enteredAutoPip = false
+        videoAspectRatio = null
+        runCatching { videoView?.pause() }
+        BrowserVideoPlaybackService.stop(this)
+        offer = next
     }
 
     override fun onResume() {
@@ -78,32 +110,35 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
     @Composable
     override fun Content() {
         val currentOffer = offer ?: return
-        BrowserVideoPlayerScreen(
-            offer = currentOffer,
-            inPipMode = inPipMode,
-            onClose = { finish() },
-            onPrepared = {
-                if (autoPip && !enteredAutoPip) {
-                    enteredAutoPip = true
-                    enterPipMode()
-                }
-            },
-            onVideoViewReady = { vv ->
-                videoView = vv
-                BrowserVideoPlayerBridge.attach(vv)
-            },
-            onBackgroundService = { playing, title ->
-                if (playing) {
-                    BrowserVideoPlaybackService.start(this, title)
-                } else {
-                    BrowserVideoPlaybackService.stop(this)
-                }
-            },
-            onPlayingChanged = { playing ->
-                pipPlaying = playing
-                updatePipActions(playing)
-            },
-        )
+        key(currentOffer.url) {
+            BrowserVideoPlayerScreen(
+                offer = currentOffer,
+                inPipMode = inPipMode,
+                playlistEnabled = !externalLaunch,
+                onClose = { finish() },
+                onPrepared = {
+                    if (autoPip && !enteredAutoPip) {
+                        enteredAutoPip = true
+                        enterPipMode()
+                    }
+                },
+                onVideoViewReady = { vv ->
+                    videoView = vv
+                    BrowserVideoPlayerBridge.attach(vv)
+                },
+                onBackgroundService = { playing, title ->
+                    if (playing) {
+                        BrowserVideoPlaybackService.start(this, title)
+                    } else if (!BrowserVideoPlaybackService.isAudioOnlyActive()) {
+                        BrowserVideoPlaybackService.stop(this)
+                    }
+                },
+                onPlayingChanged = { playing ->
+                    pipPlaying = playing
+                    updatePipActions(playing)
+                },
+            )
+        }
     }
 
     override fun onUserLeaveHint() {
@@ -113,13 +148,20 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
 
     override fun onStop() {
         super.onStop()
+        // SPEC-283: “听视频” explicitly survives leaving the player/App.
+        if (BrowserVideoPlaybackService.isAudioOnlyActive()) {
+            runCatching { videoView?.pause() }
+            return
+        }
         // SPEC-188: leaving the player (Home / multi-task) stops video unless in PiP.
         if (isChangingConfigurations) return
         if (inPipMode || isInPictureInPictureMode) {
             if (videoView?.isPlaying == true) {
                 BrowserVideoPlaybackService.start(
                     this,
-                    offer?.title?.ifBlank { "视频播放中" } ?: "视频播放中",
+                    offer?.title?.ifBlank {
+                        getString(R.string.x_browser_d_video_playing)
+                    } ?: getString(R.string.x_browser_d_video_playing),
                 )
             }
             return
@@ -140,7 +182,9 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
             it.release()
         }
         videoView = null
-        BrowserVideoPlaybackService.stop(this)
+        if (!BrowserVideoPlaybackService.isAudioOnlyActive()) {
+            BrowserVideoPlaybackService.stop(this)
+        }
         keepScreenOn(false)
         super.onDestroy()
     }
@@ -171,13 +215,13 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
     // SPEC-145 R4: 播放器 Screen 需要触发 PIP。
     internal fun enterPipMode() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            Toast.makeText(this, "??????????", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.x_browser_d_pip_unsupported), Toast.LENGTH_SHORT).show()
             return
         }
         runCatching {
             enterPictureInPictureMode(buildPipParams(videoView?.isPlaying == true, videoAspectRatio))
         }.onFailure {
-            Toast.makeText(this, "???????", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.x_browser_d_pip_failed), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -227,6 +271,40 @@ class BrowserVideoPlayerActivity : BaseComposeActivity() {
         }
         return builder.build()
     }
+
+    private fun readExternalOffer(intent: Intent): BrowserVideoOffer? {
+        if (intent.action != Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        val scheme = uri.scheme?.lowercase().orEmpty()
+        if (scheme !in setOf("http", "https", "content", "file")) return null
+        val mime = intent.type.orEmpty()
+        val title = intent.getStringExtra(Intent.EXTRA_TITLE)
+            ?.takeIf { it.isNotBlank() }
+            ?: queryDisplayName(uri)
+            ?: uri.lastPathSegment
+            ?: getString(R.string.x_browser_d_video_playing)
+        val isHls = mime.contains("mpegurl", ignoreCase = true) ||
+            uri.toString().contains(".m3u8", ignoreCase = true)
+        return BrowserVideoOffer(
+            url = uri.toString(),
+            pageUrl = "",
+            title = title,
+            isHls = isHls,
+        )
+    }
+
+    private fun queryDisplayName(uri: android.net.Uri): String? = runCatching {
+        contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            cursor.getString(0)?.takeIf { it.isNotBlank() }
+        }
+    }.getOrNull()
 
     companion object {
         const val EXTRA_URL = "video_url"

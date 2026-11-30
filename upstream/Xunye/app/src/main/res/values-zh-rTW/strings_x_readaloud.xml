@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 批次 2：朗读 / TTS 界面、服务与云 TTS 引擎（简体中文回退） -->
+    <!-- TTS 缓存 -->
+    <string name="x_readaloud_cache_detail_text">分片文字:\n%1$s\n\n</string>
+    <string name="x_readaloud_cache_detail_size">檔案大小: %1$s\n</string>
+    <string name="x_readaloud_cache_detail_created">建立時間: %1$s\n</string>
+    <string name="x_readaloud_cache_detail_name">檔名: %1$s.mp3</string>
+    <string name="x_readaloud_cache_deleted">已刪除</string>
+    <string name="x_readaloud_cache_cleared">快取已清除</string>
+
+    <!-- 播放 / 服务 -->
+    <string name="x_readaloud_system_engine_tip">選擇手機廠商自帶的語音引擎（預設為安卓TTS），並選擇應用範圍為全域性。</string>
+    <string name="x_readaloud_start_service_failed">啟動朗讀服務出錯\n%1$s</string>
+    <string name="x_readaloud_audio_focus_failed">未獲取到音訊焦點</string>
+    <string name="x_readaloud_playback_repeated_error">朗讀連續5次錯誤, 最後一次錯誤程式碼(%1$s)</string>
+
+    <!-- 云 TTS 通用 -->
+    <string name="x_readaloud_error_empty_text">朗讀文字不能為空</string>
+    <string name="x_readaloud_cloud_tts_engine_unsupported">不支援的雲 TTS 引擎：%1$s</string>
+    <string name="x_readaloud_cloud_tts_http_failed">%1$s 請求失敗：HTTP %2$d</string>
+    <string name="x_readaloud_cloud_tts_http_failed_detail">%1$s 請求失敗：HTTP %2$d：%3$s</string>
+    <string name="x_readaloud_cloud_tts_engine_missing">雲 TTS 引擎不存在</string>
+    <string name="x_readaloud_cloud_tts_engine_disabled">雲 TTS 引擎已停用</string>
+
+    <!-- 阿里云百炼 -->
+    <string name="x_readaloud_provider_alibaba">阿里雲百鍊 TTS</string>
+    <string name="x_readaloud_provider_alibaba_audio_download">阿里雲百鍊音訊下載</string>
+    <string name="x_readaloud_alibaba_api_key_required">阿里雲百鍊 API Key 不能為空</string>
+    <string name="x_readaloud_alibaba_model_required">阿里雲 TTS 模型不能為空</string>
+    <string name="x_readaloud_alibaba_no_audio">阿里雲百鍊 TTS 沒有返回音訊資料</string>
+
+    <!-- Amazon Polly -->
+    <string name="x_readaloud_aws_format_unsupported">Amazon Polly 不支援音訊格式：%1$s</string>
+    <string name="x_readaloud_aws_no_audio">Amazon Polly 沒有返回音訊資料</string>
+    <string name="x_readaloud_aws_access_key_required">AWS Access Key ID 不能為空</string>
+    <string name="x_readaloud_aws_secret_key_required">AWS Secret Access Key 不能為空</string>
+    <string name="x_readaloud_aws_region_required">AWS 區域不能為空</string>
+
+    <!-- Azure Speech -->
+    <string name="x_readaloud_azure_key_required">Azure Speech Key 不能為空</string>
+    <string name="x_readaloud_azure_voice_required">Azure 音色不能為空</string>
+    <string name="x_readaloud_azure_no_audio">Azure Speech 沒有返回音訊資料</string>
+    <string name="x_readaloud_azure_region_required">Azure 區域不能為空</string>
+
+    <!-- Gemini -->
+    <string name="x_readaloud_gemini_key_required">Gemini API Key 不能為空</string>
+    <string name="x_readaloud_gemini_model_required">Gemini TTS 模型不能為空</string>
+    <string name="x_readaloud_gemini_no_audio">Gemini TTS 沒有返回音訊資料</string>
+
+    <!-- MiMo -->
+    <string name="x_readaloud_mimo_key_required">MiMo API Key 不能為空</string>
+    <string name="x_readaloud_mimo_model_required">MiMo 模型不能為空</string>
+    <string name="x_readaloud_mimo_no_audio">MiMo TTS 沒有返回音訊資料</string>
+    <string name="x_readaloud_mimo_default_voice">MiMo 預設</string>
+
+    <!-- OpenAI -->
+    <string name="x_readaloud_openai_key_required">OpenAI API Key 不能為空</string>
+    <string name="x_readaloud_openai_model_required">OpenAI TTS 模型不能為空</string>
+    <string name="x_readaloud_openai_voice_required">OpenAI 音色不能為空</string>
+    <string name="x_readaloud_openai_speed_range">OpenAI TTS 速度必須在 0.25 到 4.0 之間</string>
+    <string name="x_readaloud_openai_format_unsupported">OpenAI TTS 不支援音訊格式：%1$s</string>
+    <string name="x_readaloud_openai_no_audio">OpenAI TTS 沒有返回音訊資料</string>
+
+    <!-- 火山引擎 -->
+    <string name="x_readaloud_provider_volcengine">火山引擎 TTS</string>
+    <string name="x_readaloud_volc_app_id_required">火山引擎 App ID 不能為空</string>
+    <string name="x_readaloud_volc_access_token_required">火山引擎 Access Token 不能為空</string>
+    <string name="x_readaloud_volc_speed_range">火山引擎語速必須在 0.2 到 3.0 之間</string>
+    <string name="x_readaloud_volc_pitch_range">火山引擎音調必須在 0.1 到 3.0 之間</string>
+    <string name="x_readaloud_volc_volume_range">火山引擎音量必須在 0.1 到 3.0 之間</string>
+    <string name="x_readaloud_volc_format_unsupported">火山引擎不支援音訊格式：%1$s</string>
+    <string name="x_readaloud_volc_request_failed">火山引擎 TTS 請求失敗（%1$d）：%2$s</string>
+    <string name="x_readaloud_volc_no_audio">火山引擎 TTS 沒有返回音訊資料</string>
+    <string name="x_readaloud_volc_voice_general_female">通用女聲</string>
+    <string name="x_readaloud_volc_voice_general_male">通用男聲</string>
+</resources>

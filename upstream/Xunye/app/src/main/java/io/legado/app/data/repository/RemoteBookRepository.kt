@@ -1,5 +1,6 @@
 package io.legado.app.data.repository
 
+import io.legado.app.R
 import io.legado.app.constant.AppConst
 import io.legado.app.constant.BookType
 import io.legado.app.constant.PreferKey
@@ -19,6 +20,7 @@ import io.legado.app.model.remote.RemoteBook
 import io.legado.app.model.remote.RemoteBookWebDav
 import io.legado.app.utils.isContentScheme
 import kotlinx.coroutines.flow.Flow
+import splitties.init.appCtx
 
 class RemoteBookRepository(
     private val appDb: AppDatabase
@@ -48,7 +50,8 @@ class RemoteBookRepository(
     suspend fun refreshLocalBook(book: Book): Boolean {
         if (!book.isLocal) return false
         val remoteUrl = book.getRemoteUrl() ?: return false
-        val webDav = getWebDav(book) ?: throw NoStackTraceException("webDav没有配置")
+        val webDav = getWebDav(book)
+            ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_webdav_not_configured))
         val remoteBook = webDav.getRemoteBook(remoteUrl)
         if (remoteBook == null) {
             book.origin = BookType.localTag
@@ -64,13 +67,17 @@ class RemoteBookRepository(
     }
 
     suspend fun syncBookFromRemote(book: Book): Book {
-        val remoteUrl = book.getRemoteUrl() ?: throw NoStackTraceException("不是远程书籍")
-        val webDav = getWebDav(book) ?: throw NoStackTraceException("webDav没有配置")
+        val remoteUrl = book.getRemoteUrl()
+            ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_not_remote_book))
+        val webDav = getWebDav(book)
+            ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_webdav_not_configured))
         val remoteBook =
-            webDav.getRemoteBook(remoteUrl) ?: throw NoStackTraceException("远程文件不存在")
+            webDav.getRemoteBook(remoteUrl)
+                ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_remote_file_missing))
         val downloadBookUri = webDav.downloadRemoteBook(remoteBook)
         val importedBooks = LocalBook.importFiles(downloadBookUri)
-        val newBook = importedBooks.firstOrNull() ?: throw NoStackTraceException("导入失败")
+        val newBook = importedBooks.firstOrNull()
+            ?: throw NoStackTraceException(appCtx.getString(R.string.x_infra_import_failed))
         newBook.durChapterIndex = book.durChapterIndex
         newBook.durChapterPos = book.durChapterPos
         newBook.order = book.order
@@ -79,7 +86,10 @@ class RemoteBookRepository(
     }
 
     suspend fun uploadBook(book: Book) {
-        val webDav = getWebDav(book) ?: throw NoStackTraceException("未配置webDav")
+        val webDav = getWebDav(book)
+            ?: throw NoStackTraceException(
+                appCtx.getString(R.string.x_infra_webdav_not_configured_upload)
+            )
         webDav.upload(book)
         book.lastCheckTime = System.currentTimeMillis()
     }

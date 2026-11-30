@@ -2,6 +2,7 @@ package io.legado.app.ui.book.cache.manage
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -527,16 +528,20 @@ class BookCacheManageViewModel(
         return when (progress.phase) {
             CacheChapterProgressPhase.CONTENT -> {
                 if (progress.completed >= progress.total && progress.total > 0) {
-                    progress.fraction to "正文已下载"
+                    progress.fraction to context.getString(R.string.x_book_import_content_downloaded)
                 } else {
-                    null to "下载正文"
+                    null to context.getString(R.string.x_book_import_downloading_content)
                 }
             }
             CacheChapterProgressPhase.IMAGES -> {
                 if (progress.total <= 0) {
-                    null to "下载图片"
+                    null to context.getString(R.string.x_book_import_downloading_images)
                 } else {
-                    progress.fraction to "图片 ${progress.completed}/${progress.total}"
+                    progress.fraction to context.getString(
+                        R.string.x_book_import_images_progress,
+                        progress.completed,
+                        progress.total
+                    )
                 }
             }
         }
@@ -629,12 +634,27 @@ class BookCacheManageViewModel(
         }.onSuccess { countOrNull ->
             val count = countOrNull ?: return@onSuccess
             if (count > 0) {
-                _effects.tryEmit(BookCacheManageEffect.ShowMessage("已加入缓存队列: $count 章"))
+                _effects.tryEmit(
+                    BookCacheManageEffect.ShowMessage(
+                        context.getString(R.string.x_book_import_cache_queue_added, count)
+                    )
+                )
             } else {
-                _effects.tryEmit(BookCacheManageEffect.ShowMessage("没有可缓存的章节"))
+                _effects.tryEmit(
+                    BookCacheManageEffect.ShowMessage(
+                        context.getString(R.string.x_book_detail_no_chapters_to_cache)
+                    )
+                )
             }
         }.onError {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("加入缓存队列失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_import_cache_queue_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             refreshAllRuntimeDownloadStatuses()
         }
@@ -653,12 +673,27 @@ class BookCacheManageViewModel(
         }.onSuccess { countOrNull ->
             val count = countOrNull ?: return@onSuccess
             if (count > 0) {
-                _effects.tryEmit(BookCacheManageEffect.ShowMessage("已加入缓存队列: $count 章"))
+                _effects.tryEmit(
+                    BookCacheManageEffect.ShowMessage(
+                        context.getString(R.string.x_book_import_cache_queue_added, count)
+                    )
+                )
             } else {
-                _effects.tryEmit(BookCacheManageEffect.ShowMessage("没有可缓存的章节"))
+                _effects.tryEmit(
+                    BookCacheManageEffect.ShowMessage(
+                        context.getString(R.string.x_book_detail_no_chapters_to_cache)
+                    )
+                )
             }
         }.onError {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("加入缓存队列失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_import_cache_queue_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             scheduleImmediateRuntimeStatusRefresh(bookUrl)
         }
@@ -797,9 +832,20 @@ class BookCacheManageViewModel(
             CacheBook.removeAwait(context, bookUrl)
             clearBookCacheUseCase.execute(bookUrl)
         }.onSuccess {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("缓存已删除"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(R.string.x_book_import_cache_deleted)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("删除缓存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_import_delete_cache_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             scheduleBookReload(bookUrl, debounceMillis = 0)
         }
@@ -814,9 +860,20 @@ class BookCacheManageViewModel(
             true
         }.onSuccess { enqueued ->
             if (!enqueued) return@onSuccess
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("章节已加入缓存队列"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(R.string.x_book_import_chapter_cache_queued)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("章节缓存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_import_chapter_cache_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             scheduleImmediateRuntimeStatusRefresh(bookUrl)
         }
@@ -848,9 +905,20 @@ class BookCacheManageViewModel(
             true
         }.onSuccess { deleted ->
             if (!deleted) return@onSuccess
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("章节缓存已删除"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(R.string.x_book_import_chapter_cache_deleted)
+                )
+            )
         }.onError {
-            _effects.tryEmit(BookCacheManageEffect.ShowMessage("删除章节缓存失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookCacheManageEffect.ShowMessage(
+                    context.getString(
+                        R.string.x_book_import_delete_chapter_cache_failed,
+                        it.localizedMessage
+                    )
+                )
+            )
         }.onFinally {
             scheduleBookReload(bookUrl, debounceMillis = 0)
         }
@@ -867,7 +935,14 @@ class BookCacheManageViewModel(
         val pausedCount = items.sumOf { it.pausedCount }
         val errorCount = items.sumOf { it.errorCount }
         val cachedCount = items.sumOf { it.cachedCount }
-        return "下载中:$downloadingCount | 等待:$waitingCount | 暂停:$pausedCount | 失败:$errorCount | 已缓存:$cachedCount"
+        return context.getString(
+            R.string.x_book_import_download_summary,
+            downloadingCount,
+            waitingCount,
+            pausedCount,
+            errorCount,
+            cachedCount
+        )
     }
 
     private data class LoadedCacheState(

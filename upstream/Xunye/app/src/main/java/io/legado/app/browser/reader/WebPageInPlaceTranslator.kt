@@ -1,5 +1,7 @@
 package io.legado.app.browser.reader
 
+import android.os.Build
+import io.legado.app.R
 import io.legado.app.browser.engine.AwContentsHostView
 import io.legado.app.browser.engine.evalJs
 import io.legado.app.domain.gateway.TranslationSettingsGateway
@@ -7,6 +9,7 @@ import io.legado.app.domain.model.TranslationConstants
 import io.legado.app.domain.usecase.TranslateChapterUseCase
 import io.legado.app.model.translation.FoxletTranslateClient
 import io.legado.app.model.translation.GoogleTranslateClient
+import io.legado.app.model.translation.TranslationLang
 import io.legado.app.model.translation.WebPageTranslatePacker
 import io.legado.app.utils.GSON
 import io.legado.app.utils.fromJsonObject
@@ -21,6 +24,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import splitties.init.appCtx
 
 /**
  * SPEC-251/254/255/261: Chrome-like in-page webpage translate (DOM text nodes; URL unchanged).
@@ -48,7 +52,11 @@ object WebPageInPlaceTranslator : KoinComponent {
         val activeRaw = host.evalJs(WebPageInPlaceTranslateJs.IS_ACTIVE)?.trim().orEmpty()
         if (activeRaw.contains("1")) {
             host.evalJs(WebPageInPlaceTranslateJs.RESTORE)
-            return@withContext Result(ok = true, message = "已还原原文", translated = false)
+            return@withContext Result(
+                ok = true,
+                message = appCtx.getString(R.string.x_web_reader_translate_restored),
+                translated = false,
+            )
         }
         translate(host, onStatus)
     }
@@ -57,34 +65,55 @@ object WebPageInPlaceTranslator : KoinComponent {
         host: AwContentsHostView,
         onStatus: (String) -> Unit = {},
     ): Result = withContext(Dispatchers.IO) {
-        onStatus("分析页面…")
+        onStatus(appCtx.getString(R.string.x_web_reader_translate_analyzing))
         val collectRaw = withContext(Dispatchers.Main) {
             host.evalJs(WebPageInPlaceTranslateJs.COLLECT)
         }
         val meta = parseCollect(collectRaw)
-            ?: return@withContext Result(false, "无法读取页面文本")
+            ?: return@withContext Result(
+                false,
+                appCtx.getString(R.string.x_web_reader_translate_read_failed),
+            )
         when (meta.state) {
             "translated" -> {
                 withContext(Dispatchers.Main) { host.evalJs(WebPageInPlaceTranslateJs.RESTORE) }
-                return@withContext Result(true, "已还原原文", translated = false)
+                return@withContext Result(
+                    true,
+                    appCtx.getString(R.string.x_web_reader_translate_restored),
+                    translated = false,
+                )
             }
-            "empty" -> return@withContext Result(false, "页面无可翻译文本")
-            "error" -> return@withContext Result(false, meta.message.ifBlank { "页面分析失败" })
+            "empty" -> return@withContext Result(
+                false,
+                appCtx.getString(R.string.x_web_reader_translate_no_text),
+            )
+            "error" -> return@withContext Result(
+                false,
+                meta.message.ifBlank {
+                    appCtx.getString(R.string.x_web_reader_translate_analyze_failed)
+                },
+            )
         }
         if (meta.count <= 0) {
-            return@withContext Result(false, "页面无可翻译文本")
+            return@withContext Result(
+                false,
+                appCtx.getString(R.string.x_web_reader_translate_no_text),
+            )
         }
 
         val settings = settingsGateway.currentSettings
         val target = settings.targetLanguage
-        val source = FoxletTranslateClient.guessSourceLang(meta.lang, meta.sample)
-        if (FoxletTranslateClient.toFoxletTag(source) ==
-            FoxletTranslateClient.toFoxletTag(target)
+        val source = TranslationLang.guessSourceLang(meta.lang, meta.sample)
+        if (TranslationLang.toFoxletTag(source) ==
+            TranslationLang.toFoxletTag(target)
         ) {
-            return@withContext Result(false, "页面已是目标语言")
+            return@withContext Result(
+                false,
+                appCtx.getString(R.string.x_web_reader_translate_already_target),
+            )
         }
 
-        onStatus("翻译中 0/${meta.count}…")
+        onStatus(appCtx.getString(R.string.x_web_reader_translate_progress, 0, meta.count))
         val nodeBatch = 120
         var done = 0
         var failedPacks = 0
@@ -108,13 +137,15 @@ object WebPageInPlaceTranslator : KoinComponent {
                 host.evalJs(WebPageInPlaceTranslateJs.applyBatch(done, json))
             }
             done = end
-            onStatus("翻译中 $done/${meta.count}…")
+            onStatus(
+                appCtx.getString(R.string.x_web_reader_translate_progress, done, meta.count),
+            )
         }
 
         // SPEC-255: second pass — leftover Latin when targeting Chinese.
-        val targetTag = FoxletTranslateClient.toFoxletTag(target)
+        val targetTag = TranslationLang.toFoxletTag(target)
         if (targetTag.startsWith("zh")) {
-            onStatus("补译残留英文…")
+            onStatus(appCtx.getString(R.string.x_web_reader_translate_leftover))
             failedPacks += rescanLeftoverLatin(host, meta.count, source, target, onStatus)
         }
 
@@ -122,9 +153,9 @@ object WebPageInPlaceTranslator : KoinComponent {
             host.evalJs(WebPageInPlaceTranslateJs.MARK_ACTIVE)
         }
         val msg = if (failedPacks > 0) {
-            "翻译完成（$failedPacks 段曾失败/补译）"
+            appCtx.getString(R.string.x_web_reader_translate_done_failed, failedPacks)
         } else {
-            "翻译完成"
+            appCtx.getString(R.string.x_web_reader_translate_done)
         }
         Result(ok = true, message = msg, translated = true)
     }
@@ -281,23 +312,32 @@ object WebPageInPlaceTranslator : KoinComponent {
                     }.awaitAll()
                 }
             }
-            else -> {
-                val first = runCatching {
-                    FoxletTranslateClient.translateBatch(texts, source, target, onStatus)
-                }.getOrNull()
-                if (first != null && first.size == texts.size) {
-                    first.map { it.takeIf { s -> s.isNotBlank() } }
+            TranslationConstants.PROVIDER_BERGAMOT -> {
+                if (!TranslationConstants.isBergamotSupported(Build.VERSION.SDK_INT)) {
+                    onStatus(appCtx.getString(R.string.x_web_reader_translate_need_android9))
+                    List(texts.size) { null }
                 } else {
-                    onStatus("重试翻译…")
-                    val second = runCatching {
+                    val first = runCatching {
                         FoxletTranslateClient.translateBatch(texts, source, target, onStatus)
                     }.getOrNull()
-                    if (second != null && second.size == texts.size) {
-                        second.map { it.takeIf { s -> s.isNotBlank() } }
+                    if (first != null && first.size == texts.size) {
+                        first.map { it.takeIf { s -> s.isNotBlank() } }
                     } else {
-                        List(texts.size) { null }
+                        onStatus(appCtx.getString(R.string.x_web_reader_translate_retrying))
+                        val second = runCatching {
+                            FoxletTranslateClient.translateBatch(texts, source, target, onStatus)
+                        }.getOrNull()
+                        if (second != null && second.size == texts.size) {
+                            second.map { it.takeIf { s -> s.isNotBlank() } }
+                        } else {
+                            List(texts.size) { null }
+                        }
                     }
                 }
+            }
+            else -> {
+                onStatus(appCtx.getString(R.string.x_web_reader_translate_unsupported_provider))
+                List(texts.size) { null }
             }
         }
     }
@@ -361,7 +401,7 @@ object WebPageInPlaceTranslator : KoinComponent {
             }
             start = end
         }
-        if (patched > 0) onStatus("已补译 $patched 处")
+        if (patched > 0) onStatus(appCtx.getString(R.string.x_web_reader_translate_patched, patched))
         return failed
     }
 

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.util.Base64
 import android.webkit.URLUtil
 import android.webkit.WebView
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.constant.AppConst.imagePathKey
 import io.legado.app.constant.SourceType
@@ -42,7 +43,7 @@ class WebViewModel(
         execute {
             this@WebViewModel.intent = intent
             val url = intent.getStringExtra("url")
-                ?: throw NoStackTraceException("url不能为空")
+                ?: throw NoStackTraceException(context.getString(R.string.x_finish_a_url_required))
             sourceName = intent.getStringExtra("sourceName") ?: ""
             sourceOrigin = intent.getStringExtra("sourceOrigin") ?: ""
             sourceType = intent.getIntExtra("sourceType", SourceType.book)
@@ -75,12 +76,14 @@ class WebViewModel(
                 folderName = "Legado"
             )
 
-            if (!success) throw Throwable("保存到相册失败")
+            if (!success) throw Throwable(context.getString(R.string.x_finish_a_save_to_album_failed))
         }.onError {
             ACache.get().remove(imagePathKey)
-            context.toastOnUi("保存图片失败: ${it.localizedMessage}")
+            context.toastOnUi(
+                context.getString(R.string.x_finish_a_save_image_failed, it.localizedMessage)
+            )
         }.onSuccess {
-            context.toastOnUi("已保存到相册")
+            context.toastOnUi(R.string.saved_to_album)
         }
     }
 

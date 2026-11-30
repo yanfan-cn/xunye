@@ -94,14 +94,15 @@ fun HighlightRuleEditSheet(
     val initial = remember(show, rule) { rule ?: HighlightRule() }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val defaultSampleText = stringResource(R.string.x_reader_highlight_sample_text)
 
     // Rule info state
     var pattern by remember(show, rule) { mutableStateOf(initial.pattern) }
     var name by remember(show, rule) { mutableStateOf(initial.name) }
     var targetScope by remember(show, rule) { mutableIntStateOf(initial.targetScope) }
     var enabled by remember(show, rule) { mutableStateOf(initial.enabled) }
-    var sampleText by remember(show, rule) {
-        mutableStateOf(initial.sampleText.ifBlank { "她轻声说：今晚就出发。" })
+    var sampleText by remember(show, rule, defaultSampleText) {
+        mutableStateOf(initial.sampleText.ifBlank { defaultSampleText })
     }
 
     // Style state
@@ -526,7 +527,7 @@ fun HighlightRuleEditSheet(
 
             // === Section 3: Config Binding ===
             if (allConfigNames.isNotEmpty()) {
-                SectionTitle("应用排版")
+                SectionTitle(stringResource(R.string.x_reader_apply_typography))
                 LazyRow(
                     modifier = Modifier.padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -544,7 +545,7 @@ fun HighlightRuleEditSheet(
                             cornerRadius = 8.dp,
                         ) {
                             AppText(
-                                "全局",
+                                stringResource(R.string.general),
                                 style = LegadoTheme.typography.labelMedium,
                                 color = fg,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -577,9 +578,9 @@ fun HighlightRuleEditSheet(
             }
 
             // === Section 4: Font ===
-            SectionTitle("字体替换")
+            SectionTitle(stringResource(R.string.x_reader_font_replace))
             TinySwitchSettingItem(
-                title = "自定义字体",
+                title = stringResource(R.string.x_reader_custom_font),
                 checked = hasFont,
                 onCheckedChange = { hasFont = it },
             )

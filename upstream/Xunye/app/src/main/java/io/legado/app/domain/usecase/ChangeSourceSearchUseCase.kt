@@ -1,5 +1,6 @@
 package io.legado.app.domain.usecase
 
+import io.legado.app.R
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookSource
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withTimeout
+import splitties.init.appCtx
 
 sealed interface ChangeSourceSearchEvent {
     data class Started(val totalSources: Int) : ChangeSourceSearchEvent
@@ -63,7 +65,9 @@ class ChangeSourceSearchUseCase(
         val settings = changeSourceSettingsGateway.currentSettings
         val bookSourceParts = scope.getBookSourceParts()
         if (bookSourceParts.isEmpty()) {
-            throw io.legado.app.exception.NoStackTraceException("启用书源为空")
+            throw io.legado.app.exception.NoStackTraceException(
+                appCtx.getString(R.string.x_infra_no_enabled_sources)
+            )
         }
 
         val totalSources = bookSourceParts.size
@@ -340,7 +344,12 @@ class ChangeSourceSearchUseCase(
             val len = content.length
             val endTime = System.currentTimeMillis()
             book.toSearchBook().apply {
-                chapterWordCountText = "[${chapterIndex + 1}] ${title}\n字数：${len}"
+                chapterWordCountText = appCtx.getString(
+                    R.string.x_infra_chapter_word_count,
+                    chapterIndex + 1,
+                    title,
+                    len
+                )
                 chapterWordCount = len
                 respondTime = (endTime - startTime).toInt()
             }
@@ -348,8 +357,12 @@ class ChangeSourceSearchUseCase(
             if (t is CancellationException) throw t
             val endTime = System.currentTimeMillis()
             book.toSearchBook().apply {
-                chapterWordCountText =
-                    "[${chapterIndex + 1}] ${title}\n获取字数失败：${t.localizedMessage}"
+                chapterWordCountText = appCtx.getString(
+                    R.string.x_infra_chapter_word_count_failed,
+                    chapterIndex + 1,
+                    title,
+                    t.localizedMessage
+                )
                 chapterWordCount = -1
                 respondTime = (endTime - startTime).toInt()
             }

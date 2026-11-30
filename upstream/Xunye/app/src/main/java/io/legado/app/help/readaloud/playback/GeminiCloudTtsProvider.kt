@@ -1,6 +1,7 @@
 package io.legado.app.help.readaloud.playback
 
 import android.util.Base64
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -11,6 +12,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import splitties.init.appCtx
 
 internal class GeminiCloudTtsProvider : CloudTtsProvider {
     override val type = CloudTtsProviderType.GeminiTts
@@ -22,8 +24,12 @@ internal class GeminiCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.apiKey.isNotBlank()) { "Gemini API Key 不能为空" }
-        require(engine.model.isNotBlank()) { "Gemini TTS 模型不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_gemini_key_required)
+        }
+        require(engine.model.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_gemini_model_required)
+        }
         val directions = listOfNotNull(
             request.style.takeIf(String::isNotBlank),
             request.instructions.takeIf(String::isNotBlank),
@@ -64,7 +70,8 @@ internal class GeminiCloudTtsProvider : CloudTtsProvider {
             val json = JSONObject(response.requireCloudTtsSuccessful("Gemini TTS").body.string())
             val inlineData = json.optJSONArray("candidates")?.optJSONObject(0)
                 ?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)
-                ?.optJSONObject("inlineData") ?: error("Gemini TTS 没有返回音频数据")
+                ?.optJSONObject("inlineData")
+                ?: error(appCtx.getString(R.string.x_readaloud_gemini_no_audio))
             val bytes = Base64.decode(inlineData.getString("data"), Base64.DEFAULT)
             val mimeType = inlineData.optString("mimeType").lowercase()
             if (mimeType in ENCODED_AUDIO_TYPES) {

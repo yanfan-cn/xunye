@@ -3,6 +3,7 @@ package io.legado.app.browser.manga.cimoc.json
 import android.content.Context
 import com.haleydu.cimoc.App
 import com.haleydu.cimoc.core.Manga
+import io.legado.app.R
 import io.legado.app.browser.reader.WebChapterHttpFetcher
 import io.legado.app.browser.reader.WebMangaBookFactory
 import io.legado.app.browser.reader.WebMangaImageFilter
@@ -11,6 +12,7 @@ import okhttp3.Request
 import org.jsoup.Jsoup
 import java.net.URI
 import java.util.regex.Pattern
+import splitties.init.appCtx
 
 /**
  * Load TOC + chapter images via collection-B JSON CSS/regex rules (SPEC-017).
@@ -140,7 +142,11 @@ object CimocJsonMangaBridge {
                         el.select(rule.parseChapterTitle).firstOrNull()?.text()?.trim().orEmpty()
                             .ifBlank { link.text().trim() }
                     else -> link.text().trim().ifBlank { el.text().trim() }
-                }.ifBlank { href.substringAfterLast('/').ifBlank { "章节" } }
+                }.ifBlank {
+                    href.substringAfterLast('/').ifBlank {
+                        appCtx.getString(R.string.x_web_reader_chapter_default_title)
+                    }
+                }
                 out.putIfAbsent(
                     normalize(href),
                     WebChapterHttpFetcher.TocChapter(title = title, url = href),

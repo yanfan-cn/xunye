@@ -226,7 +226,9 @@ fun GroupManageSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(listData, key = { _, group -> group.groupId }) { index, group ->
+                        // SPEC-276: 内置分组显示本地化名称；用户分组保持原名（不再重复显示副标题）。
                         val manageNameInfo = remember(group) { group.getManageName(context) }
+                        val displayName = remember(group) { group.getDisplayName(context) }
                         GroupManageGridItem(
                             state = reorderableState,
                             key = group.groupId,
@@ -239,8 +241,14 @@ fun GroupManageSheet(
                                 }
                                 viewModel.upGroup(*updatedGroups.toTypedArray())
                             },
-                            title = group.groupName.ifBlank { manageNameInfo.suffix.orEmpty() },
-                            subtitle = if (group.groupName.isNotBlank()) manageNameInfo.suffix else null,
+                            title = displayName.ifBlank {
+                                manageNameInfo.suffix.orEmpty()
+                            },
+                            subtitle = if (group.groupId > 0 && group.groupName.isNotBlank()) {
+                                manageNameInfo.suffix
+                            } else {
+                                null
+                            },
                             isEnabled = group.show,
                             onEnabledChange = { isChecked ->
                                 viewModel.upGroup(group.copy(show = isChecked))

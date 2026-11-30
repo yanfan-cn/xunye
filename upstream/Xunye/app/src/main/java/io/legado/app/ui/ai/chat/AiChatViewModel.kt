@@ -3,6 +3,7 @@ package io.legado.app.ui.ai.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonObject
+import io.legado.app.R
 import io.legado.app.domain.gateway.AiChatGateway
 import io.legado.app.domain.gateway.AiProfileGateway
 import io.legado.app.domain.model.AiMessagePart
@@ -22,6 +23,7 @@ import io.legado.app.model.ai.AiTokenEstimator
 import io.legado.app.model.ai.AiTokenUsage
 import io.legado.app.model.ai.AiUsageLedger
 import io.legado.app.utils.GSON
+import io.legado.app.utils.localizedString
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import splitties.init.appCtx
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiChatViewModel(
@@ -254,7 +257,11 @@ class AiChatViewModel(
                     )
                 }
             }.onFailure { error ->
-                _effects.tryEmit(AiChatEffect.ShowMessage(error.message ?: "切换模型失败"))
+                _effects.tryEmit(
+                    AiChatEffect.ShowMessage(
+                        error.message ?: appCtx.getString(R.string.x_ai_switch_model_failed)
+                    )
+                )
             }
         }
     }
@@ -312,7 +319,10 @@ class AiChatViewModel(
     private fun createConversation() {
         viewModelScope.launch {
             runCatching {
-                aiChatGateway.createConversation()
+                // SPEC-277: 标题按应用内语言，英文为 New Conversation。
+                aiChatGateway.createConversation(
+                    appCtx.localizedString(R.string.ai_default_chat_title)
+                )
             }.onSuccess {
                 selectConversation(it.id)
             }.onFailure { error ->
@@ -386,7 +396,7 @@ class AiChatViewModel(
     private fun rejectPendingTool() {
         val pending = pendingToolRun ?: return
         pendingToolRun = null
-        val rejectionText = "工具调用已被你拒绝，我不会执行这些操作。还需要我继续帮你做什么？"
+        val rejectionText = appCtx.getString(R.string.x_ai_tool_rejected)
         val assistantText = buildString {
             pending.fullText.trim().takeIf { it.isNotBlank() }?.let {
                 append(it)
@@ -540,7 +550,8 @@ class AiChatViewModel(
                 val assistantContent = when {
                     waitingForToolConfirmation -> null
                     fullText.isNotEmpty() -> fullText.toString()
-                    !wasCancelled && !failureMessage.isNullOrBlank() -> "请求失败：$failureMessage"
+                    !wasCancelled && !failureMessage.isNullOrBlank() ->
+                        appCtx.getString(R.string.x_ai_request_failed, failureMessage)
                     else -> null
                 }
                 if (assistantContent != null) {
@@ -602,7 +613,9 @@ class AiChatViewModel(
             var waitingForToolConfirmation = false
             try {
                 val conversationId = currentConversationId.value
-                    ?: aiChatGateway.createConversation().id.also {
+                    ?: aiChatGateway.createConversation(
+                        appCtx.localizedString(R.string.ai_default_chat_title)
+                    ).id.also {
                         currentConversationId.value = it
                     }
                 val userMessage = aiChatGateway.saveMessage(
@@ -649,7 +662,8 @@ class AiChatViewModel(
                 val assistantContent = when {
                     waitingForToolConfirmation -> null
                     fullText.isNotEmpty() -> fullText.toString()
-                    !wasCancelled && !failureMessage.isNullOrBlank() -> "请求失败：$failureMessage"
+                    !wasCancelled && !failureMessage.isNullOrBlank() ->
+                        appCtx.getString(R.string.x_ai_request_failed, failureMessage)
                     else -> null
                 }
                 if (conversationIdForMsg != null && assistantContent != null) {

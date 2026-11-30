@@ -107,7 +107,9 @@ object Restore : KoinComponent {
                     restoreUnzipped(Backup.backupPath)
                     LocalConfig.lastBackup = System.currentTimeMillis()
                 }.onFailure {
-                    appCtx.toastOnUi("恢复备份出错\n${it.localizedMessage}")
+                    appCtx.toastOnUi(
+                        appCtx.getString(R.string.x_infra_restore_failed, it.localizedMessage)
+                    )
                     AppLog.put("恢复备份出错\n${it.localizedMessage}", it)
                 }
             }
@@ -596,7 +598,9 @@ object Restore : KoinComponent {
             }
         } catch (e: Exception) {
             AppLog.put("$fileName\n读取解析出错\n${e.localizedMessage}", e)
-            appCtx.toastOnUi("$fileName\n读取文件出错\n${e.localizedMessage}")
+            appCtx.toastOnUi(
+                appCtx.getString(R.string.x_infra_restore_read_failed, fileName, e.localizedMessage)
+            )
         }
         return null
     }

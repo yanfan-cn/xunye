@@ -15,14 +15,19 @@ object BrowserTabPersist {
     fun save(context: Context, tabs: List<BrowserTab>, activeId: String) {
         val arr = JSONArray()
         tabs.forEach { tab ->
+            // SPEC-278: never let unbounded user text reach SharedPreferences.
             arr.put(
                 JSONObject()
                     .put("id", tab.id)
-                    .put("url", tab.url ?: JSONObject.NULL)
-                    .put("title", tab.title)
+                    .put("url", BrowserInputLimits.usablePersistedUrl(tab.url) ?: JSONObject.NULL)
+                    .put("title", clampText(tab.title))
                     .put("incognito", tab.incognito)
-                    .put("omniboxLabel", tab.omniboxLabel ?: JSONObject.NULL)
-                    .put("showHome", tab.showHome),
+                    .put(
+                        "omniboxLabel",
+                        BrowserInputLimits.clampPersistedLabel(tab.omniboxLabel) ?: JSONObject.NULL,
+                    )
+                    .put("showHome", tab.showHome)
+                    .put("locked", tab.locked),
             )
         }
         context.applicationContext
@@ -47,15 +52,22 @@ object BrowserTabPersist {
                     add(
                         BrowserTab(
                             id = o.getString("id"),
-                            url = o.optString("url").takeIf {
-                                it.isNotBlank() && it != "null"
-                            },
-                            title = o.optString("title").ifBlank { "新标签页" },
+                            // SPEC-278: drop a poisoned URL (oversized / multi-line) so a
+                            // bad paste can never be replayed into loadUrl on launch.
+                            url = BrowserInputLimits.usablePersistedUrl(
+                                o.optString("url").takeIf {
+                                    it.isNotBlank() && it != "null"
+                                },
+                            ),
+                            title = clampText(o.optString("title")),
                             incognito = o.optBoolean("incognito", false),
-                            omniboxLabel = o.optString("omniboxLabel").takeIf {
-                                it.isNotBlank() && it != "null"
-                            },
+                            omniboxLabel = BrowserInputLimits.clampPersistedLabel(
+                                o.optString("omniboxLabel").takeIf {
+                                    it.isNotBlank() && it != "null"
+                                },
+                            ),
                             showHome = o.optBoolean("showHome", o.optString("url").isBlank()),
+                            locked = o.optBoolean("locked", false),
                         ),
                     )
                 }
@@ -77,4 +89,14 @@ object BrowserTabPersist {
             .clear()
             .apply()
     }
+
+    /** SPEC-278: titles are display-only and bounded like labels. */
+    private fun clampText(text: String?): String =
+        (text ?: "").let {
+            if (it.length <= BrowserInputLimits.MAX_PERSISTED_LABEL_CHARS) {
+                it
+            } else {
+                it.substring(0, BrowserInputLimits.MAX_PERSISTED_LABEL_CHARS)
+            }
+        }
 }

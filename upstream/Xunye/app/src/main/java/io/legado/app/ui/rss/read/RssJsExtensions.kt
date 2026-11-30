@@ -3,6 +3,7 @@ package io.legado.app.ui.rss.read
 import android.webkit.JavascriptInterface
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import io.legado.app.R
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.BaseSource
 import io.legado.app.data.entities.BookSource
@@ -93,7 +94,7 @@ open class RssJsExtensions(activity: AppCompatActivity?, source: BaseSource?) : 
                         appDb.bookSourceDao.getBookSource(o)
                     } ?: source
                     if (toSource.loginUrl.isNullOrBlank()) {
-                        activity.toastOnUi("源未配置登录")
+                        activity.toastOnUi(R.string.x_rss_login_not_configured)
                         return@launch
                     }
                     when (toSource) {

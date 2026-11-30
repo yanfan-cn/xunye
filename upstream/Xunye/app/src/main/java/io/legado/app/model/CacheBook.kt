@@ -3,7 +3,9 @@ package io.legado.app.model
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import io.legado.app.R
 import io.legado.app.constant.IntentAction
+import splitties.init.appCtx
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -693,7 +695,14 @@ object CacheBook {
         } else {
             0
         }
-        return "下载中:$downloadingCount | 等待:$waitingCount | 暂停:$pausedCount | 失败:${stateStore.state.totalFailure} | 已缓存:${successDownloadCount.get()}"
+        return appCtx.getString(
+            R.string.x_misc_download_summary,
+            downloadingCount,
+            waitingCount,
+            pausedCount,
+            stateStore.state.totalFailure,
+            successDownloadCount.get(),
+        )
     }
 
     private fun CacheDownloadRequest.hasValidSelection(): Boolean {

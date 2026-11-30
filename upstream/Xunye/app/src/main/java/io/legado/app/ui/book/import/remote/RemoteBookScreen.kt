@@ -126,9 +126,9 @@ fun RemoteBookRouteScreen(
     AppAlertDialog(
         data = dialogState as? RemoteBookDialog.ReImport,
         onDismissRequest = { dialogState = null },
-        title = "是否重新加入阅读列表？",
+        title = stringResource(R.string.x_book_import_reimport_title),
         content = {
-            AppText("将会覆盖书籍")
+            AppText(stringResource(R.string.x_book_import_reimport_message))
         },
         confirmText = stringResource(android.R.string.ok),
         onConfirm = { state ->
@@ -258,13 +258,13 @@ fun RemoteBookScreen(
     val scrollBehavior = GlassTopAppBarDefaults.defaultScrollBehavior()
 
     ListScaffold(
-        title = "远程书籍",
+        title = stringResource(R.string.x_book_import_remote_books),
         state = state,
         scrollBehavior = scrollBehavior,
         onBackClick = onBackClick,
         onSearchToggle = { onIntent(RemoteBookIntent.SearchToggle(it)) },
         onSearchQueryChange = { onIntent(RemoteBookIntent.SearchChange(it)) },
-        searchPlaceholder = "搜索",
+        searchPlaceholder = stringResource(R.string.x_rss_search),
         topBarActions = {
             TopBarActionButton(
                 onClick = onOpenServers,
@@ -274,7 +274,7 @@ fun RemoteBookScreen(
         },
         dropDownMenuContent = { dismiss ->
             RoundDropdownMenuItem(
-                text = "按名称排序",
+                text = stringResource(R.string.x_book_import_sort_by_name),
                 onClick = {
                     onIntent(RemoteBookIntent.SortToggle(RemoteBookSort.Name))
                     dismiss()
@@ -286,7 +286,7 @@ fun RemoteBookScreen(
                 }
             )
             RoundDropdownMenuItem(
-                text = "按时间排序",
+                text = stringResource(R.string.x_book_import_sort_by_time),
                 onClick = {
                     onIntent(RemoteBookIntent.SortToggle(RemoteBookSort.Default))
                     dismiss()
@@ -311,7 +311,7 @@ fun RemoteBookScreen(
             onSelectAll = { onIntent(RemoteBookIntent.SelectAll) },
             onSelectInvert = { onIntent(RemoteBookIntent.SelectInvert) },
             primaryAction = ActionItem(
-                text = "添加至阅读列表",
+                text = stringResource(R.string.x_book_import_add_to_reading_list),
                 icon = Symbols.CloudDownload,
                 onClick = {
                     val selectedBooks = state.items
@@ -344,7 +344,7 @@ fun RemoteBookScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState()),
-                        message = "没有内容"
+                        message = stringResource(R.string.x_book_import_no_content)
                     )
                 }
             } else {
@@ -395,8 +395,8 @@ private fun ServersSheetContent(
         ) {
             item {
                 ServerItem(
-                    name = "默认",
-                    url = "应用备份的 WebDav 配置",
+                    name = stringResource(R.string.x_browser_a_default),
+                    url = stringResource(R.string.x_book_import_backup_webdav_config),
                     isSelected = selectedServerId == AppConst.DEFAULT_WEBDAV_ID,
                     onClick = onDefault
                 )
@@ -489,7 +489,7 @@ private fun ServerConfigSheetContent(
             value = name,
             onValueChange = { name = it },
             backgroundColor = LegadoTheme.colorScheme.onSheetContent,
-            label = "名称",
+            label = stringResource(R.string.x_book_import_name),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -507,7 +507,7 @@ private fun ServerConfigSheetContent(
             value = username,
             onValueChange = { username = it },
             backgroundColor = LegadoTheme.colorScheme.onSheetContent,
-            label = "用户名",
+            label = stringResource(R.string.x_book_import_username),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -516,7 +516,7 @@ private fun ServerConfigSheetContent(
             value = password,
             onValueChange = { password = it },
             backgroundColor = LegadoTheme.colorScheme.onSheetContent,
-            label = "密码",
+            label = stringResource(R.string.x_book_import_password),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -548,7 +548,7 @@ private fun ServerConfigSheetContent(
                 onSave(newServer)
             },
             dismissText = stringResource(android.R.string.cancel),
-            confirmText = "保存",
+            confirmText = stringResource(R.string.x_book_import_save),
             confirmEnabled = name.isNotBlank() && url.isNotBlank()
         )
     }
@@ -725,7 +725,11 @@ private fun RemoteBookItem(
                         Symbols.CloudSync
                     else
                         Symbols.AddCircleOutline,
-                    contentDescription = if (book.isOnBookShelf) "更新" else "加入",
+                    contentDescription = if (book.isOnBookShelf) {
+                        stringResource(R.string.x_book_import_update)
+                    } else {
+                        stringResource(R.string.x_book_import_add)
+                    },
                 )
             }
         }

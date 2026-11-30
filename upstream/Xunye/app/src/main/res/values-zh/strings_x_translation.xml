@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274: translation provider / target language labels and on-device status -->
+    <string name="x_translation_provider_bergamot">Bergamot（本机）</string>
+    <string name="x_translation_provider_app_ai">应用 AI 接口</string>
+    <string name="x_translation_lang_zh_simplified">简体中文</string>
+    <string name="x_translation_requires_android9">本机 Bergamot 翻译需要 Android 9 及以上</string>
+    <string name="x_translation_prepare_model">准备模型 %1$s→%2$s…</string>
+    <string name="x_translation_prepare_pivot">准备中转 %1$s→en→%2$s…</string>
+</resources>

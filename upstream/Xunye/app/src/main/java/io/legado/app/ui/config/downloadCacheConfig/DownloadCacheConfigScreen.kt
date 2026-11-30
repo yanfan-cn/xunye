@@ -74,6 +74,7 @@ fun DownloadCacheConfigScreen(
     onBackClick: () -> Unit,
 ) {
     val settings = state.settings
+    val context = LocalContext.current
     val scrollBehavior = GlassTopAppBarDefaults.defaultScrollBehavior()
 
     AppScaffold(
@@ -96,15 +97,20 @@ fun DownloadCacheConfigScreen(
             )
         ) {
             item {
-                SplicedColumnGroup(title = "缓存清理（共 ${formatStorageSize(storageState.totalBytes)}）") {
+                SplicedColumnGroup(
+                    title = stringResource(
+                        R.string.x_settings_cache_cleanup_total,
+                        formatStorageSize(storageState.totalBytes, context)
+                    )
+                ) {
                     storageState.items.forEach { item ->
                         ClickableSettingItem(
-                            title = item.category.title,
-                            description = item.category.description,
+                            title = stringResource(item.category.titleRes),
+                            description = stringResource(item.category.descriptionRes),
                             option = if (storageState.busyCategory == item.category) {
-                                "清理中…"
+                                stringResource(R.string.x_settings_clearing)
                             } else {
-                                formatStorageSize(item.sizeBytes)
+                                formatStorageSize(item.sizeBytes, context)
                             },
                             onClick = {
                                 if (storageState.busyCategory == null && !storageState.clearingAll) {
@@ -115,16 +121,16 @@ fun DownloadCacheConfigScreen(
                     }
                 }
 
-                SplicedColumnGroup(title = "自动清理") {
+                SplicedColumnGroup(title = stringResource(R.string.x_settings_auto_cleanup)) {
                     SwitchSettingItem(
-                        title = "浏览器缓存自动控制",
-                        description = "浏览器缓存超限时下次启动自动清理，不影响登录状态",
+                        title = stringResource(R.string.x_settings_browser_cache_auto_control),
+                        description = stringResource(R.string.x_settings_browser_cache_auto_control_desc),
                         checked = storageState.autoTrimEnabled,
                         onCheckedChange = { onStorageIntent(StorageCacheIntent.SetAutoTrim(it)) },
                     )
                     ClickableSettingItem(
-                        title = "浏览器网页缓存上限",
-                        description = "超过上限时下次启动自动清理",
+                        title = stringResource(R.string.x_settings_browser_cache_limit),
+                        description = stringResource(R.string.x_settings_browser_cache_limit_desc),
                         option = "${storageState.kernelCapMb} MB",
                         onClick = { onStorageIntent(StorageCacheIntent.CycleKernelCap) },
                     )
@@ -178,7 +184,11 @@ fun DownloadCacheConfigScreen(
                             onStorageIntent(StorageCacheIntent.ClearAll)
                         }
                     },
-                    text = if (storageState.clearingAll) "清理中…" else "一键清理全部缓存",
+                    text = if (storageState.clearingAll) {
+                        stringResource(R.string.x_settings_clearing)
+                    } else {
+                        stringResource(R.string.x_settings_clear_all_cache)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp),

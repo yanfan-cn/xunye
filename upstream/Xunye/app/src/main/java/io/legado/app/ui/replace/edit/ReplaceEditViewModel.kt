@@ -3,6 +3,7 @@ package io.legado.app.ui.replace.edit
 import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.legado.app.R
 import io.legado.app.data.entities.ReplaceRule
 import io.legado.app.data.repository.ReplaceRuleRepository
 import io.legado.app.exception.NoStackTraceException
@@ -86,7 +87,7 @@ class ReplaceEditViewModel(
     private fun observeGroups() {
         viewModelScope.launch {
             replaceRuleRepository.flowGroups().collectLatest { groups ->
-                _uiState.update { it.copy(allGroups = listOf("默认") + groups) }
+                _uiState.update { it.copy(allGroups = groups) }
             }
         }
     }
@@ -96,7 +97,7 @@ class ReplaceEditViewModel(
             it.copy(
                 id = rule.id,
                 name = rule.name,
-                group = rule.group ?: "默认",
+                group = rule.group ?: "",
                 pattern = rule.pattern,
                 replacement = rule.replacement,
                 isRegex = rule.isRegex,
@@ -114,7 +115,7 @@ class ReplaceEditViewModel(
         val rule = ReplaceRule().apply {
             id = state.id
             name = state.name
-            group = if (state.group == "默认" || state.group.isBlank()) null else state.group
+            group = state.group.ifBlank { null }
             pattern = state.pattern
             replacement = state.replacement
             isRegex = state.isRegex
@@ -132,7 +133,9 @@ class ReplaceEditViewModel(
             val ruleToCopy = getReplaceRuleFromState()
             val json = GSON.toJson(ruleToCopy)
             app.sendToClip(json)
-            _effects.tryEmit(ReplaceEditEffect.ShowMessage("规则已复制到剪贴板"))
+            _effects.tryEmit(
+                ReplaceEditEffect.ShowMessage(app.getString(R.string.x_infra_rule_copied))
+            )
         }
     }
 
@@ -141,17 +144,21 @@ class ReplaceEditViewModel(
             try {
                 val text = app.getClipText()
                 if (text.isNullOrBlank()) {
-                    throw NoStackTraceException("剪贴板为空")
+                    throw NoStackTraceException(app.getString(R.string.x_infra_clipboard_empty))
                 }
 
                 val pastedRule = GSON.fromJsonObject<ReplaceRule>(text).getOrNull()
-                    ?: throw NoStackTraceException("格式不对")
+                    ?: throw NoStackTraceException(app.getString(R.string.x_infra_invalid_format))
 
                 launch(Dispatchers.Main) {
                     updateStateFromRule(pastedRule)
                 }
             } catch (e: Exception) {
-                _effects.emit(ReplaceEditEffect.ShowMessage(e.localizedMessage ?: "格式不对"))
+                _effects.emit(
+                    ReplaceEditEffect.ShowMessage(
+                        e.localizedMessage ?: app.getString(R.string.x_infra_invalid_format)
+                    )
+                )
             }
         }
     }
@@ -211,7 +218,7 @@ class ReplaceEditViewModel(
             val rule = (existingRule ?: ReplaceRule()).apply {
                 id = existingRule?.id ?: if (state.id <= 0) System.currentTimeMillis() else state.id
                 name = state.name
-                group = if (state.group == "默认" || state.group.isBlank()) null else state.group
+                group = state.group.ifBlank { null }
                 pattern = state.pattern
                 replacement = state.replacement
                 isRegex = state.isRegex

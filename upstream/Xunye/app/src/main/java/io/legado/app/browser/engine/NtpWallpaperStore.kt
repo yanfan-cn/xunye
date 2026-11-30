@@ -6,8 +6,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import androidx.annotation.StringRes
+import io.legado.app.R
 import java.io.File
 import java.util.UUID
+import splitties.init.appCtx
 
 /** SPEC-158/239: built-in homepage backgrounds and locally imported photos. */
 object NtpWallpaperIds {
@@ -37,18 +40,21 @@ object NtpWallpaperIds {
     /** SPEC-266: new-user default — dark → neon, light → mist. */
     fun defaultForTheme(isDark: Boolean): String = if (isDark) NEON else MIST
 
-    fun label(id: String) = when (id) {
+    @StringRes
+    fun labelRes(id: String) = when (id) {
         // SPEC-239: rename only — still vertical gradients.
-        GRAD_BLUE -> "蓝天"
-        GRAD_GREEN -> "绿茵"
-        GRAD_PINK -> "落樱"
-        MORNING -> "晨纸"
-        MIST -> "薄雾"
-        LINEN -> "窗纱"
-        CYBER -> "赛博"
-        NEON -> "霓虹"
-        else -> "相册"
+        GRAD_BLUE -> R.string.x_engine_wallpaper_blue_sky
+        GRAD_GREEN -> R.string.x_engine_wallpaper_green
+        GRAD_PINK -> R.string.x_engine_wallpaper_cherry
+        MORNING -> R.string.x_engine_wallpaper_morning
+        MIST -> R.string.x_engine_wallpaper_mist
+        LINEN -> R.string.x_engine_wallpaper_linen
+        CYBER -> R.string.x_engine_wallpaper_cyber
+        NEON -> R.string.x_engine_wallpaper_neon
+        else -> R.string.x_engine_wallpaper_album
     }
+
+    fun label(id: String): String = appCtx.getString(labelRes(id))
 }
 
 class NtpWallpaperStore(context: Context) {

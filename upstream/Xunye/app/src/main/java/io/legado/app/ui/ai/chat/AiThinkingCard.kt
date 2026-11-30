@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.legado.app.R
 import io.legado.app.domain.model.AiMessagePart
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.card.NormalCard
@@ -33,6 +35,7 @@ import io.legado.app.ui.widget.components.icon.AppIcon
 import io.legado.app.ui.widget.components.text.AppText
 import io.legado.app.ui.widget.components.text.MarkdownBlock
 import kotlinx.coroutines.delay
+import splitties.init.appCtx
 
 /**
  * Unified thinking/tool card.
@@ -53,10 +56,10 @@ fun AiThinkingCard(
     val hasTools = steps.any { it is AiThinkingStep.ToolStep }
     val hasReasoning = steps.any { it is AiThinkingStep.ReasoningStep }
     val headerTitle = when {
-        hasTools && hasReasoning -> "思考与工具"
-        hasTools -> "工具调用"
-        isStreaming -> "思考中"
-        else -> "思考"
+        hasTools && hasReasoning -> stringResource(R.string.x_ai_thinking_and_tools)
+        hasTools -> stringResource(R.string.x_ai_tool_calls)
+        isStreaming -> stringResource(R.string.x_ai_thinking_in_progress)
+        else -> stringResource(R.string.x_ai_thinking)
     }
     val headerIcon = if (hasTools) Symbols.Build else Symbols.AutoAwesome
 
@@ -177,7 +180,7 @@ private fun ToolStepContent(tool: AiMessagePart.Tool) {
             if (!hasContent) {
                 Spacer(modifier = Modifier.width(6.dp))
                 AppText(
-                    text = "· 无输出",
+                    text = stringResource(R.string.x_ai_no_output),
                     style = LegadoTheme.typography.labelSmall,
                     color = LegadoTheme.colorScheme.outline
                 )
@@ -197,12 +200,12 @@ private fun ToolStepContent(tool: AiMessagePart.Tool) {
 
 private fun buildToolContent(tool: AiMessagePart.Tool): String = buildString {
     if (tool.input.isNotBlank()) {
-        append("**输入:**\n")
+        append(appCtx.getString(R.string.x_ai_tool_input))
         append(tool.input)
         if (tool.output.isNotBlank()) append("\n\n")
     }
     if (tool.output.isNotBlank()) {
-        append("**结果:**\n")
+        append(appCtx.getString(R.string.x_ai_tool_result))
         append(tool.output)
     }
 }

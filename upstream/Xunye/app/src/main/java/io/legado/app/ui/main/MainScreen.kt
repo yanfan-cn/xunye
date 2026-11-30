@@ -84,8 +84,10 @@ import io.legado.app.ui.browser.TabletBrowserLayout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -107,6 +109,7 @@ import io.legado.app.ui.book.readaloud.morph.ReadAloudMorphState
 import io.legado.app.ui.main.bookshelf.BookShelfItem
 import io.legado.app.ui.main.bookshelf.BookshelfRouteScreen
 import io.legado.app.ui.main.bookshelf.BookshelfViewModel
+import io.legado.app.ui.main.bookshelf.displayName
 import io.legado.app.ui.main.explore.ExploreRouteScreen
 import io.legado.app.ui.main.home.BrowserHomeTabScreen
 import io.legado.app.ui.main.my.MyRouteScreen
@@ -856,12 +859,7 @@ fun MainScreen(
                                                 selected = selected,
                                             )
                                             if (showLabel && (alwaysShowLabel || selected)) {
-                                                AppText(
-                                                    text = stringResource(destination.labelId),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
+                                                FloatingBarLabel(text = destinationLabel)
                                             }
                                         }
                                     }
@@ -973,12 +971,7 @@ fun MainScreen(
                                     if (
                                         showLabel && (alwaysShowLabel || selected)
                                     ) {
-                                        AppText(
-                                            text = stringResource(destination.labelId),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        FloatingBarLabel(text = destinationLabel)
                                     }
                                 }
                             }
@@ -1089,7 +1082,7 @@ private fun BookshelfRailGroupMenu(
     ) { dismiss ->
         state.groups.forEachIndexed { groupIndex, group ->
             RoundDropdownMenuItem(
-                text = group.groupName,
+                text = group.displayName(),
                 onClick = {
                     coroutineScope.launch {
                         onSelectGroup(group.groupId)
@@ -1126,4 +1119,30 @@ private fun NavigationIcon(
         val icon = AppIcons.mainDestination(destination, selected)
         AppIcon(icon, contentDescription = null, modifier = modifier)
     }
+}
+
+/**
+ * SPEC-276: 底栏/侧栏标签。英文 "(Reading list)" 在窄屏格宽内放不下，逐级降字号到 9sp，
+ * 单行完整显示；两侧各留 2dp，避免贴住相邻格。
+ */
+@Composable
+private fun FloatingBarLabel(text: String) {
+    var fontSize by remember(text) { mutableStateOf(11.sp) }
+    AppText(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontSize = fontSize,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        onTextLayout = { result ->
+            if (result.didOverflowWidth && fontSize.value > 9f) {
+                fontSize = (fontSize.value - 0.5f).sp
+            }
+        },
+    )
 }

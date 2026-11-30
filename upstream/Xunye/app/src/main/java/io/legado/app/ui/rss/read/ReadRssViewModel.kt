@@ -6,6 +6,7 @@ import android.util.Base64
 import android.webkit.URLUtil
 import androidx.lifecycle.viewModelScope
 import com.script.rhino.runScriptWithContext
+import io.legado.app.R
 import io.legado.app.base.BaseViewModel
 import io.legado.app.data.entities.RssArticle
 import io.legado.app.data.entities.RssSource
@@ -197,13 +198,16 @@ class ReadRssViewModel(
                 }
                 _contentState.value = body
             }.onError {
-                _contentState.value = "加载正文失败\n${it.stackTraceToString()}"
+                _contentState.value = appCtx.getString(
+                    R.string.x_rss_content_load_failed,
+                    it.stackTraceToString()
+                )
             }
     }
 
     fun refresh(finish: () -> Unit) {
         val source = rssSource ?: run {
-            appCtx.toastOnUi("订阅源不存在")
+            appCtx.toastOnUi(R.string.x_rss_rss_source_not_found)
             finish.invoke()
             return
         }
@@ -269,11 +273,15 @@ class ReadRssViewModel(
                 byteArray,
                 folderName = "Legado"
             )
-            if (!success) throw NoStackTraceException("保存到相册失败")
+            if (!success) throw NoStackTraceException(
+                appCtx.getString(R.string.x_rss_save_to_gallery_failed)
+            )
         }.onError {
-            context.toastOnUi("保存图片失败: ${it.localizedMessage}")
+            context.toastOnUi(
+                context.getString(R.string.x_rss_save_image_failed, it.localizedMessage)
+            )
         }.onSuccess {
-            context.toastOnUi("已保存到相册")
+            context.toastOnUi(R.string.x_rss_saved_to_gallery)
         }
     }
 
@@ -381,7 +389,7 @@ class ReadRssViewModel(
             rssRepository.updateRedirectPolicy(sourceUrl, redirectPolicy)
             rssSource?.redirectPolicy = redirectPolicy
         }.onError {
-            appCtx.toastOnUi("保存失败: ${it.localizedMessage}")
+            appCtx.toastOnUi(appCtx.getString(R.string.x_rss_save_failed, it.localizedMessage))
         }
     }
 

@@ -214,7 +214,15 @@ fun ChangeSourceSheet(
             onError = {
                 loadingAction = false
                 AppLog.put("${if (replace) "换源" else "添加书籍"}获取目录出错\n${it.localizedMessage}", it, true)
-                context.toastOnUi(if (replace) "换源失败" else "添加书籍失败")
+                context.toastOnUi(
+                    context.getString(
+                        if (replace) {
+                            R.string.x_settings_change_source_failed
+                        } else {
+                            R.string.book_add_failed
+                        }
+                    )
+                )
             }
         )
     }
@@ -236,7 +244,7 @@ fun ChangeSourceSheet(
                         onDismissRequest = { showOptionsMenu = false }
                     ) { dismiss ->
                         RoundDropdownMenuItem(
-                            text = "校验作者",
+                            text = stringResource(R.string.checkAuthor),
                             isSelected = checkAuthor,
                             onClick = {
                                 viewModel.onCheckAuthorChange(!checkAuthor)
@@ -244,7 +252,7 @@ fun ChangeSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "加载详情",
+                            text = stringResource(R.string.load_info),
                             isSelected = loadInfo,
                             onClick = {
                                 viewModel.onLoadInfoChange(!loadInfo)
@@ -252,7 +260,7 @@ fun ChangeSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "加载目录",
+                            text = stringResource(R.string.load_toc),
                             isSelected = loadToc,
                             onClick = {
                                 viewModel.onLoadTocChange(!loadToc)
@@ -260,7 +268,7 @@ fun ChangeSourceSheet(
                             }
                         )
                         RoundDropdownMenuItem(
-                            text = "显示更多信息",
+                            text = stringResource(R.string.show_more_info),
                             isSelected = loadWordCount,
                             onClick = {
                                 viewModel.onLoadWordCountChange(!loadWordCount)
@@ -364,7 +372,7 @@ fun ChangeSourceSheet(
                                     style = LegadoTheme.typography.labelLargeEmphasized
                                 )
                                 AppText(
-                                    text = item.getDisplayLastChapterTitle(),
+                                    text = item.getDisplayLastChapterTitle(context),
                                     style = LegadoTheme.typography.labelMediumEmphasized
                                 )
                                 item.chapterWordCountText?.takeIf { loadWordCount }?.let {
@@ -397,7 +405,7 @@ fun ChangeSourceSheet(
                                 }
                             )
                             RoundDropdownMenuItem(
-                                text = "置底",
+                                text = stringResource(R.string.to_bottom),
                                 onClick = {
                                     viewModel.bottomSource(item)
                                     onDismiss()
@@ -416,7 +424,7 @@ fun ChangeSourceSheet(
                                 }
                             )
                             RoundDropdownMenuItem(
-                                text = "禁用",
+                                text = stringResource(R.string.x_settings_disable),
                                 onClick = {
                                     viewModel.disableSource(item)
                                     onDismiss()
@@ -551,7 +559,7 @@ fun ChangeSourceSheet(
     )
     ChangeSourceMigrationOptionsSheet(
         show = showMigrationOptions,
-        title = "换源选项",
+        title = stringResource(R.string.x_settings_change_source_options),
         initialOptions = settings.migrationOptions(),
         onDismissRequest = { showMigrationOptions = false },
         onConfirm = { options ->

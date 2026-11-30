@@ -3,6 +3,7 @@ package io.legado.app.ui.replace
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import io.legado.app.base.BaseRuleEvent
+import io.legado.app.R
 import io.legado.app.base.BaseRuleViewModel
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.PreferKey
@@ -292,7 +293,7 @@ class ReplaceRuleViewModel(
         return when {
             text.isJsonArray() -> ReplaceAnalyzer.jsonToReplaceRules(text).getOrThrow()
             text.isJsonObject() -> listOf(ReplaceAnalyzer.jsonToReplaceRule(text).getOrThrow())
-            else -> throw Exception("格式不正确")
+            else -> throw Exception(context.getString(R.string.x_infra_invalid_format))
         }
     }
 
@@ -338,7 +339,11 @@ class ReplaceRuleViewModel(
                 }
                 withContext(Dispatchers.Main) {
                     _importState.value = BaseImportUiState.Idle
-                    _eventChannel.send(BaseRuleEvent.ShowSnackbar("成功导入 ${rulesToSave.size} 条规则"))
+                    _eventChannel.send(
+                        BaseRuleEvent.ShowSnackbar(
+                            context.getString(R.string.x_infra_imported_rules, rulesToSave.size)
+                        )
+                    )
                 }
             }
         }

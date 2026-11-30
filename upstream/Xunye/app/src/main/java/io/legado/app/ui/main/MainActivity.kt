@@ -353,6 +353,19 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
         }
         MainShortcutBus.consumeIntentExtras(intent)
 
+        // SPEC-278: explain the recovery once — either the last session was dropped
+        // after a crash, or restore-on-launch was switched off to break the crash loop.
+        window.decorView.post {
+            val notice = io.legado.app.browser.engine.BrowserLaunchGuard.consumeNotice()
+            when (notice) {
+                io.legado.app.browser.engine.BrowserLaunchGuard.Notice.SKIPPED ->
+                    toastOnUi(R.string.x_browser_b_restore_skipped)
+                io.legado.app.browser.engine.BrowserLaunchGuard.Notice.DISABLED ->
+                    toastOnUi(R.string.x_browser_b_restore_disabled)
+                null -> Unit
+            }
+        }
+
         if (checkStartupRoute()) return
 
         // 智能自启：如果上次是手动开启状态（web_service_auto 为 true），则自启；

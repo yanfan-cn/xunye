@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274: leftover user-visible messages outside the main areas -->
+    <string name="x_misc_invalid_format">格式不正確</string>
+    <string name="x_misc_clipboard_empty">剪貼簿沒有內容</string>
+    <string name="x_misc_choose_browser">請選擇瀏覽器</string>
+    <string name="x_misc_cannot_open_settings">無法開啟設定</string>
+    <string name="x_misc_backstage_webview_disabled">後臺 WebView 已禁用（請使用主瀏覽器 Aloha）</string>
+    <string name="x_misc_source_adult_blocked">%1$s是18+網址,禁止匯入.</string>
+    <string name="x_misc_bookmark_author">作者：%1$s\n</string>
+    <string name="x_misc_translation_lang_unsupported">當前語種「%1$s」不受支援。端上翻譯僅支援英語或日語譯為簡體中文。</string>
+    <string name="x_misc_translation_lang_undetectable">無法識別語種。端上翻譯僅支援英語或日語譯為簡體中文。</string>
+    <string name="x_misc_no_latest_chapter">無最新章節</string>
+    <string name="x_misc_download_summary">下載中:%1$d | 等待:%2$d | 暫停:%3$d | 失敗:%4$d | 已快取:%5$d</string>
+    <string name="x_misc_no_resource_link">未獲取到資源連結</string>
+    <string name="x_misc_group_all">全部</string>
+    <!-- SPEC-276: launcher long-press shortcuts -->
+    <string name="x_misc_shortcut_bookmarks">收藏/書籤</string>
+    <string name="x_misc_shortcut_new_tab">新增標籤頁</string>
+    <string name="x_misc_shortcut_scan">掃一掃</string>
+    <string name="x_misc_shortcut_bookshelf">閱讀列表</string>
+    <string name="x_misc_clip_truncated">……（內容過長，已截斷）……</string>
+    <string name="x_misc_copy_failed">複製失敗</string>
+</resources>

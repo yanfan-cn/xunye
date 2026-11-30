@@ -48,7 +48,10 @@ fun EffectiveReplacesSheet(
     onDisableChineseConverter: () -> Unit,
     onDisableReSegment: () -> Unit,
 ) {
-    val chineseConvertItem = remember { ReplaceRule(CHINESE_CONVERT_ID, "繁简转换") }
+    val chineseConvertName = stringResource(R.string.x_reader_chinese_convert)
+    val chineseConvertItem = remember(chineseConvertName) {
+        ReplaceRule(CHINESE_CONVERT_ID, chineseConvertName)
+    }
     val reSegmentItem = remember { ReplaceRule(RE_SEGMENT_ID, "") }
 
     val items = remember(show, effectiveRules, chineseConvertActive, reSegmentActive) {

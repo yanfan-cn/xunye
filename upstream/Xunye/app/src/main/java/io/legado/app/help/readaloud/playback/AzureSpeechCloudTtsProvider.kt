@@ -1,5 +1,6 @@
 package io.legado.app.help.readaloud.playback
 
+import io.legado.app.R
 import io.legado.app.domain.model.readaloud.CloudTtsAudio
 import io.legado.app.domain.model.readaloud.CloudTtsEngine
 import io.legado.app.domain.model.readaloud.CloudTtsProviderType
@@ -9,12 +10,15 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
+import splitties.init.appCtx
 
 internal class AzureSpeechCloudTtsProvider : CloudTtsProvider {
     override val type = CloudTtsProviderType.AzureSpeech
 
     override fun fetchVoices(engine: CloudTtsEngine): List<CloudTtsVoiceDescriptor> {
-        require(engine.apiKey.isNotBlank()) { "Azure Speech Key 不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_azure_key_required)
+        }
         val request = Request.Builder()
             .url("${endpoint(engine)}/cognitiveservices/voices/list")
             .header("Ocp-Apim-Subscription-Key", engine.apiKey)
@@ -45,8 +49,12 @@ internal class AzureSpeechCloudTtsProvider : CloudTtsProvider {
         engine: CloudTtsEngine,
         request: CloudTtsSynthesisRequest,
     ): CloudTtsAudio {
-        require(engine.apiKey.isNotBlank()) { "Azure Speech Key 不能为空" }
-        require(request.voiceId.isNotBlank()) { "Azure 音色不能为空" }
+        require(engine.apiKey.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_azure_key_required)
+        }
+        require(request.voiceId.isNotBlank()) {
+            appCtx.getString(R.string.x_readaloud_azure_voice_required)
+        }
         val locale = request.locale.ifBlank {
             request.voiceId.split('-').take(2).joinToString("-").ifBlank { "zh-CN" }
         }
@@ -72,14 +80,18 @@ internal class AzureSpeechCloudTtsProvider : CloudTtsProvider {
             .build()
         return cloudTtsHttpClient.newCall(httpRequest).execute().use { response ->
             val bytes = response.requireCloudTtsSuccessful("Azure Speech").body.bytes()
-            require(bytes.isNotEmpty()) { "Azure Speech 没有返回音频数据" }
+            require(bytes.isNotEmpty()) {
+                appCtx.getString(R.string.x_readaloud_azure_no_audio)
+            }
             CloudTtsAudio(bytes, request.format.lowercase())
         }
     }
 
     private fun endpoint(engine: CloudTtsEngine): String = engine.baseUrl.trim().trimEnd('/')
         .ifBlank {
-            require(engine.region.isNotBlank()) { "Azure 区域不能为空" }
+            require(engine.region.isNotBlank()) {
+                appCtx.getString(R.string.x_readaloud_azure_region_required)
+            }
             "https://${engine.region}.tts.speech.microsoft.com"
         }
 

@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import io.legado.app.R
 import io.legado.app.help.source.SourceVerificationHelp
 
 /**
@@ -35,7 +37,7 @@ fun WebViewRouteScreen(
 
     if (!ready) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("加载中…")
+            Text(stringResource(R.string.loading))
         }
         return
     }

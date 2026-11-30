@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import splitties.init.appCtx
 
 class OtherConfigViewModel(
     private val appLocaleGateway: AppLocaleGateway,
@@ -187,7 +188,7 @@ class OtherConfigViewModel(
     ) {
         viewModelScope.launch {
             runCatching { readAloudSettingsGateway.update(transform) }
-                .onFailure { showMessage(it.localizedMessage ?: "设置失败") }
+                .onFailure { showMessage(it.localizedMessage ?: appCtx.getString(R.string.x_settings_setting_failed)) }
         }
     }
 
@@ -201,7 +202,7 @@ class OtherConfigViewModel(
                 if (previous != enable) {
                     runCatching { systemGateway.setProcessTextEnabled(previous) }
                 }
-                showMessage(it.localizedMessage ?: "设置失败")
+                showMessage(it.localizedMessage ?: appCtx.getString(R.string.x_settings_setting_failed))
             }
         }
     }
@@ -226,7 +227,7 @@ class OtherConfigViewModel(
         viewModelScope.launch {
             runCatching {
                 downloadCacheSettingsGateway.update { it.copy(userAgent = input) }
-            }.onFailure { showMessage(it.localizedMessage ?: "设置失败") }
+            }.onFailure { showMessage(it.localizedMessage ?: appCtx.getString(R.string.x_settings_setting_failed)) }
         }
     }
 
@@ -258,7 +259,7 @@ class OtherConfigViewModel(
                     )
                 }
             }.onFailure {
-                showMessage(it.localizedMessage ?: "设置失败")
+                showMessage(it.localizedMessage ?: appCtx.getString(R.string.x_settings_setting_failed))
             }
         }
     }
@@ -281,7 +282,7 @@ class OtherConfigViewModel(
         viewModelScope.launch {
             runCatching { directLinkSettingsGateway.saveRule(rule) }
                 .onSuccess { _uiState.update { it.copy(activeOverlay = null) } }
-                .onFailure { showMessage(it.localizedMessage ?: "设置失败") }
+                .onFailure { showMessage(it.localizedMessage ?: appCtx.getString(R.string.x_settings_setting_failed)) }
         }
     }
 

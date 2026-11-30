@@ -15,10 +15,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.gson.annotations.SerializedName
+import io.legado.app.R
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.modalBottomSheet.AppModalBottomSheet
 
@@ -110,33 +112,33 @@ fun BrowserLinkContextMenu(
             }
             HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
             if (hit.hasLink) {
-                MenuRow("在新标签页中打开") {
+                MenuRow(stringResource(R.string.x_browser_c_open_new_tab)) {
                     onDismiss()
                     onOpenNewTab(hit.href)
                 }
-                MenuRow("在无痕浏览中打开") {
+                MenuRow(stringResource(R.string.x_browser_c_open_incognito)) {
                     onDismiss()
                     onOpenIncognito(hit.href)
                 }
-                MenuRow("在新窗口中打开") {
+                MenuRow(stringResource(R.string.x_browser_c_open_new_window)) {
                     onDismiss()
                     onOpenNewWindow(hit.href)
                 }
-                MenuRow("复制链接地址") {
+                MenuRow(stringResource(R.string.x_browser_c_copy_link_address)) {
                     onDismiss()
                     onCopyLink(hit.href)
                 }
                 if (hit.linkText.isNotBlank()) {
-                    MenuRow("复制链接文本") {
+                    MenuRow(stringResource(R.string.x_browser_c_copy_link_text)) {
                         onDismiss()
                         onCopyLinkText(hit.linkText)
                     }
                 }
-                MenuRow("下载链接") {
+                MenuRow(stringResource(R.string.download_link)) {
                     onDismiss()
                     onDownloadLink(hit.href)
                 }
-                MenuRow("分享链接") {
+                MenuRow(stringResource(R.string.x_browser_b_share_link_title)) {
                     onDismiss()
                     onShareLink(hit.href, hit.linkText.ifBlank { hit.pageTitle })
                 }
@@ -145,11 +147,11 @@ fun BrowserLinkContextMenu(
                 if (hit.hasLink) {
                     HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.35f))
                 }
-                MenuRow("下载图片") {
+                MenuRow(stringResource(R.string.x_browser_c_download_image)) {
                     onDismiss()
                     onDownloadImage(hit.imageUrl)
                 }
-                MenuRow("分享图片") {
+                MenuRow(stringResource(R.string.x_browser_b_share_image_title)) {
                     onDismiss()
                     onShareImage(hit.imageUrl)
                 }

@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.legado.app.R
 import io.legado.app.browser.engine.BookmarkFolderTree
 import io.legado.app.browser.engine.BrowseStore
 import io.legado.app.browser.engine.BrowserBookmarkHtmlImport
@@ -91,6 +93,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+import splitties.init.appCtx
 
 /** SPEC-082/090/113/116: 收藏=BrowseStore；书签=Room；顶栏胶囊分段 + 阅读书签文件夹. */
 @Composable
@@ -216,7 +219,7 @@ private fun BrowserBookmarksBody(
                     it.length
                 } ?: 0L
                 if (size > 8L * 1024 * 1024) {
-                    context.toastOnUi("文件过大（上限 8MB）")
+                    context.toastOnUi(context.getString(R.string.x_browser_c_import_file_too_large))
                     return@launch
                 }
                 val html = context.contentResolver.openInputStream(uri)?.use { input ->
@@ -224,11 +227,11 @@ private fun BrowserBookmarksBody(
                 }.orEmpty()
                 BrowserBookmarkHtmlImport.parse(html)
             }.getOrElse {
-                context.toastOnUi("无法读取所选文件")
+                context.toastOnUi(context.getString(R.string.x_browser_c_import_read_failed))
                 return@launch
             }
             if (parsed.countBookmarks() == 0) {
-                context.toastOnUi("未在文件中解析到书签")
+                context.toastOnUi(context.getString(R.string.x_browser_c_import_no_bookmarks))
                 return@launch
             }
             withContext(Dispatchers.Main) {
@@ -251,7 +254,7 @@ private fun BrowserBookmarksBody(
 
     fun deleteSelected() {
         if (selectedUrls.isEmpty()) {
-            context.toastOnUi("请先选择书签")
+            context.toastOnUi(context.getString(R.string.x_browser_c_select_bookmarks_first))
             return
         }
         val web = selectedUrls.filterNot { it.isReadingBookmarkUrl() }
@@ -269,11 +272,11 @@ private fun BrowserBookmarksBody(
                     readTimes.forEach { readingOrg.setFolder(it, "") }
                 }
                 reload()
-                context.toastOnUi("已删除")
+                context.toastOnUi(context.getString(R.string.x_browser_a_deleted))
             }
         } else {
             reload()
-            context.toastOnUi("已删除")
+            context.toastOnUi(context.getString(R.string.x_browser_a_deleted))
         }
     }
 
@@ -282,13 +285,13 @@ private fun BrowserBookmarksBody(
         scope.launch {
             val bm = readingBookmarks.firstOrNull { it.time == time }
             if (bm == null) {
-                context.toastOnUi("书签不存在")
+                context.toastOnUi(context.getString(R.string.x_browser_c_bookmark_missing))
                 return@launch
             }
             val book = bookRepository.getBook(bm.bookName, bm.bookAuthor)
                 ?: bm.bookUrl.takeIf { it.isNotBlank() }?.let { bookRepository.getBook(it) }
             if (book == null) {
-                context.toastOnUi("未找到对应书籍")
+                context.toastOnUi(context.getString(R.string.x_browser_c_book_not_found))
                 return@launch
             }
             book.durChapterIndex = bm.chapterIndex
@@ -328,7 +331,11 @@ private fun BrowserBookmarksBody(
                 inFolder = currentFolderId.isNotEmpty(),
                 inSidePanel = inSidePanel,
                 folderTitle = activeFolders.firstOrNull { it.id == currentFolderId }?.name
-                    ?: if (onFavoritesTab) "收藏" else "书签",
+                    ?: if (onFavoritesTab) {
+                        stringResource(R.string.favorite)
+                    } else {
+                        stringResource(R.string.bookmark)
+                    },
                 showFavorites = onFavoritesTab,
                 favoritesCount = favoritesCount,
                 bookmarksCount = bookmarksCount,
@@ -370,7 +377,11 @@ private fun BrowserBookmarksBody(
             BrowserListSearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = if (onFavoritesTab) "搜索收藏" else "搜索书签",
+                placeholder = if (onFavoritesTab) {
+                    stringResource(R.string.x_browser_c_search_favorites)
+                } else {
+                    stringResource(R.string.x_browser_c_search_bookmarks)
+                },
             )
             HorizontalPager(
                 state = pagerState,
@@ -388,9 +399,15 @@ private fun BrowserBookmarksBody(
                     ) {
                         Text(
                             when {
-                                pageFavorites && items.isEmpty() && folders.isEmpty() -> "还没有收藏"
-                                !pageFavorites && readingBookmarks.isEmpty() -> "还没有书签"
-                                else -> if (pageFavorites) "无匹配收藏" else "无匹配书签"
+                                pageFavorites && items.isEmpty() && folders.isEmpty() ->
+                                    stringResource(R.string.x_browser_c_no_favorites_yet)
+                                !pageFavorites && readingBookmarks.isEmpty() ->
+                                    stringResource(R.string.x_browser_c_no_bookmarks_yet)
+                                else -> if (pageFavorites) {
+                                    stringResource(R.string.x_browser_c_no_matching_favorites)
+                                } else {
+                                    stringResource(R.string.x_browser_c_no_matching_bookmarks)
+                                }
                             },
                             color = scheme.onSurfaceVariant,
                         )
@@ -466,7 +483,7 @@ private fun BrowserBookmarksBody(
                         ClipEntry(ClipData.newPlainText("url", entry.url)),
                     )
                 }
-                context.toastOnUi("已复制链接")
+                context.toastOnUi(context.getString(R.string.x_browser_b_link_copied))
             },
             onMove = {
                 menuFor = null
@@ -488,7 +505,7 @@ private fun BrowserBookmarksBody(
                     store.removeBookmark(entry.url)
                     reload()
                 }
-                context.toastOnUi("已删除")
+                context.toastOnUi(context.getString(R.string.x_browser_a_deleted))
             },
             onAddHome = {
                 menuFor = null
@@ -499,7 +516,7 @@ private fun BrowserBookmarksBody(
                         url = entry.url,
                     ),
                 )
-                context.toastOnUi("已添加至主页")
+                context.toastOnUi(context.getString(R.string.x_browser_c_added_to_home))
             },
             onOpenNewTab = {
                 menuFor = null
@@ -520,7 +537,7 @@ private fun BrowserBookmarksBody(
             onSave = { title, url ->
                 val u = url.trim()
                 if (!u.startsWith("http")) {
-                    context.toastOnUi("请输入有效网址")
+                    context.toastOnUi(context.getString(R.string.x_browser_c_invalid_url))
                     return@BookmarkEditDialog
                 }
                 store.addBookmark(u, title, folderId = currentFolderId)
@@ -543,7 +560,7 @@ private fun BrowserBookmarksBody(
             onSave = { title, url ->
                 val u = url.trim()
                 if (!u.startsWith("http")) {
-                    context.toastOnUi("请输入有效网址")
+                    context.toastOnUi(context.getString(R.string.x_browser_c_invalid_url))
                     return@BookmarkEditDialog
                 }
                 store.updateBookmark(entry.url, title, u)
@@ -556,12 +573,12 @@ private fun BrowserBookmarksBody(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showNewFolder = false },
-            title = { Text("新建文件夹") },
+            title = { Text(stringResource(R.string.x_browser_c_new_folder)) },
             text = {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("名称") },
+                    label = { Text(stringResource(R.string.name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -575,10 +592,10 @@ private fun BrowserBookmarksBody(
                         reload()
                         showNewFolder = false
                     },
-                ) { Text("创建") }
+                ) { Text(stringResource(R.string.x_browser_c_create)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNewFolder = false }) { Text("取消") }
+                TextButton(onClick = { showNewFolder = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -591,11 +608,15 @@ private fun BrowserBookmarksBody(
         }
         AlertDialog(
             onDismissRequest = { deletingFolder = null },
-            title = { Text("删除文件夹") },
+            title = { Text(stringResource(R.string.x_browser_c_delete_folder)) },
             text = {
                 Text(
-                    "将删除「${folder.name}」及其下 ${stats.first} 个子文件夹、" +
-                        "${stats.second} 条书签，且不可恢复。",
+                    stringResource(
+                        R.string.x_browser_c_delete_folder_message,
+                        folder.name,
+                        stats.first,
+                        stats.second,
+                    ),
                 )
             },
             confirmButton = {
@@ -606,10 +627,10 @@ private fun BrowserBookmarksBody(
                         reload()
                         deletingFolder = null
                     },
-                ) { Text("删除") }
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deletingFolder = null }) { Text("取消") }
+                TextButton(onClick = { deletingFolder = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -617,13 +638,21 @@ private fun BrowserBookmarksBody(
     importPreview?.let { parsed ->
         AlertDialog(
             onDismissRequest = { if (!importing) importPreview = null },
-            title = { Text("导入书签") },
+            title = { Text(stringResource(R.string.x_browser_c_import_bookmarks)) },
             text = {
                 Column {
+                    val displayName = if (parsed.name.isBlank()) {
+                        stringResource(R.string.x_browser_c_bookmark_file)
+                    } else {
+                        parsed.name
+                    }
                     Text(
-                        "从「${parsed.name.ifBlank { "书签文件" }}」解析到 " +
-                            "${parsed.countBookmarks()} 条书签、${parsed.countFolders()} 个文件夹。" +
-                            "\n网址已存在的将跳过，其余导入收藏页。",
+                        stringResource(
+                            R.string.x_browser_c_import_preview_message,
+                            displayName,
+                            parsed.countBookmarks(),
+                            parsed.countFolders(),
+                        ),
                     )
                     Row(
                         modifier = Modifier
@@ -633,7 +662,7 @@ private fun BrowserBookmarksBody(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = importOverwrite, onCheckedChange = { importOverwrite = it })
-                        Text("覆盖已存在的网址（更新标题并移入对应文件夹）")
+                        Text(stringResource(R.string.x_browser_c_import_overwrite))
                     }
                 }
             },
@@ -656,13 +685,38 @@ private fun BrowserBookmarksBody(
                                 importing = false
                                 importPreview = null
                                 if (result == null) {
-                                    context.toastOnUi("导入失败")
+                                    context.toastOnUi(context.getString(R.string.x_browser_c_import_failed))
                                 } else {
                                     val msg = buildString {
-                                        append("已导入 ${result.imported} 条")
-                                        if (result.skipped > 0) append("，跳过重复 ${result.skipped} 条")
-                                        if (result.overwritten > 0) append("，覆盖 ${result.overwritten} 条")
-                                        if (result.truncated) append("；已达上限，剩余未导入")
+                                        append(
+                                            context.getString(
+                                                R.string.x_browser_c_import_result,
+                                                result.imported,
+                                            ),
+                                        )
+                                        if (result.skipped > 0) {
+                                            append(
+                                                context.getString(
+                                                    R.string.x_browser_c_import_result_skipped,
+                                                    result.skipped,
+                                                ),
+                                            )
+                                        }
+                                        if (result.overwritten > 0) {
+                                            append(
+                                                context.getString(
+                                                    R.string.x_browser_c_import_result_overwritten,
+                                                    result.overwritten,
+                                                ),
+                                            )
+                                        }
+                                        if (result.truncated) {
+                                            append(
+                                                context.getString(
+                                                    R.string.x_browser_c_import_result_truncated,
+                                                ),
+                                            )
+                                        }
                                     }
                                     context.toastOnUi(msg)
                                 }
@@ -670,10 +724,12 @@ private fun BrowserBookmarksBody(
                             }
                         }
                     },
-                ) { Text("导入") }
+                ) { Text(stringResource(R.string.import_str)) }
             },
             dismissButton = {
-                TextButton(enabled = !importing, onClick = { importPreview = null }) { Text("取消") }
+                TextButton(enabled = !importing, onClick = { importPreview = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }
@@ -694,7 +750,7 @@ private fun BrowserBookmarksBody(
         }
         AlertDialog(
             onDismissRequest = { moving = null },
-            title = { Text("移动到…") },
+            title = { Text(stringResource(R.string.x_browser_c_move_to)) },
             text = {
                 Column {
                     TextButton(
@@ -709,7 +765,7 @@ private fun BrowserBookmarksBody(
                             reload()
                             moving = null
                         },
-                    ) { Text("根目录") }
+                    ) { Text(stringResource(R.string.x_browser_c_root_folder)) }
                     treeRows.forEach { (folder, depth) ->
                         TextButton(
                             onClick = {
@@ -732,13 +788,16 @@ private fun BrowserBookmarksBody(
                         }
                     }
                     if (treeRows.isEmpty()) {
-                        Text("暂无文件夹，请先新建", color = scheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.x_browser_c_no_folders),
+                            color = scheme.onSurfaceVariant,
+                        )
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { moving = null }) { Text("取消") }
+                TextButton(onClick = { moving = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -793,7 +852,7 @@ private fun BookmarksModeTopBar(
             when {
                 selecting -> {
                     Text(
-                        "已选 $selectedCount",
+                        stringResource(R.string.x_browser_a_selected_count, selectedCount),
                         modifier = Modifier.weight(1f),
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -833,7 +892,7 @@ private fun BookmarksModeTopBar(
                     TopBarActionButton(
                         onClick = onDeleteSelected,
                         symbol = Symbols.Delete,
-                        contentDescription = "删除所选",
+                        contentDescription = stringResource(R.string.x_browser_c_delete_selected),
                         style = TopBarButtonStyle.Tonal,
                     )
                 } else {
@@ -847,7 +906,7 @@ private fun BookmarksModeTopBar(
                         TopBarActionButton(
                             onClick = { onShowSortChange(true) },
                             symbol = Symbols.Sort,
-                            contentDescription = "排序",
+                            contentDescription = stringResource(R.string.sort),
                             style = TopBarButtonStyle.Tonal,
                         )
                         DropdownMenu(
@@ -862,7 +921,7 @@ private fun BookmarksModeTopBar(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
-                                                option.label,
+                                                stringResource(option.labelRes),
                                                 modifier = Modifier.weight(1f),
                                             )
                                             if (option == sort) {
@@ -884,14 +943,14 @@ private fun BookmarksModeTopBar(
                         TopBarActionButton(
                             onClick = onAddFavorite,
                             symbol = Symbols.Add,
-                            contentDescription = "加入收藏",
+                            contentDescription = stringResource(R.string.browser_add_favorite),
                             style = TopBarButtonStyle.Tonal,
                         )
                     }
                     TopBarActionButton(
                         onClick = onNewFolder,
                         symbol = Symbols.CreateNewFolder,
-                        contentDescription = "新建文件夹",
+                        contentDescription = stringResource(R.string.x_browser_c_new_folder),
                         style = TopBarButtonStyle.Tonal,
                     )
                 }
@@ -940,12 +999,21 @@ private fun BookmarksModeSegmentedControl(
                 .zIndex(1f),
         ) {
             BookmarksModeSegment(
-                label = "收藏 ($favoritesCount)",
+                // SPEC-276: 只有选中项显示数量，未选中只显示名称，避免英文长文案溢出。
+                label = if (showFavorites) {
+                    stringResource(R.string.x_browser_c_segment_favorites_count, favoritesCount)
+                } else {
+                    stringResource(R.string.x_browser_c_segment_favorites)
+                },
                 selected = showFavorites,
                 onClick = { onShowFavoritesChange(true) },
             )
             BookmarksModeSegment(
-                label = "书签 ($bookmarksCount)",
+                label = if (!showFavorites) {
+                    stringResource(R.string.x_browser_c_segment_bookmarks_count, bookmarksCount)
+                } else {
+                    stringResource(R.string.x_browser_c_segment_bookmarks)
+                },
                 selected = !showFavorites,
                 onClick = { onShowFavoritesChange(false) },
             )
@@ -974,12 +1042,21 @@ private fun RowScope.BookmarksModeSegment(
                 ),
             contentAlignment = Alignment.Center,
         ) {
+            // SPEC-275: 英文 Favourites/Bookmarks 较长，段字号 13→12sp 并允许逐级缩小到 10sp，
+            // 保证窄屏英文下不溢出、不截断。
+            var fontSize by remember(label) { mutableStateOf(12.sp) }
             Text(
                 text = label,
-                fontSize = 13.sp,
+                fontSize = fontSize,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
                 maxLines = 1,
+                softWrap = false,
+                onTextLayout = { result ->
+                    if (result.didOverflowWidth && fontSize.value > 10f) {
+                        fontSize = (fontSize.value - 0.5f).sp
+                    }
+                },
             )
         }
         Box(
@@ -1025,7 +1102,7 @@ private fun FolderRow(
         )
         SymbolIcon(
             Symbols.Delete,
-            contentDescription = "删除文件夹",
+            contentDescription = stringResource(R.string.x_browser_c_delete_folder),
             modifier = Modifier
                 .size(22.dp)
                 // SPEC-199: 小图标涟漪随圆形。
@@ -1111,7 +1188,7 @@ private fun BookmarkRow(
         if (!selecting) {
             SymbolIcon(
                 Symbols.MoreVert,
-                contentDescription = "菜单",
+                contentDescription = stringResource(R.string.menu),
                 modifier = Modifier
                     .size(22.dp)
                     // SPEC-199: 小图标涟漪随圆形。
@@ -1150,17 +1227,17 @@ private fun BookmarkOverflowMenu(
                 .background(scheme.surfaceContainerHigh)
                 .padding(vertical = BrowserUiTokens.SpaceSm),
         ) {
-            MenuLine("选择", onSelect)
+            MenuLine(stringResource(R.string.x_browser_c_select), onSelect)
             if (!readingOnly) {
-                MenuLine("编辑", onEdit)
-                MenuLine("复制链接", onCopy)
+                MenuLine(stringResource(R.string.edit), onEdit)
+                MenuLine(stringResource(R.string.x_browser_a_copy_link), onCopy)
             }
-            MenuLine("移动到…", onMove)
-            MenuLine("删除", onDelete)
+            MenuLine(stringResource(R.string.x_browser_c_move_to), onMove)
+            MenuLine(stringResource(R.string.delete), onDelete)
             if (!readingOnly) {
-                MenuLine("添加至主页", onAddHome)
-                MenuLine("在新标签页中打开", onOpenNewTab)
-                MenuLine("在无痕标签页中打开", onOpenIncognito)
+                MenuLine(stringResource(R.string.x_browser_c_add_to_home), onAddHome)
+                MenuLine(stringResource(R.string.x_browser_c_open_new_tab), onOpenNewTab)
+                MenuLine(stringResource(R.string.x_browser_c_open_incognito_tab), onOpenIncognito)
             }
         }
     }
@@ -1175,7 +1252,7 @@ private fun String.readingBookmarkTime(): Long? =
 
 private fun Bookmark.toSyntheticEntry(folderId: String = ""): BrowseStore.Entry {
     val title = buildString {
-        append(bookName.ifBlank { "未命名" })
+        append(bookName.ifBlank { appCtx.getString(R.string.x_browser_c_untitled) })
         if (chapterName.isNotBlank()) {
             append(" · ")
             append(chapterName)
@@ -1193,11 +1270,12 @@ private fun Bookmark.toSyntheticEntry(folderId: String = ""): BrowseStore.Entry 
 
 private fun BrowseStore.Entry.readingSubtitle(bookmarks: List<Bookmark>): String {
     val time = url.readingBookmarkTime() ?: return ""
-    val bm = bookmarks.firstOrNull { it.time == time } ?: return "净读书签"
+    val bm = bookmarks.firstOrNull { it.time == time }
+        ?: return appCtx.getString(R.string.x_browser_c_reading_bookmark)
     val snippet = bm.content.ifBlank { bm.bookText }.trim()
         .replace('\n', ' ')
         .take(80)
-    return snippet.ifBlank { "净读书签" }
+    return snippet.ifBlank { appCtx.getString(R.string.x_browser_c_reading_bookmark) }
 }
 
 private fun sortMergedEntries(
@@ -1249,8 +1327,11 @@ private fun BookmarkEditDialog(
         title = {
             Column {
                 Text(
-                    if (initialUrl.startsWith("http") && initialTitle.isNotBlank()) "编辑收藏"
-                    else "加入收藏",
+                    if (initialUrl.startsWith("http") && initialTitle.isNotBlank()) {
+                        stringResource(R.string.x_browser_c_edit_favorite)
+                    } else {
+                        stringResource(R.string.browser_add_favorite)
+                    },
                 )
                 if (showImportEntry) {
                     Row(
@@ -1270,7 +1351,7 @@ private fun BookmarkEditDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "导入其他浏览器书签",
+                            stringResource(R.string.x_browser_c_import_other_browser),
                             fontSize = 14.sp,
                             color = LegadoTheme.colorScheme.primary,
                         )
@@ -1283,7 +1364,7 @@ private fun BookmarkEditDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("名称") },
+                    label = { Text(stringResource(R.string.name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -1291,17 +1372,17 @@ private fun BookmarkEditDialog(
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("网址") },
+                    label = { Text(stringResource(R.string.x_browser_a_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(title, url) }) { Text("保存") }
+            TextButton(onClick = { onSave(title, url) }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
 }

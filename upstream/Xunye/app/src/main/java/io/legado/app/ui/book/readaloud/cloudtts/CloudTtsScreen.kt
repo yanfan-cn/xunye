@@ -320,7 +320,7 @@ fun CloudTtsScreen(
                     // SPEC-119: tip at bottom of 引擎选项.
                     item(key = "engine_tip_spec119") {
                         Text(
-                            "选择手机厂商自带的语音引擎（默认为安卓TTS），并选择应用范围为全局。",
+                            stringResource(R.string.x_readaloud_system_engine_tip),
                             color = LegadoTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

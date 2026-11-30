@@ -1,6 +1,7 @@
 package io.legado.app.help.book
 
 import android.os.Build
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.AppPattern
 import io.legado.app.constant.AppPattern.spaceRegex
@@ -154,7 +155,7 @@ class ContentProcessor private constructor(
                         2 -> mContent = ChineseUtils.s2t(mContent)
                     }
                 } catch (_: Exception) {
-                    appCtx.toastOnUi("简繁转换出错")
+                    appCtx.toastOnUi(R.string.x_infra_chinese_convert_failed)
                 }
             }
             val useHtmlMap = mutableMapOf<String, String>()
@@ -197,7 +198,9 @@ class ContentProcessor private constructor(
                     } catch (_: CancellationException) {
                     } catch (e: Exception) {
                         AppLog.put("替换净化: 规则 ${item.name}替换出错.\n${mContent}", e)
-                        appCtx.toastOnUi("替换净化: 规则 ${item.name}替换出错")
+                        appCtx.toastOnUi(
+                            appCtx.getString(R.string.x_infra_replace_rule_failed, item.name)
+                        )
                     }
                 }
             }

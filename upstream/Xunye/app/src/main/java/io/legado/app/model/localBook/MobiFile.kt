@@ -3,6 +3,7 @@ package io.legado.app.model.localBook
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookChapter
@@ -16,6 +17,7 @@ import io.legado.app.utils.FileUtils
 import io.legado.app.utils.HtmlFormatter
 import io.legado.app.utils.printOnDebug
 import org.jsoup.Jsoup
+import splitties.init.appCtx
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -105,7 +107,7 @@ class MobiFile(var book: Book) {
                 val chapter = BookChapter()
                 val content = kF6Book.getSectionText(section)
                 val soup = Jsoup.parse(content)
-                val title = soup.getElementsByTag("title").first()?.text() ?: "卷首"
+                val title = soup.getElementsByTag("title").first()?.text() ?: appCtx.getString(R.string.x_infra_book_volume_start)
                 chapter.bookUrl = book.bookUrl
                 chapter.title = title
                 chapter.url = "0:" + section.href
@@ -146,7 +148,7 @@ class MobiFile(var book: Book) {
                 val chapter = BookChapter()
                 val content = kf8Book.getSectionText(section)
                 val soup = Jsoup.parse(content)
-                val title = soup.getElementsByTag("title").first()?.text() ?: "卷首"
+                val title = soup.getElementsByTag("title").first()?.text() ?: appCtx.getString(R.string.x_infra_book_volume_start)
                 chapter.bookUrl = book.bookUrl
                 chapter.title = title
                 chapter.url = "0:" + section.href
@@ -298,7 +300,7 @@ class MobiFile(var book: Book) {
     private fun upBookInfo() {
         if (mobiBook == null) {
             mFile = null
-            book.intro = "书籍导入异常"
+            book.intro = appCtx.getString(R.string.x_infra_book_import_failed)
         } else {
             upBookCover()
             val metadata = mobiBook!!.metadata

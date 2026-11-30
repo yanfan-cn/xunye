@@ -1,6 +1,10 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import io.legado.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +29,8 @@ data class BrowserTab(
      * loadUrl after park (must not confuse with in-page lastUrl "ahead of draft").
      */
     val navEpoch: Long = 0L,
+    /** SPEC-282: locked tabs survive “close all”, but can still be closed by X/swipe. */
+    val locked: Boolean = false,
 )
 
 /**
@@ -37,7 +43,7 @@ object BrowserTabManager {
     private var appContext: Context? = null
 
     private val _tabs = MutableStateFlow(
-        listOf(BrowserTab(newId(), null, "新标签页", false, showHome = true)),
+        listOf(BrowserTab(newId(), null, "", false, showHome = true)),
     )
     private val _activeId = MutableStateFlow(_tabs.value.first().id)
 
@@ -50,14 +56,55 @@ object BrowserTabManager {
         appContext = app
         BrowserTabThumbnailStore.init(app)
         BrowserSessionHolder.init(app)
+        // SPEC-278: must run before anything is queued; detects an abort inside the
+        // previous restore and stops the replay loop that made the app unopenable.
+        val guard = BrowserLaunchGuard.init(app)
         val chrome = BrowserChromePrefs(app)
+        // SPEC-278: check the breaker first. BrowserLaunchGuard.init() turns the
+        // preference off, so checking the preference first would shadow this branch.
+        if (guard.disableRestore) {
+            // SPEC-278 §7: after repeated crashes the page restore data *and* the
+            // persisted tab list go, so the next launch starts from a clean startup page.
+            BrowserTabWebStateStore.clear(app)
+            BrowserTabPersist.clear(app)
+            android.util.Log.w(
+                "BrowserTabManager",
+                "restore disabled after repeated crashes; launch state cleared",
+            )
+            return
+        }
         if (!chrome.restoreSessionOnLaunch) {
+            BrowserTabWebStateStore.clear(app)
+            // User opted out: no restore attempt is pending, so drop any stale count.
+            BrowserLaunchGuard.markSurvived()
+            return
+        }
+        val restored = BrowserTabPersist.load(app)
+        if (restored == null) {
+            // SPEC-278: unreadable/absent tab list — drop leftovers so the next launch
+            // cannot mix stale web-state files with a freshly created tab.
             BrowserTabWebStateStore.clear(app)
             return
         }
-        val restored = BrowserTabPersist.load(app) ?: return
         val (list, active) = restored
         if (list.isEmpty()) return
+        if (guard.skipRestore) {
+            // SPEC-278 §7: one crash — keep the tab list, but every tab opens on the
+            // startup page. No restoreState, no eager URL, no replayed address text.
+            BrowserTabWebStateStore.clear(app)
+            val reset = list.map {
+                it.copy(url = null, title = "", omniboxLabel = null, showHome = true)
+            }
+            BrowserTabPersist.save(app, reset, active)
+            android.util.Log.w(
+                "BrowserTabManager",
+                "restore skipped after crash; tabs reset to startup page",
+            )
+            _tabs.value = reset
+            _activeId.value = active
+            BrowserTabThumbnailStore.preloadFromDisk(reset.map { it.id })
+            return
+        }
         _tabs.value = list
         _activeId.value = active
         // SPEC-257: restore thumbnails from disk; queue eager load for active URL.
@@ -69,10 +116,14 @@ object BrowserTabManager {
             !restoreUrl.isNullOrBlank() &&
             restoreUrl.startsWith("http")
         ) {
+            // SPEC-278: sentinel first — if handing the snapshot to the kernel aborts
+            // the process, the next launch knows and skips instead of repeating it.
+            BrowserLaunchGuard.markRestoreQueued()
             // SPEC-267: prefer saved navigation Bundle (keeps back/forward); else loadUrl.
             val navState = BrowserTabWebStateStore.load(app, activeTab.id)
             if (navState != null) {
                 BrowserSessionHolder.queueRestoreState(activeTab.id, navState)
+                // Fallback URL only: attachTo drops it when the snapshot restores.
                 BrowserSessionHolder.queueEagerLoad(activeTab.id, restoreUrl)
             } else {
                 BrowserSessionHolder.queueEagerLoad(activeTab.id, restoreUrl)
@@ -141,13 +192,70 @@ object BrowserTabManager {
         persist()
     }
 
-    fun openNewTab(url: String? = null, incognito: Boolean = false, select: Boolean = true): String {
+    /**
+     * SPEC-282: user-initiated URL opens (search/bookmark/shortcut/history/scan/paste)
+     * must not overwrite a page the user is reading. Only the sole untouched blank
+     * home tab is reused, so the first search does not leave an empty tab behind.
+     */
+    fun openUserUrl(
+        url: String,
+        incognito: Boolean? = null,
+        omniboxLabel: String? = null,
+    ): String {
+        val active = activeTab()
+        if (!shouldOpenUserUrlInNewTab(_tabs.value, _activeId.value)) {
+            openUrlInActive(url, incognito, omniboxLabel)
+            return _activeId.value
+        }
+        val id = openNewTab(
+            url = url,
+            incognito = incognito ?: active?.incognito ?: false,
+            select = true,
+            omniboxLabel = omniboxLabel,
+        )
+        // New tabs are created with the target URL in metadata; the new session loads
+        // it via onReady. Keep the search label visible in the idle address bar.
+        return id
+    }
+
+    fun shouldOpenUserUrlInNewTab(
+        tabs: List<BrowserTab> = _tabs.value,
+        activeId: String = _activeId.value,
+    ): Boolean {
+        val active = tabs.firstOrNull { it.id == activeId } ?: return false
+        val soleBlankHome = tabs.size == 1 && active.showHome && active.url.isNullOrBlank()
+        return !soleBlankHome
+    }
+
+    fun setTabLocked(tabId: String, locked: Boolean) {
+        if (_tabs.value.none { it.id == tabId }) return
+        _tabs.update { list ->
+            list.map { if (it.id == tabId) it.copy(locked = locked) else it }
+        }
+        persist()
+    }
+
+    fun toggleTabLocked(tabId: String): Boolean {
+        val current = _tabs.value.firstOrNull { it.id == tabId } ?: return false
+        val next = !current.locked
+        setTabLocked(tabId, next)
+        return next
+    }
+
+    fun openNewTab(
+        url: String? = null,
+        incognito: Boolean = false,
+        select: Boolean = true,
+        omniboxLabel: String? = null,
+    ): String {
+        val label = omniboxLabel?.trim()?.takeIf { it.isNotEmpty() }
+            ?: BrowserOmniboxLabel.fromSearchUrl(url)
         val tab = BrowserTab(
             id = newId(),
             url = url,
-            title = if (url.isNullOrBlank()) "新标签页" else displayTitle(null, url, "新标签页"),
+            title = if (url.isNullOrBlank()) "" else displayTitle(null, url, label.orEmpty()),
             incognito = incognito,
-            omniboxLabel = BrowserOmniboxLabel.fromSearchUrl(url),
+            omniboxLabel = label,
             showHome = url.isNullOrBlank(),
         )
         _tabs.update { it + tab }
@@ -222,42 +330,87 @@ object BrowserTabManager {
         BrowserTabEmbeddedReaderStore.clearAll()
         appContext?.let { BrowserTabWebStateStore.clear(it) }
         BrowserSessionHolder.destroy()
-        val home = BrowserTab(newId(), null, "新标签页", false, showHome = true)
+        val home = BrowserTab(newId(), null, "", false, showHome = true)
         _tabs.value = listOf(home)
         _activeId.value = home.id
         persist()
     }
 
     /** SPEC-234: 全部关闭后保底一个主页标签，计数不为 0。 */
-    fun closeAll() {
-        resetToSingleHomeTab()
+    fun closeAll(keepLocked: Boolean = true): Boolean {
+        val list = _tabs.value
+        if (list.isEmpty()) return false
+        val closable = if (keepLocked) list.filterNot { it.locked } else list
+        if (closable.isEmpty()) {
+            // SPEC-282: every tab is locked; keep them and tell the user instead of
+            // leaving the close-all button looking broken.
+            appContext?.let { ctx ->
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        ctx,
+                        ctx.getString(R.string.x_browser_a_close_all_locked),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+            return false
+        }
+        if (closable.size == list.size) {
+            resetToSingleHomeTab()
+            return true
+        }
+        val closedIds = closable.map { it.id }.toSet()
+        val survivors = list.filter { it.id !in closedIds }
+        val activeClosed = _activeId.value in closedIds
+        if (activeClosed) {
+            BrowserMediaSessionHooks.notifyWebContextLeft()
+            BrowserSessionHolder.captureActiveThumbnail()
+        }
+        closable.forEach { tab ->
+            BrowserTabEmbeddedReaderStore.clear(tab.id)
+            BrowserTabThumbnailStore.remove(tab.id)
+            appContext?.let { BrowserTabWebStateStore.remove(it, tab.id) }
+            BrowserSessionHolder.destroyKey(tab.id)
+        }
+        _tabs.value = survivors
+        if (activeClosed) {
+            _activeId.value = survivors.first().id
+        }
+        persist()
+        return true
     }
 
-    /** SPEC-055: close only tabs in the given mode (常规 / 无痕 list). */
-    fun closeAllOfMode(incognito: Boolean) {
+    /** SPEC-055/282: close only unlocked tabs in the given mode (常规 / 无痕 list). */
+    fun closeAllOfMode(incognito: Boolean, keepLocked: Boolean = true): Boolean {
         val list = _tabs.value
-        val closedIds = list.filter { it.incognito == incognito }.map { it.id }.toSet()
-        if (closedIds.isEmpty()) return
-        closedIds.forEach {
-            BrowserTabEmbeddedReaderStore.clear(it)
-            BrowserTabThumbnailStore.remove(it)
-            appContext?.let { ctx -> BrowserTabWebStateStore.remove(ctx, it) }
-            BrowserSessionHolder.destroyKey(it)
+        val closable = list.filter {
+            it.incognito == incognito && (!keepLocked || !it.locked)
         }
-        val next = list.filter { it.incognito != incognito }
-        val activeWasClosed = _activeId.value in closedIds
+        if (closable.isEmpty()) return false
+        val closedIds = closable.map { it.id }.toSet()
+        val next = list.filter { it.id !in closedIds }
         if (next.isEmpty()) {
             // SPEC-234: 全模式清空后保底一个主页标签。
             resetToSingleHomeTab()
-            return
+            return true
+        }
+        val activeWasClosed = _activeId.value in closedIds
+        if (activeWasClosed) {
+            BrowserMediaSessionHooks.notifyWebContextLeft()
+            BrowserSessionHolder.captureActiveThumbnail()
+        }
+        closable.forEach {
+            BrowserTabEmbeddedReaderStore.clear(it.id)
+            BrowserTabThumbnailStore.remove(it.id)
+            appContext?.let { ctx -> BrowserTabWebStateStore.remove(ctx, it.id) }
+            BrowserSessionHolder.destroyKey(it.id)
         }
         _tabs.value = next
         if (activeWasClosed) {
-            BrowserSessionHolder.captureActiveThumbnail()
-            BrowserSessionHolder.parkActive()
-            _activeId.value = next.firstOrNull()?.id.orEmpty()
+            _activeId.value = next.first().id
         }
         persist()
+        return true
     }
 
     /**
@@ -290,7 +443,8 @@ object BrowserTabManager {
 
     fun updateActiveOmniboxLabel(label: String) {
         val id = _activeId.value
-        val trimmed = label.trim()
+        // SPEC-278: keep the in-memory draft on the same budget as the persisted one.
+        val trimmed = BrowserInputLimits.clampPersistedLabel(label).orEmpty()
         _tabs.update { list ->
             list.map {
                 if (it.id == id) it.copy(omniboxLabel = trimmed.ifEmpty { null }) else it
@@ -355,9 +509,9 @@ object BrowserTabManager {
     fun isWebSessionShowing(tab: BrowserTab?): Boolean =
         tab != null && !tab.showHome && !tab.url.isNullOrBlank()
 
-    /** Label for tabs grid / strip. SPEC-267: NTP (`showHome`) always「新标签页」. */
-    fun tabDisplayTitle(tab: BrowserTab): String =
-        if (tab.showHome) "新标签页" else displayTitle(tab.title, tab.url, "新标签页")
+    /** Label for tabs grid / strip. SPEC-267: NTP (`showHome`) uses [homeLabel]. */
+    fun tabDisplayTitle(tab: BrowserTab, homeLabel: String = ""): String =
+        if (tab.showHome) homeLabel else displayTitle(tab.title, tab.url, homeLabel)
 
     /**
      * SPEC-125: idle address bar / chrome label — page title, else host, else fallback.
@@ -377,14 +531,14 @@ object BrowserTabManager {
 
     private fun displayTitle(title: String?, url: String?, fallback: String): String {
         val t = title?.trim().orEmpty()
-        if (t.isNotEmpty() && t != "新标签页") return t
+        if (t.isNotEmpty()) return t
         val u = url?.trim().orEmpty()
         if (u.isNotEmpty()) {
             val host = runCatching { URI(u).host?.removePrefix("www.") }.getOrNull()
             if (!host.isNullOrBlank()) return host
             return u.take(40)
         }
-        return fallback.ifBlank { "新标签页" }
+        return fallback.ifBlank { "" }
     }
 
     private fun newId(): String = UUID.randomUUID().toString()

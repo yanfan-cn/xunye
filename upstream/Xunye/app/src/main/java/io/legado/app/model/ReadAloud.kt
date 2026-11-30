@@ -3,6 +3,7 @@ package io.legado.app.model
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import io.legado.app.R
 import io.legado.app.constant.AppLog
 import io.legado.app.constant.EventBus
 import io.legado.app.constant.IntentAction
@@ -136,7 +137,10 @@ object ReadAloud {
         try {
             context.startForegroundServiceCompat(intent)
         } catch (e: Exception) {
-            val msg = "启动朗读服务出错\n${e.localizedMessage}"
+            val msg = context.getString(
+                R.string.x_readaloud_start_service_failed,
+                e.localizedMessage.orEmpty(),
+            )
             AppLog.put(msg, e)
             context.toastOnUi(msg)
         }

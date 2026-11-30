@@ -400,7 +400,7 @@ fun RssReadRouteScreen(
                             ) { dismiss ->
                                 RedirectPolicy.entries.forEach { policy ->
                                 RoundDropdownMenuItem(
-                                    text = policy.title(),
+                                    text = stringResource(policy.titleRes()),
                                     onClick = {
                                         dismiss()
                                         showMenu = false
@@ -411,7 +411,7 @@ fun RssReadRouteScreen(
                                             )
                                             redirectPolicy = policy
                                         }
-                                        context.toastOnUi("重定向策略已更新")
+                                        context.toastOnUi(R.string.x_rss_redirect_policy_updated)
                                     },
                                     trailingIcon = {
                                         if (policy == redirectPolicy) {
@@ -499,14 +499,18 @@ fun RssReadRouteScreen(
                 request.onResult(false)
                 redirectRequest = null
             },
-            title = "重定向请求",
-            text = "是否允许页面跳转？\n\n来源：${request.fromUrl ?: "未知"}\n目标：${request.toUrl}",
-            confirmText = "允许",
+            title = stringResource(R.string.x_rss_redirect_request_title),
+            text = stringResource(
+                R.string.x_rss_redirect_request_message,
+                request.fromUrl ?: stringResource(R.string.x_rss_unknown),
+                request.toUrl
+            ),
+            confirmText = stringResource(R.string.x_rss_allow),
             onConfirm = {
                 request.onResult(true)
                 redirectRequest = null
             },
-            dismissText = "拒绝",
+            dismissText = stringResource(R.string.x_rss_deny),
             onDismiss = {
                 request.onResult(false)
                 redirectRequest = null

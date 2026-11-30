@@ -636,7 +636,8 @@ class BookshelfViewModel(
             .coerceAtLeast(0)
         val currentGroup = allGroups.firstOrNull { it.groupId == internal.groupId }
             ?: groups.getOrNull(selectedGroupIndex)
-        val currentGroupName = currentGroup?.groupName
+        // SPEC-276: 内置分组标题按当前语言显示（用户分组保持原名）。
+        val currentGroupName = currentGroup?.displayName(context)
         val selectedIds = interaction.selectedBookUrls.mapTo(linkedSetOf<Any>()) { it }
         val title = buildTitle(
             bookGroupStyle = interaction.bookGroupStyle,
@@ -1067,7 +1068,9 @@ class BookshelfViewModel(
         execute {
             updateBooksGroupUseCase.replaceGroup(bookUrls, groupId)
         }.onError {
-            showMessage("更新分组失败\n${it.localizedMessage}")
+            showMessage(
+                context.getString(R.string.x_settings_update_group_failed, it.localizedMessage)
+            )
         }
     }
 
@@ -1085,7 +1088,9 @@ class BookshelfViewModel(
                 bookRepository.update(*updates.toTypedArray())
             }
         }.onError {
-            showMessage("排序保存失败\n${it.localizedMessage}")
+            showMessage(
+                context.getString(R.string.x_settings_save_order_failed, it.localizedMessage)
+            )
         }
     }
 
@@ -1099,12 +1104,14 @@ class BookshelfViewModel(
             )
         }.onSuccess { count ->
             if (count > 0) {
-                showMessage("已加入缓存队列: $count 本")
+                showMessage(context.getString(R.string.x_settings_added_to_cache_queue, count))
             } else {
                 showMessage(R.string.no_download)
             }
         }.onError {
-            showMessage("批量缓存失败\n${it.localizedMessage}")
+            showMessage(
+                context.getString(R.string.x_settings_batch_cache_failed, it.localizedMessage)
+            )
         }
     }
 
@@ -1334,15 +1341,16 @@ class BookshelfViewModel(
     }
 
     fun addBookByUrl(bookUrls: String) {
-        loadingTextFlow.value = "添加中..."
+        loadingTextFlow.value = context.getString(R.string.x_settings_adding)
         addBookJob = execute {
             val successCount = addBookUseCase.execute(bookUrls) {
-                loadingTextFlow.value = "添加中... ($it)"
+                loadingTextFlow.value =
+                    context.getString(R.string.x_settings_adding_with_name, it)
             }
             if (successCount > 0) {
                 showMessage(R.string.success)
             } else {
-                showMessage("添加网址失败")
+                showMessage(context.getString(R.string.x_settings_add_url_failed))
             }
         }.onError {
             AppLog.put("添加网址出错\n${it.localizedMessage}", it, true)
@@ -1355,9 +1363,15 @@ class BookshelfViewModel(
         execute {
             exportBookshelfUseCase.exportToUri(uri, items).getOrThrow()
         }.onSuccess {
-            _effects.tryEmit(BookshelfEffect.ShowSnackbar("导出成功"))
+            _effects.tryEmit(
+                BookshelfEffect.ShowSnackbar(context.getString(R.string.export_success))
+            )
         }.onError {
-            _effects.tryEmit(BookshelfEffect.ShowSnackbar("导出失败\n${it.localizedMessage}"))
+            _effects.tryEmit(
+                BookshelfEffect.ShowSnackbar(
+                    context.getString(R.string.x_settings_export_failed, it.localizedMessage)
+                )
+            )
         }
     }
 
@@ -1374,7 +1388,10 @@ class BookshelfViewModel(
         }.onError {
             _effects.tryEmit(
                 BookshelfEffect.ShowSnackbar(
-                    message = "上传失败: ${it.localizedMessage}"
+                    message = context.getString(
+                        R.string.x_settings_upload_failed,
+                        it.localizedMessage
+                    )
                 )
             )
         }
@@ -1382,12 +1399,16 @@ class BookshelfViewModel(
 
     fun exportBookshelf(items: List<BookUiItem>?, success: (file: File) -> Unit) {
         execute {
-            items ?: throw NoStackTraceException("书籍不能为空")
+            items ?: throw NoStackTraceException(
+                context.getString(R.string.x_settings_books_cannot_be_empty)
+            )
             exportBookshelfUseCase.exportToFile(items).getOrThrow()
         }.onSuccess {
             success(it)
         }.onError {
-            showMessage("导出书籍出错\n${it.localizedMessage}")
+            showMessage(
+                context.getString(R.string.x_settings_export_books_error, it.localizedMessage)
+            )
         }
     }
 

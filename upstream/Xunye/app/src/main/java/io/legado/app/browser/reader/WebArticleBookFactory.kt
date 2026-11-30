@@ -1,6 +1,7 @@
 package io.legado.app.browser.reader
 
 import android.content.Context
+import io.legado.app.R
 import io.legado.app.constant.BookType
 import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
@@ -62,7 +63,13 @@ object WebArticleBookFactory {
                 body
             }
             if (sanitizedBody.length < 40) null else {
-                Extracted(title.ifBlank { "网页正文" }, sanitizedBody, cover)
+                Extracted(
+                    title.ifBlank {
+                        appCtx.getString(R.string.x_web_reader_default_article_title)
+                    },
+                    sanitizedBody,
+                    cover,
+                )
             }
         } catch (_: Throwable) {
             null
@@ -87,9 +94,9 @@ object WebArticleBookFactory {
         val book = Book(
             bookUrl = bookUrl,
             name = extracted.title,
-            author = "网页",
+            author = appCtx.getString(R.string.x_web_reader_author_web),
             origin = ORIGIN,
-            originName = "浏览器",
+            originName = appCtx.getString(R.string.x_web_reader_origin_browser),
             tocUrl = identity,
             // SPEC-160/164: no webpage image → color cover from enabled palette pool.
             coverUrl = extracted.coverUrl
@@ -115,7 +122,9 @@ object WebArticleBookFactory {
         val entities = chapters.mapIndexed { index, ch ->
             BookChapter(
                 url = ch.url,
-                title = ch.title.ifBlank { "第${index + 1}章" },
+                title = ch.title.ifBlank {
+                    appCtx.getString(R.string.x_web_reader_chapter_index, index + 1)
+                },
                 bookUrl = bookUrl,
                 index = index,
             )
@@ -174,7 +183,12 @@ object WebArticleBookFactory {
     ): List<WebChapterHttpFetcher.TocChapter> {
         val pageKey = WebMangaImageFilter.normalizeUrl(pageUrl)
         if (tocChapters.size < 2) {
-            return listOf(WebChapterHttpFetcher.TocChapter(title.ifBlank { "正文" }, pageUrl))
+            return listOf(
+                WebChapterHttpFetcher.TocChapter(
+                    title.ifBlank { appCtx.getString(R.string.x_web_reader_chapter_body) },
+                    pageUrl,
+                ),
+            )
         }
         val normalized = tocChapters
             .map { it.copy(url = it.url.trim()) }
@@ -184,8 +198,12 @@ object WebArticleBookFactory {
             WebMangaImageFilter.normalizeUrl(it.url) == pageKey
         }
         return if (!hasCurrent) {
-            listOf(WebChapterHttpFetcher.TocChapter(title.ifBlank { "当前章节" }, pageUrl)) +
-                normalized
+            listOf(
+                WebChapterHttpFetcher.TocChapter(
+                    title.ifBlank { appCtx.getString(R.string.x_web_reader_current_chapter) },
+                    pageUrl,
+                ),
+            ) + normalized
         } else {
             normalized.map {
                 if (WebMangaImageFilter.normalizeUrl(it.url) == pageKey) {

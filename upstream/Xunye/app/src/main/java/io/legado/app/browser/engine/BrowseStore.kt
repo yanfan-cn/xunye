@@ -1,13 +1,17 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.legado.app.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import splitties.init.appCtx
 
 /** Persistent browse history + bookmarks (SharedPreferences). SPEC-082 folders/sort/lastOpened. */
 class BrowseStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun history(): List<Entry> = readEntries(KEY_HISTORY)
     fun bookmarks(): List<Entry> = readEntries(KEY_BOOKMARKS)
@@ -116,7 +120,9 @@ class BrowseStore(context: Context) {
                 name: String,
                 parentId: String,
             ): BrowserBookmarkHtmlImport.CreatedFolder {
-                val trimmed = name.trim().ifBlank { "未命名文件夹" }
+                val trimmed = name.trim().ifBlank {
+                    appContext.getString(R.string.x_engine_unnamed_folder)
+                }
                 val reused = childFolders(parentId).firstOrNull { it.name == trimmed }
                 if (reused != null) {
                     return BrowserBookmarkHtmlImport.CreatedFolder(reused.id, created = false)
@@ -207,7 +213,7 @@ class BrowseStore(context: Context) {
             .orEmpty()
         val folder = Folder(
             id = UUID.randomUUID().toString(),
-            name = name.trim().ifBlank { "新建文件夹" },
+            name = name.trim().ifBlank { appContext.getString(R.string.x_engine_new_folder) },
             order = (folders().maxOfOrNull { it.order } ?: -1) + 1,
             parentId = parent,
         )
@@ -355,14 +361,16 @@ class BrowseStore(context: Context) {
         val parentId: String = "",
     )
 
-    enum class BookmarkSort(val storage: String, val label: String) {
-        Manual("manual", "按手动顺序排序"),
-        Newest("newest", "从新到旧排序"),
-        Oldest("oldest", "从旧到新排序"),
-        LastOpened("last_opened", "按上次打开时间排序"),
-        TitleAz("az", "从 A 到 Z 排序"),
-        TitleZa("za", "从 Z 到 A 排序"),
+    enum class BookmarkSort(val storage: String, @StringRes val labelRes: Int) {
+        Manual("manual", R.string.x_engine_sort_manual),
+        Newest("newest", R.string.x_engine_sort_newest),
+        Oldest("oldest", R.string.x_engine_sort_oldest),
+        LastOpened("last_opened", R.string.x_engine_sort_last_opened),
+        TitleAz("az", R.string.x_engine_sort_title_az),
+        TitleZa("za", R.string.x_engine_sort_title_za),
         ;
+
+        val label: String get() = appCtx.getString(labelRes)
 
         companion object {
             fun fromStorage(value: String?): BookmarkSort =

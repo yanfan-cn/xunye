@@ -1,5 +1,7 @@
 package io.legado.app.ui.rss.read
 
+import io.legado.app.R
+
 enum class RedirectPolicy {
     ALLOW_ALL,
     ASK_ALWAYS,
@@ -15,13 +17,15 @@ enum class RedirectPolicy {
     }
 }
 
-fun RedirectPolicy.title(): String {
+fun RedirectPolicy.titleRes(): Int {
     return when (this) {
-        RedirectPolicy.ALLOW_ALL -> "允许所有跳转"
-        RedirectPolicy.ASK_ALWAYS -> "总是询问"
-        RedirectPolicy.ASK_CROSS_ORIGIN -> "跨域询问"
-        RedirectPolicy.ASK_SAME_DOMAIN_BLOCK_CROSS -> "同域询问，跨域拦截"
-        RedirectPolicy.BLOCK_CROSS_ORIGIN -> "拦截跨域"
-        RedirectPolicy.BLOCK_ALL -> "拦截所有"
+        RedirectPolicy.ALLOW_ALL -> R.string.x_rss_redirect_allow_all
+        RedirectPolicy.ASK_ALWAYS -> R.string.x_rss_redirect_ask_always
+        RedirectPolicy.ASK_CROSS_ORIGIN -> R.string.x_rss_redirect_ask_cross_origin
+        RedirectPolicy.ASK_SAME_DOMAIN_BLOCK_CROSS ->
+            R.string.x_rss_redirect_ask_same_domain_block_cross
+
+        RedirectPolicy.BLOCK_CROSS_ORIGIN -> R.string.x_rss_redirect_block_cross_origin
+        RedirectPolicy.BLOCK_ALL -> R.string.x_rss_redirect_block_all
     }
 }

@@ -1,6 +1,9 @@
 package io.legado.app.browser.engine
 
 import android.content.Context
+import androidx.annotation.StringRes
+import io.legado.app.R
+import splitties.init.appCtx
 
 /**
  * Browser → reader auto-open policy (SPEC-015).
@@ -27,11 +30,13 @@ class BrowserReaderPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_STRONG_EXTRACT, true)
         set(value) = prefs.edit().putBoolean(KEY_STRONG_EXTRACT, value).apply()
 
-    enum class TriggerMode(val storage: String, val label: String) {
-        Manual("manual", "手动"),
-        AutoDetect("auto_detect", "自动识别"),
-        SiteAuto("site_auto", "站点自动"),
+    enum class TriggerMode(val storage: String, @StringRes val labelRes: Int) {
+        Manual("manual", R.string.x_engine_trigger_manual),
+        AutoDetect("auto_detect", R.string.x_engine_trigger_auto_detect),
+        SiteAuto("site_auto", R.string.x_engine_trigger_site_auto),
         ;
+
+        val label: String get() = appCtx.getString(labelRes)
 
         companion object {
             fun fromStorage(raw: String?): TriggerMode =

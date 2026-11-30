@@ -13,7 +13,7 @@ class BrowserVideoOfferBusTest {
 
     @Before
     fun reset() {
-        BrowserVideoOfferBus.clear()
+        BrowserVideoOfferBus.beginPage(null, null)
     }
 
     @Test
@@ -31,17 +31,60 @@ class BrowserVideoOfferBusTest {
     }
 
     @Test
-    fun belongsToPage_sameHost() {
+    fun belongsToPage_requiresSamePath() {
         val offer = BrowserVideoOffer(
             url = "https://cdn.example.com/a.m3u8",
-            pageUrl = "https://www.site-a.example/watch",
+            pageUrl = "https://www.site-a.example/watch/1",
         )
         assertTrue(
+            BrowserVideoOfferBus.belongsToPage(
+                offer,
+                "https://site-a.example/watch/1?from=home",
+            ),
+        )
+        assertFalse(
             BrowserVideoOfferBus.belongsToPage(offer, "https://site-a.example/other"),
         )
         assertFalse(
-            BrowserVideoOfferBus.belongsToPage(offer, "https://site-b.example/"),
+            BrowserVideoOfferBus.belongsToPage(offer, "https://site-b.example/watch/1"),
         )
+    }
+
+    @Test
+    fun publishRejectsOtherSessionAndOldPage() {
+        val generation = BrowserVideoOfferBus.beginPage(
+            "tab-a",
+            "https://site-a.example/watch/1",
+        )
+        BrowserVideoOfferBus.publish(
+            BrowserVideoOffer(
+                url = "https://cdn.example.com/a.m3u8",
+                pageUrl = "https://site-a.example/watch/1",
+            ),
+            sessionKey = "tab-b",
+            generation = generation,
+        )
+        assertNull(BrowserVideoOfferBus.offer.value)
+
+        BrowserVideoOfferBus.publish(
+            BrowserVideoOffer(
+                url = "https://cdn.example.com/b.m3u8",
+                pageUrl = "https://site-a.example/watch/2",
+            ),
+            sessionKey = "tab-a",
+            generation = generation,
+        )
+        assertNull(BrowserVideoOfferBus.offer.value)
+
+        BrowserVideoOfferBus.publish(
+            BrowserVideoOffer(
+                url = "https://cdn.example.com/c.m3u8",
+                pageUrl = "https://site-a.example/watch/1",
+            ),
+            sessionKey = "tab-a",
+            generation = generation,
+        )
+        assertNotNull(BrowserVideoOfferBus.offer.value)
     }
 
     @Test

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch 2: read-aloud / TTS screens, services and cloud TTS engines -->
+    <!-- TTS cache -->
+    <string name="x_readaloud_cache_detail_text">Text:\n%1$s\n\n</string>
+    <string name="x_readaloud_cache_detail_size">File size: %1$s\n</string>
+    <string name="x_readaloud_cache_detail_created">Created: %1$s\n</string>
+    <string name="x_readaloud_cache_detail_name">File name: %1$s.mp3</string>
+    <string name="x_readaloud_cache_deleted">Deleted</string>
+    <string name="x_readaloud_cache_cleared">Cache cleared</string>
+
+    <!-- Playback / services -->
+    <string name="x_readaloud_system_engine_tip">Pick the voice engine built into your phone (Android TTS by default) and set its scope to global.</string>
+    <string name="x_readaloud_start_service_failed">Could not start the read-aloud service\n%1$s</string>
+    <string name="x_readaloud_audio_focus_failed">Could not obtain audio focus</string>
+    <string name="x_readaloud_playback_repeated_error">Read-aloud failed 5 times in a row, last error (%1$s)</string>
+
+    <!-- Cloud TTS shared -->
+    <string name="x_readaloud_error_empty_text">Text to read cannot be empty</string>
+    <string name="x_readaloud_cloud_tts_engine_unsupported">Unsupported cloud TTS engine: %1$s</string>
+    <string name="x_readaloud_cloud_tts_http_failed">%1$s request failed: HTTP %2$d</string>
+    <string name="x_readaloud_cloud_tts_http_failed_detail">%1$s request failed: HTTP %2$d: %3$s</string>
+    <string name="x_readaloud_cloud_tts_engine_missing">Cloud TTS engine not found</string>
+    <string name="x_readaloud_cloud_tts_engine_disabled">Cloud TTS engine is disabled</string>
+
+    <!-- Alibaba Cloud Bailian -->
+    <string name="x_readaloud_provider_alibaba">Alibaba Cloud Bailian TTS</string>
+    <string name="x_readaloud_provider_alibaba_audio_download">Alibaba Cloud Bailian audio download</string>
+    <string name="x_readaloud_alibaba_api_key_required">Alibaba Cloud Bailian API key cannot be empty</string>
+    <string name="x_readaloud_alibaba_model_required">Alibaba Cloud TTS model cannot be empty</string>
+    <string name="x_readaloud_alibaba_no_audio">Alibaba Cloud Bailian TTS returned no audio data</string>
+
+    <!-- Amazon Polly -->
+    <string name="x_readaloud_aws_format_unsupported">Amazon Polly does not support the audio format: %1$s</string>
+    <string name="x_readaloud_aws_no_audio">Amazon Polly returned no audio data</string>
+    <string name="x_readaloud_aws_access_key_required">AWS Access Key ID cannot be empty</string>
+    <string name="x_readaloud_aws_secret_key_required">AWS Secret Access Key cannot be empty</string>
+    <string name="x_readaloud_aws_region_required">AWS region cannot be empty</string>
+
+    <!-- Azure Speech -->
+    <string name="x_readaloud_azure_key_required">Azure Speech key cannot be empty</string>
+    <string name="x_readaloud_azure_voice_required">Azure voice cannot be empty</string>
+    <string name="x_readaloud_azure_no_audio">Azure Speech returned no audio data</string>
+    <string name="x_readaloud_azure_region_required">Azure region cannot be empty</string>
+
+    <!-- Gemini -->
+    <string name="x_readaloud_gemini_key_required">Gemini API key cannot be empty</string>
+    <string name="x_readaloud_gemini_model_required">Gemini TTS model cannot be empty</string>
+    <string name="x_readaloud_gemini_no_audio">Gemini TTS returned no audio data</string>
+
+    <!-- MiMo -->
+    <string name="x_readaloud_mimo_key_required">MiMo API key cannot be empty</string>
+    <string name="x_readaloud_mimo_model_required">MiMo model cannot be empty</string>
+    <string name="x_readaloud_mimo_no_audio">MiMo TTS returned no audio data</string>
+    <string name="x_readaloud_mimo_default_voice">MiMo default</string>
+
+    <!-- OpenAI -->
+    <string name="x_readaloud_openai_key_required">OpenAI API key cannot be empty</string>
+    <string name="x_readaloud_openai_model_required">OpenAI TTS model cannot be empty</string>
+    <string name="x_readaloud_openai_voice_required">OpenAI voice cannot be empty</string>
+    <string name="x_readaloud_openai_speed_range">OpenAI TTS speed must be between 0.25 and 4.0</string>
+    <string name="x_readaloud_openai_format_unsupported">OpenAI TTS does not support the audio format: %1$s</string>
+    <string name="x_readaloud_openai_no_audio">OpenAI TTS returned no audio data</string>
+
+    <!-- Volcengine -->
+    <string name="x_readaloud_provider_volcengine">Volcengine TTS</string>
+    <string name="x_readaloud_volc_app_id_required">Volcengine App ID cannot be empty</string>
+    <string name="x_readaloud_volc_access_token_required">Volcengine Access Token cannot be empty</string>
+    <string name="x_readaloud_volc_speed_range">Volcengine speech rate must be between 0.2 and 3.0</string>
+    <string name="x_readaloud_volc_pitch_range">Volcengine pitch must be between 0.1 and 3.0</string>
+    <string name="x_readaloud_volc_volume_range">Volcengine volume must be between 0.1 and 3.0</string>
+    <string name="x_readaloud_volc_format_unsupported">Volcengine does not support the audio format: %1$s</string>
+    <string name="x_readaloud_volc_request_failed">Volcengine TTS request failed (%1$d): %2$s</string>
+    <string name="x_readaloud_volc_no_audio">Volcengine TTS returned no audio data</string>
+    <string name="x_readaloud_volc_voice_general_female">General female voice</string>
+    <string name="x_readaloud_volc_voice_general_male">General male voice</string>
+</resources>

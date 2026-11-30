@@ -253,7 +253,7 @@ class BookSourceEditViewModel(
                         key = source.getKey(),
                         value = source.getVariable().orEmpty(),
                         comment = source.getDisplayVariableComment(
-                            "源变量可在js中通过source.getVariable()获取"
+                            application.getString(R.string.x_rss_source_variable_comment)
                         ),
                     )
                 )
@@ -299,7 +299,9 @@ class BookSourceEditViewModel(
             ImportOldData.fromOldBookSource(jsonPath.parse(text))
         } else GSON.fromJsonObject<BookSource>(text).getOrThrow()
 
-        else -> throw NoStackTraceException("格式不对")
+        else -> throw NoStackTraceException(
+            application.getString(R.string.x_book_import_wrong_format)
+        )
     }
 
     private fun clearCookie() = viewModelScope.launch(Dispatchers.IO) {

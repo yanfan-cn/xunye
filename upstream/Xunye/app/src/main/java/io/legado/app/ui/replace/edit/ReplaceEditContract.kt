@@ -6,7 +6,7 @@ import androidx.compose.runtime.Stable
 data class ReplaceEditUiState(
     val id: Long = 0,
     val name: String = "",
-    val group: String = "默认",
+    val group: String = "",
     val pattern: String = "",
     val replacement: String = "",
     val isRegex: Boolean = false,

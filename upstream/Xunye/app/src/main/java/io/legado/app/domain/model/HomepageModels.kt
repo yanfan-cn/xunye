@@ -1,7 +1,10 @@
 package io.legado.app.domain.model
 
 import androidx.annotation.Keep
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import io.legado.app.R
+import splitties.init.appCtx
 
 /** 供 Gateway 和 ViewModel 使用的不可变模块模型 */
 @Immutable
@@ -57,16 +60,18 @@ data class ModuleDef(
 }
 
 /** 首页模块类型枚举 — 定义在 Domain 层以便 UseCase 和 ViewModel 共享 */
-enum class HomepageModuleType(val key: String, val title: String) {
-    Banner("banner", "横滑轮播"),
-    Ranking("ranking", "排行榜"),
-    GridRanking("gridRanking", "网格排行榜"),
-    Grid("grid", "网格"),
-    Card("card", "推荐卡片"),
-    InfiniteGrid("infiniteGrid", "无限网格"),
-    ButtonGroup("buttonGroup", "按钮组"),
-    Waterfall("waterfall", "错位瀑布流"),
-    Unknown("", "未知");
+enum class HomepageModuleType(val key: String, @StringRes private val titleRes: Int) {
+    Banner("banner", R.string.x_infra_home_banner),
+    Ranking("ranking", R.string.x_infra_home_ranking),
+    GridRanking("gridRanking", R.string.x_infra_home_grid_ranking),
+    Grid("grid", R.string.x_infra_home_grid),
+    Card("card", R.string.x_infra_home_card),
+    InfiniteGrid("infiniteGrid", R.string.x_infra_home_infinite_grid),
+    ButtonGroup("buttonGroup", R.string.x_infra_home_button_group),
+    Waterfall("waterfall", R.string.x_infra_home_waterfall),
+    Unknown("", R.string.x_infra_home_unknown);
+
+    val title: String get() = appCtx.getString(titleRes)
 
     companion object {
         fun fromKey(key: String?): HomepageModuleType =

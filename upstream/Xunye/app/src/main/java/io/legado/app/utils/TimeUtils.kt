@@ -1,39 +1,44 @@
 package io.legado.app.utils
 
+import io.legado.app.R
+import splitties.init.appCtx
 import kotlin.math.abs
 
 fun Long.toTimeAgo(): String {
     val curTime = System.currentTimeMillis()
     val time = this
     val seconds = abs(System.currentTimeMillis() - time) / 1000f
-    val end = if (time < curTime) "前" else "后"
+    val isPast = time < curTime
 
     val start = when {
-        seconds < 60 -> "${seconds.toInt()}秒"
+        seconds < 60 -> appCtx.getString(R.string.x_infra_time_seconds, seconds.toInt())
         seconds < 3600 -> {
             val minutes = seconds / 60f
-            "${minutes.toInt()}分钟"
+            appCtx.getString(R.string.x_infra_time_minutes, minutes.toInt())
         }
         seconds < 86400 -> {
             val hours = seconds / 3600f
-            "${hours.toInt()}小时"
+            appCtx.getString(R.string.x_infra_time_hours, hours.toInt())
         }
         seconds < 604800 -> {
             val days = seconds / 86400f
-            "${days.toInt()}天"
+            appCtx.getString(R.string.x_infra_time_days, days.toInt())
         }
         seconds < 2_628_000 -> {
             val weeks = seconds / 604800f
-            "${weeks.toInt()}周"
+            appCtx.getString(R.string.x_infra_time_weeks, weeks.toInt())
         }
         seconds < 31_536_000 -> {
             val months = seconds / 2_628_000f
-            "${months.toInt()}月"
+            appCtx.getString(R.string.x_infra_time_months, months.toInt())
         }
         else -> {
             val years = seconds / 31_536_000f
-            "${years.toInt()}年"
+            appCtx.getString(R.string.x_infra_time_years, years.toInt())
         }
     }
-    return start + end
+    return appCtx.getString(
+        if (isPast) R.string.x_infra_time_ago else R.string.x_infra_time_after,
+        start
+    )
 }

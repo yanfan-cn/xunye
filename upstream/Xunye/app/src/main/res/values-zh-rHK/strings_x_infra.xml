@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: core / utils / services / domain user-visible strings (Simplified Chinese) -->
+
+    <!-- utils: clipboard, time, word count -->
+    <string name="x_infra_clip_truncated">……（內容過長，已截斷）……</string>
+    <string name="x_infra_copy_failed">複製失敗</string>
+    <string name="x_infra_read_duration_days">%1$d天</string>
+    <string name="x_infra_read_duration_hours">%1$d小時</string>
+    <string name="x_infra_read_duration_minutes">%1$d分鐘</string>
+    <string name="x_infra_read_duration_seconds">%1$d秒</string>
+    <string name="x_infra_read_duration_zero">0秒</string>
+    <string name="x_infra_time_seconds">%1$d秒</string>
+    <string name="x_infra_time_minutes">%1$d分鐘</string>
+    <string name="x_infra_time_hours">%1$d小時</string>
+    <string name="x_infra_time_days">%1$d天</string>
+    <string name="x_infra_time_weeks">%1$d周</string>
+    <string name="x_infra_time_months">%1$d月</string>
+    <string name="x_infra_time_years">%1$d年</string>
+    <string name="x_infra_time_ago">%1$s前</string>
+    <string name="x_infra_time_after">%1$s後</string>
+    <string name="x_infra_today">今天</string>
+    <string name="x_infra_yesterday">昨天</string>
+    <string name="x_infra_days_ago">%1$d天前</string>
+    <string name="x_infra_seconds_ago">%1$d秒前</string>
+    <string name="x_infra_minutes_ago">%1$d分鐘前</string>
+    <string name="x_infra_hours_ago">%1$d小時前</string>
+    <string name="x_infra_word_count">%1$s字</string>
+    <string name="x_infra_word_count_wan">%1$s萬字</string>
+    <string name="x_infra_regex_timeout">替換超時,3秒後還未結束將重啓應用\n替換規則%1$s\n替換內容:%2$s</string>
+
+    <!-- domain: homepage module titles -->
+    <string name="x_infra_home_banner">橫滑輪播</string>
+    <string name="x_infra_home_ranking">排行榜</string>
+    <string name="x_infra_home_grid_ranking">網格排行榜</string>
+    <string name="x_infra_home_grid">網格</string>
+    <string name="x_infra_home_card">推薦卡片</string>
+    <string name="x_infra_home_infinite_grid">無限網格</string>
+    <string name="x_infra_home_button_group">按鈕組</string>
+    <string name="x_infra_home_waterfall">錯位瀑布流</string>
+    <string name="x_infra_home_unknown">未知</string>
+
+    <!-- domain: cloud TTS profile labels -->
+    <string name="x_infra_tts_model">模型</string>
+    <string name="x_infra_tts_model_optional">模型（可選）</string>
+    <string name="x_infra_tts_synthesis_engine">合成引擎</string>
+
+    <!-- domain: translation provider labels (see TranslationConstants: kept as JVM-test data) -->
+
+    <!-- domain use cases -->
+    <string name="x_infra_invalid_format">格式不對</string>
+    <string name="x_infra_importing">導入中...</string>
+    <string name="x_infra_book_not_found_search">沒有搜索到&lt;%1$s&gt;%2$s</string>
+    <string name="x_infra_no_enabled_sources">啓用書源為空</string>
+    <string name="x_infra_no_searchable_sources">可搜索書源為空</string>
+    <string name="x_infra_all_sources_failed">全部書源搜索失敗</string>
+    <string name="x_infra_too_few_chapters">章節數不足</string>
+    <string name="x_infra_no_checkable_chapters">沒有可檢測的章節</string>
+    <string name="x_infra_book_source_missing">書源不存在</string>
+    <string name="x_infra_mlkit_removed">端上 ML Kit 已移除，請在翻譯設置中改用 Bergamot（本機）</string>
+    <string name="x_infra_baidu_removed">百度翻譯已移除，請改用 Bergamot（本機）</string>
+    <string name="x_infra_ai_translation_not_configured">未配置應用 AI 翻譯模型</string>
+    <string name="x_infra_unsupported_translation_provider">不支持的翻譯提供方: %1$s</string>
+    <string name="x_infra_bergamot_requires_android9">本機 Bergamot 翻譯需要 Android 9 及以上，請改用 Google 或應用 AI</string>
+    <string name="x_infra_baidu_http_error">百度翻譯 HTTP %1$d</string>
+    <string name="x_infra_baidu_failed">百度翻譯失敗: %1$s</string>
+    <string name="x_infra_chapter_word_count">[%1$d] %2$s\n字數：%3$d</string>
+    <string name="x_infra_chapter_word_count_failed">[%1$d] %2$s\n獲取字數失敗：%3$s</string>
+    <string name="x_infra_toc_unavailable">獲取目錄失敗：%1$s</string>
+
+    <!-- data repositories -->
+    <string name="x_infra_webdav_not_configured">webDav沒有配置</string>
+    <string name="x_infra_webdav_not_configured_upload">未配置webDav</string>
+    <string name="x_infra_not_remote_book">不是遠程書籍</string>
+    <string name="x_infra_remote_file_missing">遠程文件不存在</string>
+    <string name="x_infra_import_failed">導入失敗</string>
+    <string name="x_infra_unknown_error">未知錯誤</string>
+    <string name="x_infra_save_ai_preset_failed">保存 AI 預設配置失敗: %1$s</string>
+
+    <!-- ui/replace -->
+    <string name="x_infra_all">全部</string>
+    <string name="x_infra_default_group">默認</string>
+    <string name="x_infra_rule_copied">規則已複製到剪貼板</string>
+    <string name="x_infra_clipboard_empty">剪貼板為空</string>
+    <string name="x_infra_imported_rules">成功導入 %1$d 條規則</string>
+
+    <!-- ui/login -->
+    <string name="x_infra_login_source_not_found">未找到書源</string>
+    <string name="x_infra_login_init_failed">登錄初始化失敗</string>
+    <string name="x_infra_login_failed">登錄出錯\n%1$s</string>
+    <string name="x_infra_already_in_login">已在登錄界面</string>
+
+    <!-- base -->
+    <string name="x_infra_background_too_large">背景圖片太大,內存溢出</string>
+    <string name="x_infra_no_selected_rules">沒有選中的規則可導出</string>
+    <string name="x_infra_export_success">導出成功</string>
+    <string name="x_infra_export_failed">導出失敗: %1$s</string>
+    <string name="x_infra_upload_success">上傳成功: %1$s</string>
+    <string name="x_infra_copy_link">複製鏈接</string>
+    <string name="x_infra_upload_failed">上傳失敗: %1$s</string>
+
+    <!-- receiver -->
+    <string name="x_infra_cannot_favorite">無法收藏</string>
+    <string name="x_infra_added_to_favorites">已加入收藏</string>
+
+    <!-- services -->
+    <string name="x_infra_download_incomplete">未完成,下載的文件夾Download</string>
+    <string name="x_infra_already_downloading">已在下載列表</string>
+    <string name="x_infra_download_no_permission">下載出錯,沒有存儲權限</string>
+    <string name="x_infra_download_failed">下載出錯,%1$s</string>
+    <string name="x_infra_export_complete">導出完成</string>
+    <string name="x_infra_book_fetch_failed">獲取%1$s書籍出錯</string>
+    <string name="x_infra_export_chapters_missing">書籍&lt;%1$s&gt;(%2$d)未找到章節信息</string>
+    <string name="x_infra_audio_play_error">音頻播放出錯\n%1$s %2$d</string>
+    <string name="x_infra_cache_pending_queue">%1$s | 待入隊:%2$d</string>
+    <!-- storage / backup / update / webdav / local book (Simplified Chinese) -->
+    <string name="x_infra_book_type_audio">有聲書</string>
+    <string name="x_infra_book_type_comic">漫畫</string>
+    <string name="x_infra_book_type_novel">小説</string>
+    <string name="x_infra_book_type_web_file">網頁文件</string>
+    <string name="x_infra_book_type_unknown">未知類型</string>
+    <string name="x_infra_book_save_dir_invalid">書籍保存目錄失效，請重新設置！</string>
+    <string name="x_infra_chinese_convert_failed">簡繁轉換出錯</string>
+    <string name="x_infra_replace_rule_failed">替換淨化: 規則 %1$s替換出錯</string>
+    <string name="x_infra_book_import_failed">書籍導入異常</string>
+    <string name="x_infra_book_cover_chapter">封面</string>
+    <string name="x_infra_book_first_page">--卷首--</string>
+    <string name="x_infra_book_volume_start">卷首</string>
+    <string name="x_infra_book_untitled_chapter">無標題章節</string>
+    <string name="x_infra_book_content_failed">獲取本地書籍內容失敗\n%1$s</string>
+    <string name="x_infra_book_preface">前言</string>
+    <string name="x_infra_book_segment_title">分段_%1$d</string>
+    <string name="x_infra_book_chapter_number">第%1$d章(%2$d)</string>
+    <string name="x_infra_import_shelf_success">成功導入書架%1$d</string>
+    <string name="x_infra_import_shelf_failed">導入書架失敗\n%1$s</string>
+    <string name="x_infra_import_source_success">成功導入書源%1$d</string>
+    <string name="x_infra_import_source_failed">導入源失敗\n%1$s</string>
+    <string name="x_infra_import_replace_success">成功導入替換規則%1$d</string>
+    <string name="x_infra_import_replace_failed">導入替換規則失敗\n%1$s</string>
+    <string name="x_infra_import_replace_not_found">未找到替換規則</string>
+    <string name="x_infra_restore_failed">恢復備份出錯\n%1$s</string>
+    <string name="x_infra_restore_read_failed">%1$s\n讀取文件出錯\n%2$s</string>
+    <string name="x_infra_theme_pkg_create_failed">無法創建主題包</string>
+    <string name="x_infra_theme_pkg_manifest_incomplete">主題包清單不完整</string>
+    <string name="x_infra_theme_pkg_version_unsupported">不支持的主題包版本: %1$d</string>
+    <string name="x_infra_theme_legacy_read_failed">無法讀取舊主題配置</string>
+    <string name="x_infra_theme_legacy_invalid">舊主題配置格式無效或字段已被混淆</string>
+    <string name="x_infra_theme_asset_read_failed">無法讀取主題資源: %1$s</string>
+    <string name="x_infra_theme_album_image_missing">圖集圖片不存在: %1$s</string>
+    <string name="x_infra_theme_asset_missing">主題資源不存在: %1$s</string>
+    <string name="x_infra_theme_album_ref_empty">主題包圖集標識為空</string>
+    <string name="x_infra_theme_album_ref_duplicate">主題包圖集標識重複: %1$s</string>
+    <string name="x_infra_theme_pkg_read_failed">無法讀取主題包</string>
+    <string name="x_infra_theme_pkg_too_many_entries">主題包文件數量過多</string>
+    <string name="x_infra_theme_pkg_duplicate_path">主題包包含重複路徑: %1$s</string>
+    <string name="x_infra_theme_pkg_too_large">主題包解壓後體積過大</string>
+    <string name="x_infra_theme_pkg_empty">主題包為空</string>
+    <string name="x_infra_theme_pkg_empty_path">主題包包含空路徑</string>
+    <string name="x_infra_theme_pkg_invalid_path">主題包路徑無效: %1$s</string>
+    <string name="x_infra_theme_pkg_path_out_of_bounds">主題包路徑越界: %1$s</string>
+    <string name="x_infra_theme_pkg_album_missing">主題包引用了不存在的圖集: %1$s</string>
+    <string name="x_infra_theme_asset_unreadable">無法讀取主題資源</string>
+    <string name="x_infra_theme_pkg_entry_too_large">主題包單個文件過大</string>
+    <string name="x_infra_webdav_no_server_id">沒有serverID</string>
+    <string name="x_infra_webdav_file_not_exist">文件不存在</string>
+    <string name="x_infra_webdav_url_empty">url不能為空</string>
+    <string name="x_infra_webdav_upload_failed">WebDav上傳失敗\n%1$s</string>
+    <string name="x_infra_webdav_download_url_empty">WebDav下載出錯\nurl為空</string>
+    <string name="x_infra_webdav_unknown_error_code">未知錯誤 code:%1$d</string>
+    <string name="x_infra_network_unavailable">網絡不可用</string>
+    <string name="x_infra_book_save_path_not_set">沒有設置書籍保存位置!</string>
+    <string name="x_infra_webdav_not_configured_short">webDav未配置</string>
+    <string name="x_infra_network_not_connected">網絡未連接</string>
+    <string name="x_infra_webdav_account_empty">賬號或密碼為空</string>
+    <string name="x_infra_webdav_service_available">WebDAV 服務可用</string>
+    <string name="x_infra_upload_url_not_configured">上傳url未配置</string>
+    <string name="x_infra_download_rule_not_configured">下載地址規則未配置</string>
+    <string name="x_infra_direct_upload_failed">上傳失敗,%1$s</string>
+</resources>

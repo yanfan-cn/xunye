@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SPEC-274 batch: RSS articles / read / source / subscription -->
+    <string name="x_rss_source_not_found">Source not found</string>
+    <string name="x_rss_source_variable_comment">Source variables can be accessed in JS via source.getVariable()</string>
+    <string name="x_rss_redirect_policy_updated">Redirect policy updated</string>
+    <string name="x_rss_search">Search</string>
+    <string name="x_rss_save_failed">Save failed: %1$s</string>
+    <string name="x_rss_content_load_failed">Failed to load content\n%1$s</string>
+    <string name="x_rss_rss_source_not_found">RSS source not found</string>
+    <string name="x_rss_save_to_gallery_failed">Failed to save to gallery</string>
+    <string name="x_rss_save_image_failed">Failed to save image: %1$s</string>
+    <string name="x_rss_saved_to_gallery">Saved to gallery</string>
+    <string name="x_rss_redirect_allow_all">Allow all redirects</string>
+    <string name="x_rss_redirect_ask_always">Always ask</string>
+    <string name="x_rss_redirect_ask_cross_origin">Ask on cross-origin</string>
+    <string name="x_rss_redirect_ask_same_domain_block_cross">Ask on same domain, block cross-origin</string>
+    <string name="x_rss_redirect_block_cross_origin">Block cross-origin</string>
+    <string name="x_rss_redirect_block_all">Block all</string>
+    <string name="x_rss_login_not_configured">No login address configured for this source</string>
+    <string name="x_rss_redirect_request_title">Redirect request</string>
+    <string name="x_rss_redirect_request_message">Allow this page navigation?\n\nFrom: %1$s\nTo: %2$s</string>
+    <string name="x_rss_unknown">Unknown</string>
+    <string name="x_rss_allow">Allow</string>
+    <string name="x_rss_deny">Deny</string>
+    <string name="x_rss_redirect_blocked">Redirect blocked</string>
+    <string name="x_rss_cross_origin_redirect_blocked">Cross-origin redirect blocked</string>
+    <string name="x_rss_off_domain_navigation_blocked">Off-domain navigation blocked</string>
+    <string name="x_rss_selected_text_empty">No selected text found, please try again</string>
+    <string name="x_rss_system_webview_disabled">System WebView is disabled (Xunye uses Aloha as the main browser)</string>
+
+    <string name="x_rss_debug_title">Debug</string>
+    <string name="x_rss_clear_log">Clear log</string>
+    <string name="x_rss_stop">Stop</string>
+    <string name="x_rss_start_debug">Start debugging</string>
+    <string name="x_rss_debug_input_hint">Enter content and start debugging</string>
+    <string name="x_rss_log_details">Log details</string>
+    <string name="x_rss_target_sort">Category</string>
+    <string name="x_rss_target_content">Content</string>
+    <string name="x_rss_search_keyword">Search keyword</string>
+    <string name="x_rss_sort_url_hint">Category URL</string>
+    <string name="x_rss_content_url_hint">Content page URL or @js link</string>
+    <string name="x_rss_filter_all">All</string>
+    <string name="x_rss_filter_messages">Process</string>
+    <string name="x_rss_filter_sources">Response</string>
+    <string name="x_rss_filter_errors">Errors</string>
+    <string name="x_rss_rss_source_not_loaded">Could not load the RSS source</string>
+    <string name="x_rss_debug_content_empty">Debug content cannot be empty</string>
+    <string name="x_rss_example_mine">Mine</string>
+    <string name="x_rss_example_system">System</string>
+
+    <string name="x_rss_clipboard_empty">Clipboard is empty</string>
+    <string name="x_rss_type_value">Type: %1$s</string>
+    <string name="x_rss_layout_value">Layout: %1$s</string>
+    <string name="x_rss_format_invalid">Invalid format</string>
+    <string name="x_rss_format_incorrect">Incorrect format</string>
+    <string name="x_rss_url_redirect_intercept_js">URL redirect interception JS</string>
+    <string name="x_rss_group_manage">Group management</string>
+    <string name="x_rss_subscription_type">Subscription type</string>
+</resources>

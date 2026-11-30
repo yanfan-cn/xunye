@@ -43,6 +43,16 @@ object BrowserSessionHolder {
     var sessionKey: String? = null
         private set
 
+    /** SPEC-279: the last attach reused a live/parked host (tab switch, not a fresh load). */
+    @Volatile
+    private var lastAttachReattached: Boolean = false
+
+    fun consumeReattached(): Boolean = synchronized(sessionLock) {
+        val value = lastAttachReattached
+        lastAttachReattached = false
+        value
+    }
+
     val hasLoadedInitialUrl: Boolean
         get() = active?.hasLoadedInitialUrl == true
 
@@ -126,6 +136,7 @@ object BrowserSessionHolder {
                 ),
             )
             resumeHost(current.host)
+            lastAttachReattached = true
             Log.i(TAG, "reattach existing session host key=$sessionKey")
             Log.i(TAG, "diag124 reattach took=${android.os.SystemClock.uptimeMillis() - t0}ms")
             return current.host to current.client
@@ -159,6 +170,7 @@ object BrowserSessionHolder {
             resumeHost(restored.host)
             active = restored
             this.sessionKey = sessionKey
+            lastAttachReattached = true
             Log.i(TAG, "restored parked session key=$sessionKey")
             Log.i(TAG, "diag124 restore took=${android.os.SystemClock.uptimeMillis() - tR}ms")
             return restored.host to restored.client
@@ -178,8 +190,16 @@ object BrowserSessionHolder {
         val restoreBundle = eagerRestoreStates.remove(sessionKey)
             ?: appContext?.let { BrowserTabWebStateStore.load(it, sessionKey) }
         var loaded = false
-        if (restoreBundle != null && newHost.restoreNavigationState(restoreBundle)) {
+        // SPEC-278: a snapshot that fails here is deleted by the store instead of being
+        // replayed on every cold start (the reported "app can no longer be opened").
+        val restoredOk = restoreBundle != null &&
+            runCatching { newHost.restoreNavigationState(restoreBundle) }
+                .onFailure { Log.w(TAG, "restoreNavigationState failed: ${it.message}") }
+                .getOrDefault(false)
+        if (restoredOk) {
             loaded = true
+            // SPEC-278: the app survived handing the snapshot to the kernel.
+            BrowserLaunchGuard.markRestoreAttempted()
             val restoredUrl = newHost.currentUrl().orEmpty()
                 .ifBlank { eagerLoadUrls.remove(sessionKey).orEmpty() }
             if (restoredUrl.isNotBlank()) {
@@ -188,6 +208,13 @@ object BrowserSessionHolder {
             Log.i(TAG, "restoreState key=$sessionKey url=$restoredUrl")
             eagerLoadUrls.remove(sessionKey)
         } else {
+            if (restoreBundle != null) {
+                // SPEC-278: the kernel rejected the snapshot — drop it instead of replaying
+                // it on the next cold start.
+                appContext?.let { BrowserTabWebStateStore.remove(it, sessionKey) }
+            }
+            // SPEC-278: no snapshot was handed over, so this launch already survived.
+            BrowserLaunchGuard.markSurvived()
             val eager = eagerLoadUrls.remove(sessionKey)
             if (!eager.isNullOrBlank()) {
                 newClient.lastUrl = eager
@@ -198,6 +225,7 @@ object BrowserSessionHolder {
         }
         active = SessionSlot(newHost, newClient, hasLoadedInitialUrl = loaded)
         this.sessionKey = sessionKey
+        lastAttachReattached = false
         if (!appBackgrounded) {
             resumeHost(newHost)
         } else {

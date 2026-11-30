@@ -28,12 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.legado.app.R
 import io.legado.app.browser.engine.BrowseStore
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.AppScaffold
@@ -44,6 +47,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import splitties.init.appCtx
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -79,7 +83,16 @@ private fun BrowserHistoryBody(
     var query by remember { mutableStateOf("") }
     var pendingDelete by remember { mutableStateOf<BrowseStore.Entry?>(null) }
     val scheme = LegadoTheme.colorScheme
-    val dayFmt = remember { SimpleDateFormat("yyyy年M月d日 EEEE", Locale.CHINA) }
+    // SPEC-274: 日期分组按当前应用语言格式化（中文「2026年1月1日 星期四」，其他语言英文）。
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val dayFmt = remember(locale) {
+        val pattern = if (locale.language == Locale.CHINESE.language) {
+            "yyyy年M月d日 EEEE"
+        } else {
+            "EEEE, MMM d, yyyy"
+        }
+        SimpleDateFormat(pattern, locale)
+    }
     val timeFmt = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
 
     fun reload() {
@@ -118,7 +131,7 @@ private fun BrowserHistoryBody(
                 ) {
                     TopBarNavigationButton(onClick = onBack)
                     Text(
-                        "历史记录",
+                        stringResource(R.string.x_browser_a_history_desc),
                         Modifier.weight(1f),
                         color = scheme.onSurface,
                         fontSize = 16.sp,
@@ -128,7 +141,7 @@ private fun BrowserHistoryBody(
                     TopBarActionButton(
                         onClick = onOpenClearData,
                         symbol = Symbols.DeleteSweep,
-                        contentDescription = "删除浏览数据",
+                        contentDescription = stringResource(R.string.x_browser_clear_title),
                     )
                 }
             }
@@ -142,14 +155,14 @@ private fun BrowserHistoryBody(
             BrowserListSearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = "搜索历史记录",
+                placeholder = stringResource(R.string.x_browser_c_search_history),
             )
             if (filtered.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("暂无历史记录", color = scheme.onSurfaceVariant)
+                    Text(stringResource(R.string.x_browser_c_no_history), color = scheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -184,7 +197,7 @@ private fun BrowserHistoryBody(
     pendingDelete?.let { entry ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除这条记录？") },
+            title = { Text(stringResource(R.string.x_browser_c_delete_history_record)) },
             text = { Text(entry.title.ifBlank { entry.url }) },
             confirmButton = {
                 TextButton(
@@ -193,10 +206,10 @@ private fun BrowserHistoryBody(
                         reload()
                         pendingDelete = null
                     },
-                ) { Text("删除") }
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("取消") }
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -265,8 +278,8 @@ private fun groupHistoryByDay(
     val map = linkedMapOf<String, MutableList<BrowseStore.Entry>>()
     items.forEach { e ->
         val label = when {
-            e.at >= todayStart -> "今天"
-            e.at >= yesterdayStart -> "昨天"
+            e.at >= todayStart -> appCtx.getString(R.string.x_browser_c_today)
+            e.at >= yesterdayStart -> appCtx.getString(R.string.x_browser_c_yesterday)
             else -> dayFmt.format(Date(e.at))
         }
         map.getOrPut(label) { mutableListOf() }.add(e)
