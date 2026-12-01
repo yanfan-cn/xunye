@@ -12,8 +12,9 @@
 - **ABI**：仅 arm64-v8a
 - **系统要求**
   - **默认 Aloha 包**（捆绑 Chromium）：**Android 10+**（API 29）。Aloha Core / 现行 Chromium 按上游以 Android 10 为最低支持。
-  - **无 Aloha 正式版**（`systemWv`，使用系统 WebView）：源码线自 SPEC-273 起 **minSdk 26，支持 Android 8+**；已发布的 1.0.7 systemWv 资产仍为 Android 9+，下个发布包起生效。体积更小，无捆绑 Chromium，与 Aloha 版同版本号、同签名并存；能力与默认包不完全等同（见 SPEC-222/273）。
-- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；正式 Release 见 `version-release.properties`（当前正式线自 **1.0.x**）。可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载已签名 APK。
+  - **无 Aloha 正式版**（`systemWv`，使用系统 WebView）：**Android 8+**（自 **1.0.8** 发布包起；此前版本为 Android 9+）。体积更小，无捆绑 Chromium，与 Aloha 版同版本号、同签名并存；能力与默认包不完全等同（见 SPEC-222/273）。
+  - **systemWv 在 Android 8 上的限制：翻译需要 Android 9+**。Android 8 不含可用的本机翻译引擎（Bergamot / Foxlet 要求 API 28），设置中会隐藏该选项并回退到在线翻译；其余功能按 systemWv 已知能力清单运行。
+- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；正式 Release 见 `version-release.properties`（当前正式线自 **1.0.x**）。最新正式版为 **1.0.8**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载已签名 APK。
 
 底栏三个主入口：**浏览器**、**阅读列表**、**我的**。
 
@@ -62,8 +63,8 @@
 | 净读 | 基于 **Legado with MD3** 开发。网页抽取后进入其原生小说 / 漫画阅读器。 |
 | 净视 | 基于 **ExoPlayer**（Media3）开发的原生播放。 |
 | 浏览器内核（默认） | 源自 **Aloha Core**（捆绑 Chromium）；需 **Android 10+**。 |
-| 无 Aloha 正式版 | `systemWv` flavor 走系统 WebView（无 Aloha AAR），源码线 **Android 8+**（已发布 1.0.7 资产仍为 9+）；与默认版同版本号、同签名并存，**不**替代默认产品内核。 |
-| 翻译 | 默认本机 **Bergamot**（Foxlet）；可选 Google 或应用内已配置 AI。 |
+| 无 Aloha 正式版 | `systemWv` flavor 走系统 WebView（无 Aloha AAR），自 **1.0.8** 起 **Android 8+**（Android 8 上无本机翻译）；与默认版同版本号、同签名并存，**不**替代默认产品内核。 |
+| 翻译 | 默认本机 **Bergamot**（Foxlet）；可选 Google 或应用内已配置 AI。**需要 Android 9+**；Android 8 仅 systemWv 可用，且回退在线翻译。 |
 | AI 助手 | 用户自备 API / 模型配置；对话与书架、目录、笔记等本地能力衔接。 |
 
 ## 主要功能
@@ -132,9 +133,23 @@ cd D:\cursor\Xunye\upstream\Xunye
 ```
 
 - 默认产品（Aloha / Chromium）：`assembleAlohaDebug` 或 `assembleAlohaRelease`（需 **Android 10+**）。**默认只构建这一版。**
-- 无 Aloha 正式版（系统 WebView）：按需构建 `assembleSystemWvDebug` / `assembleSystemWvRelease`（源码 **Android 8+**；Android 8 上禁用 Bergamot）；仅在明确需要时构建，但每次改动都要保证 `compileSystemWvDebugKotlin` 通过。
+- 无 Aloha 正式版（系统 WebView）：按需构建 `assembleSystemWvDebug` / `assembleSystemWvRelease`（**Android 8+**；Android 8 上禁用 Bergamot，翻译会回退在线）；仅在明确需要时构建，但每次改动都要保证 `compileSystemWvDebugKotlin` 通过。
 
 版本与 APK 命名约定见 SPEC-108 / SPEC-244（`巡页` + `MAJOR.MINOR.PATCH` 或 `-beta`）。正式包亦可从 [GitHub Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a）。
+
+## 下载
+
+从 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a，两包同版本号、同签名）：
+
+| 安装包 | 内核 | 系统要求 |
+| --- | --- | --- |
+| `xunye-<版本>.apk` | Aloha Core（捆绑 Chromium） | Android 10+ |
+| `xunye-<版本>-systemwv.apk` | 系统 WebView（无 Aloha） | Android 8+（翻译需 Android 9+） |
+
+当前正式版 **1.0.8**：
+
+- [`xunye-1.0.8.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.0.8/xunye-1.0.8.apk)（Aloha，约 143 MB）
+- [`xunye-1.0.8-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.0.8/xunye-1.0.8-systemwv.apk)（systemWv，约 36 MB）
 
 ## 开源许可
 
