@@ -40,13 +40,13 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.legado.app.R
-import io.legado.app.browser.engine.BrowserSessionHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,10 +107,13 @@ private fun BrowserTabsBody(
     val thumbRev by BrowserTabThumbnailStore.revision.collectAsStateWithLifecycle()
     val activeIncognito = tabs.firstOrNull { it.id == activeId }?.incognito == true
     var showIncognito by remember { mutableStateOf(activeIncognito) }
-    // SPEC-257: capture active tab when opening the grid; warm disk thumbs into memory.
+    // SPEC-257: warm disk thumbs into memory. SPEC-287: never capture the grid itself.
     LaunchedEffect(Unit) {
         BrowserTabThumbnailStore.preloadFromDisk(tabs.map { it.id })
-        BrowserSessionHolder.captureActiveThumbnail()
+    }
+    DisposableEffect(Unit) {
+        BrowserTabThumbnailStore.beginCaptureOverlay()
+        onDispose { BrowserTabThumbnailStore.endCaptureOverlay() }
     }
 
     val normalCount = tabs.count { !it.incognito }
@@ -478,7 +481,7 @@ private fun TabCard(
                 tint = scheme.onSurfaceVariant,
             )
             Text(
-                BrowserTabManager.tabDisplayTitle(tab, stringResource(R.string.x_engine_new_tab)),
+                BrowserTabManager.tabGridTitle(tab, stringResource(R.string.x_engine_new_tab)),
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 6.dp),
@@ -519,7 +522,7 @@ private fun TabCard(
             if (preview != null) {
                 Image(
                     bitmap = preview.asImageBitmap(),
-                    contentDescription = BrowserTabManager.tabDisplayTitle(
+                    contentDescription = BrowserTabManager.tabGridTitle(
                         tab,
                         stringResource(R.string.x_engine_new_tab),
                     ),

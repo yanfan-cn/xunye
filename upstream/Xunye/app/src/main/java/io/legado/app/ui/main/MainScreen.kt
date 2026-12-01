@@ -10,10 +10,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,6 +115,7 @@ import io.legado.app.ui.main.bookshelf.displayName
 import io.legado.app.ui.main.explore.ExploreRouteScreen
 import io.legado.app.ui.main.home.BrowserHomeTabScreen
 import io.legado.app.ui.main.my.MyRouteScreen
+import io.legado.app.ui.main.my.TabletMyFloatingPanel
 import io.legado.app.ui.main.my.PrefClickEvent
 import io.legado.app.ui.main.rss.RssRouteScreen
 import io.legado.app.ui.theme.LegadoTheme
@@ -257,6 +260,24 @@ fun MainScreen(
     val pagerState = rememberPagerState(initialPage = initialPage) { destinations.size }
     val currentDestination = destinations.getOrNull(pagerState.currentPage)
     val onBrowserHome = currentDestination == MainDestination.Home
+    val isTabletFormFactor = BrowserFormFactor.isTablet(LocalConfiguration.current)
+    // SPEC-290: tablet bookshelf enters/exits with a shorter slide.
+    val tabletShortPagerSpec = remember {
+        tween<Float>(durationMillis = 160, easing = FastOutSlowInEasing)
+    }
+    fun animatePagerTo(page: Int, short: Boolean = false) {
+        if (page !in destinations.indices) return
+        coroutineScope.launch {
+            // SPEC-266: piled animateScrollToPage on fast taps can race the pager.
+            if (pagerState.isScrollInProgress) {
+                pagerState.scrollToPage(page)
+            } else if (short) {
+                pagerState.animateScrollToPage(page, animationSpec = tabletShortPagerSpec)
+            } else {
+                pagerState.animateScrollToPage(page)
+            }
+        }
+    }
     val mainContext = LocalContext.current
     // SPEC-188: leave browser main tab (阅读列表 / 我的) → stop video (听音频例外).
     LaunchedEffect(onBrowserHome) {
@@ -276,7 +297,10 @@ fun MainScreen(
     LaunchedEffect(pendingInAppBrowserUrl) {
         val url = pendingInAppBrowserUrl ?: return@LaunchedEffect
         io.legado.app.browser.engine.BrowserOpenBridge.offer(url)
-        pagerState.animateScrollToPage(homePageIndex)
+        animatePagerTo(
+            homePageIndex,
+            short = isTabletFormFactor && currentDestination == MainDestination.Bookshelf,
+        )
         pendingInAppBrowserUrl = null
     }
     // SPEC-164: desktop shortcuts → new tab / 阅读列表.
@@ -284,18 +308,33 @@ fun MainScreen(
         MainShortcutBus.events.collect { event ->
             when (event) {
                 MainShortcutBus.Event.NewTab -> {
-                    pagerState.animateScrollToPage(homePageIndex)
+                    animatePagerTo(
+                        homePageIndex,
+                        short = isTabletFormFactor &&
+                            currentDestination == MainDestination.Bookshelf,
+                    )
                     io.legado.app.browser.engine.BrowserTabManager.openNewTab(url = null, select = true)
                 }
                 MainShortcutBus.Event.BookshelfTab -> {
-                    if (bookshelfPageIndex >= 0) {
-                        pagerState.animateScrollToPage(bookshelfPageIndex)
-                    }
+                    animatePagerTo(bookshelfPageIndex, short = isTabletFormFactor)
                 }
                 // SPEC-221: 软件更新/开发人员 → 强制落在浏览器主页标签。
                 MainShortcutBus.Event.BrowserHome -> {
-                    pagerState.animateScrollToPage(homePageIndex)
+                    animatePagerTo(
+                        homePageIndex,
+                        short = isTabletFormFactor &&
+                            currentDestination == MainDestination.Bookshelf,
+                    )
                 }
+            }
+        }
+    }
+    // SPEC-290: also covers Activity recreation — consume the pending one-shot after compose.
+    LaunchedEffect(Unit) {
+        MainShortcutBus.browserHomeNow.collect { requested ->
+            if (requested) {
+                pagerState.scrollToPage(homePageIndex)
+                MainShortcutBus.consumeBrowserHomeNow()
             }
         }
     }
@@ -307,9 +346,10 @@ fun MainScreen(
             currentDestination != MainDestination.Home,
     ) {
         // SPEC-060: 书架 → 主页；SPEC-152: 「我的」等根标签页同理（平板反馈：返回直接回桌面）。
-        coroutineScope.launch {
-            pagerState.animateScrollToPage(homePageIndex)
-        }
+        animatePagerTo(
+            homePageIndex,
+            short = isTabletFormFactor && currentDestination == MainDestination.Bookshelf,
+        )
     }
     // SPEC-152: 预测性返回关闭时，Activity 级 BackHandler 会抢先把根标签返回当成退出；
     // 把拦截器注册给 Activity，让根标签返回在两种预测性返回设置下都回主页。
@@ -318,9 +358,11 @@ fun MainScreen(
             if (homePageIndex >= 0) {
                 {
                     if (pagerState.currentPage != homePageIndex) {
-                        coroutineScope.launch {
-                            pagerState.animateScrollToPage(homePageIndex)
-                        }
+                        animatePagerTo(
+                            homePageIndex,
+                            short = isTabletFormFactor &&
+                                currentDestination == MainDestination.Bookshelf,
+                        )
                         true
                     } else {
                         false
@@ -339,7 +381,10 @@ fun MainScreen(
     val hideMainBottomBarForBrowserSession =
         onBrowserHome && (browserSessionActive || phoneNtpSearchActive)
     // SPEC-025: tablet never shows the floating bottom bar.
-    val isTabletFormFactor = BrowserFormFactor.isTablet(LocalConfiguration.current)
+    // SPEC-290: tablet "My" opens as a left floating panel, not a pager page.
+    var myPanelOpen by remember { mutableStateOf(false) }
+    // SPEC-289: reported by the tablet browser shell so the panel starts below its chrome.
+    var tabletBrowserChromeVisible by remember { mutableStateOf(true) }
     val pagerNestedScrollConnection = rememberPagerFlingPassThroughConnection(
         state = pagerState,
         orientation = Orientation.Horizontal,
@@ -352,9 +397,27 @@ fun MainScreen(
         bookshelfScrollToTopRequest++
     }
 
+    fun openMyDestination() {
+        if (isTabletFormFactor) {
+            myPanelOpen = true
+            return
+        }
+        val index = destinations.indexOfFirst { it == MainDestination.My }
+        if (index >= 0) {
+            coroutineScope.launch {
+                pagerState.animateScrollToPage(index)
+            }
+        }
+    }
+
     fun handleMainDestinationClick(index: Int, destination: MainDestination) {
         // SPEC-266: ignore stale indices under rapid tap / destination list churn.
         if (index !in destinations.indices) return
+        // SPEC-286: tablet rail "My" toggles the left floating panel.
+        if (isTabletFormFactor && destination == MainDestination.My) {
+            myPanelOpen = !myPanelOpen
+            return
+        }
         if (
             destination == MainDestination.Bookshelf &&
             pagerState.currentPage == index &&
@@ -363,15 +426,14 @@ fun MainScreen(
             requestBookshelfScrollToTop()
             return
         }
-        coroutineScope.launch {
-            // SPEC-266: piled animateScrollToPage on fast bottom-bar taps can race the pager;
-            // snap while a scroll is already in flight.
-            if (pagerState.isScrollInProgress) {
-                pagerState.scrollToPage(index)
-            } else {
-                pagerState.animateScrollToPage(index)
-            }
-        }
+        // SPEC-290: entering/leaving the tablet bookshelf page uses the shorter slide.
+        animatePagerTo(
+            index,
+            short = isTabletFormFactor && (
+                destination == MainDestination.Bookshelf ||
+                    currentDestination == MainDestination.Bookshelf
+                ),
+        )
     }
     LaunchedEffect(destinations) {
         if (destinations.isNotEmpty() && pagerState.currentPage !in destinations.indices) {
@@ -638,21 +700,11 @@ fun MainScreen(
                                     val index = destinations.indexOfFirst {
                                         it == MainDestination.Bookshelf
                                     }
-                                    if (index >= 0) {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(index)
-                                        }
-                                    }
+                                    animatePagerTo(index, short = isTabletFormFactor)
                                 },
-                                onOpenMy = {
-                                    val index = destinations.indexOfFirst {
-                                        it == MainDestination.My
-                                    }
-                                    if (index >= 0) {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(index)
-                                        }
-                                    }
+                                onOpenMy = { openMyDestination() },
+                                onTabletChromeVisibleChange = {
+                                    tabletBrowserChromeVisible = it
                                 },
                                 onOpenAiChat = onNavigateToChat,
                             )
@@ -683,11 +735,7 @@ fun MainScreen(
                                         val index = destinations.indexOfFirst {
                                             it == MainDestination.Home
                                         }
-                                        if (index >= 0) {
-                                            coroutineScope.launch {
-                                                pagerState.animateScrollToPage(index)
-                                            }
-                                        }
+                                        animatePagerTo(index, short = true)
                                     }
                                 } else {
                                     null
@@ -996,6 +1044,40 @@ fun MainScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (isTabletFormFactor) {
+        TabletMyFloatingPanel(
+            show = myPanelOpen,
+            onDismiss = { myPanelOpen = false },
+            // SPEC-289: only reserve chrome space while the browser chrome is actually shown.
+            topInset = TabletBrowserLayout.myPanelTopInsetDp(
+                chromeVisible = onBrowserHome && tabletBrowserChromeVisible,
+            ),
+        ) {
+            MyRouteScreen(
+                panel = true,
+                onOpenSettings = {
+                    myPanelOpen = false
+                    onOpenSettings()
+                },
+                onNavigateToChat = {
+                    myPanelOpen = false
+                    onNavigateToChat()
+                },
+                onNavigate = { event ->
+                    myPanelOpen = false
+                    when (event) {
+                        PrefClickEvent.OpenBrowserDownloads -> onNavigateToBrowserDownloads()
+                        PrefClickEvent.OpenBrowserBookmarks -> onNavigateToBrowserBookmarks()
+                        PrefClickEvent.OpenBookSourceManage -> onNavigateToBookSourceManage()
+                        PrefClickEvent.OpenReadRecord -> onNavigateToReadRecord()
+                        PrefClickEvent.OpenLocalImport -> onNavigateToLocalImport(null)
+                        else -> onIntent(MainUiIntent.HandlePreferenceClick(event))
+                    }
+                },
+            )
         }
     }
 }

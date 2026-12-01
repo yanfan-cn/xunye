@@ -66,7 +66,7 @@
     <string name="x_browser_d_listen_video">听视频</string>
     <string name="x_browser_d_no_audio_track">该视频没有音轨</string>
     <string name="x_browser_d_video_audio_background">正在后台听视频</string>
-    <string name="x_browser_d_open_with">用巡页播放视频</string>
+    <string name="x_browser_d_open_with">巡页播放器</string>
     <string name="x_browser_d_screenshot">截图</string>
     <string name="x_browser_d_rotate">旋转</string>
     <string name="x_browser_d_speed">倍速</string>

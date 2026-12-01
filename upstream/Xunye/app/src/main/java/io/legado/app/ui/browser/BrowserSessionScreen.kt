@@ -528,10 +528,40 @@ fun BrowserSessionScreen(
     val pagePlaylistOffers = playlistOffers.filter {
         BrowserVideoOfferBus.belongsToPage(it, currentPageForVideo)
     }
-    val showVideoPlayerPrompt = chromePrefs.videoPlayerPromptEnabled &&
+    var videoPromptEnabled by remember {
+        mutableStateOf(chromePrefs.videoPlayerPromptEnabled)
+    }
+    val showVideoPlayerPrompt = videoPromptEnabled &&
         videoOffer != null &&
         videoOffer?.url != dismissedVideoPromptUrl &&
         BrowserVideoOfferBus.belongsToPage(videoOffer, currentPageForVideo)
+    // SPEC-288: the toolbox capsule icon toggles the global auto-capsule setting and
+    // immediately shows/hides this page's capsule or ball.
+    fun toggleVideoCapsule() {
+        val offer = videoOffer
+        val hasPlayable = offer != null &&
+            BrowserVideoOfferBus.belongsToPage(offer, currentPageForVideo)
+        val next = !videoPromptEnabled
+        videoPromptEnabled = next
+        chromePrefs.videoPlayerPromptEnabled = next
+        dismissedVideoPromptUrl = null
+        if (next) {
+            if (hasPlayable) {
+                phoneChromeVisible = true
+                context.toastOnUi(
+                    context.getString(R.string.x_browser_b_video_capsule_enabled),
+                )
+            } else {
+                context.toastOnUi(
+                    context.getString(R.string.x_browser_b_no_playable_video),
+                )
+            }
+        } else {
+            context.toastOnUi(
+                context.getString(R.string.x_browser_b_video_capsule_disabled),
+            )
+        }
+    }
     // SPEC-217/224: 偏好悬浮球则直接球；否则完整胶囊，8s 未交互收球；展开后不自动再收。
     val videoCapsuleOfferUrl = videoOffer?.url
     val preferVideoBall = chromePrefs.videoFloatingBallPreferred
@@ -1450,6 +1480,8 @@ fun BrowserSessionScreen(
         if (BrowserSessionHolder.sessionKey == resolvedSessionKey) {
             BrowserSessionHolder.resumeActiveForAppForeground()
         }
+        // SPEC-288: settings may have changed while this screen was in the background.
+        videoPromptEnabled = chromePrefs.videoPlayerPromptEnabled
     }
 
     // SPEC-139: while a nav overlay (history/bookmarks/tabs) is on top of Home,
@@ -1589,19 +1621,9 @@ fun BrowserSessionScreen(
                     findQuery = ""
                     findMatchLabel = ""
                 },
-                videoCapsuleAvailable = { showVideoPlayerPrompt },
-                openVideoCapsule = {
-                    val offer = videoOffer
-                    if (offer != null &&
-                        BrowserVideoOfferBus.belongsToPage(offer, currentPageForVideo)
-                    ) {
-                        dismissedVideoPromptUrl = null
-                        phoneChromeVisible = true
-                        context.toastOnUi(context.getString(R.string.x_browser_b_video_capsule_shown))
-                    } else {
-                        context.toastOnUi(context.getString(R.string.x_browser_b_no_playable_video))
-                    }
-                },
+                videoCapsuleAvailable = { videoOffer != null &&
+                    BrowserVideoOfferBus.belongsToPage(videoOffer, currentPageForVideo) },
+                openVideoCapsule = { toggleVideoCapsule() },
                 applyForcePageZoom = { hostRef?.applyForcePageZoom(it) },
                 applyPrivacySettings = { hostRef?.applyPrivacySettings() },
                 translatePage = { runInPageTranslate(forceTranslate = false) },
@@ -1925,7 +1947,6 @@ fun BrowserSessionScreen(
                                                 val open = onOpenTabs
                                                 if (open != null) {
                                                     open()
-                                                    BrowserSessionHolder.captureActiveThumbnail()
                                                 } else {
                                                     showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))
                                                 }
@@ -2346,6 +2367,14 @@ fun BrowserSessionScreen(
                             syncIdleAddress(title, url)
                             onPageMeta?.invoke(url, title)
                             refreshPageBookmarked(url)
+                            // SPEC-287: capture while the web page is visible; the tabs
+                            // overlay suppresses this, so the grid is never stored as a thumb.
+                            scope.launch {
+                                delay(650)
+                                if (BrowserSessionHolder.sessionKey == resolvedSessionKey) {
+                                    BrowserSessionHolder.captureActiveThumbnail()
+                                }
+                            }
                             if (!incognito) {
                                 store.addHistory(url, title)
                             }
@@ -2540,8 +2569,8 @@ fun BrowserSessionScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(horizontal = BrowserUiTokens.PagePaddingH)
+                        // SPEC-290: three-key pick bar = 30% of screen width.
+                        .fillMaxWidth(BrowserUiTokens.PickBarWidthFraction)
                         .padding(bottom = floatingBottomPad)
                         .padding(top = floatingChromeTopGap),
                 ) {
@@ -2758,7 +2787,6 @@ fun BrowserSessionScreen(
                                                 val open = onOpenTabs
                                                 if (open != null) {
                                                     open()
-                                                    BrowserSessionHolder.captureActiveThumbnail()
                                                 } else {
                                                     showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))
                                                 }
@@ -3317,19 +3345,9 @@ fun BrowserSessionScreen(
                 findQuery = ""
                 findMatchLabel = ""
             },
-            videoCapsuleAvailable = showVideoPlayerPrompt,
-            onOpenVideoCapsule = {
-                val offer = videoOffer
-                if (offer != null &&
-                    BrowserVideoOfferBus.belongsToPage(offer, currentPageForVideo)
-                ) {
-                    dismissedVideoPromptUrl = null
-                    phoneChromeVisible = true
-                    context.toastOnUi(context.getString(R.string.x_browser_b_video_capsule_shown))
-                } else {
-                    context.toastOnUi(context.getString(R.string.x_browser_b_no_playable_video))
-                }
-            },
+            videoCapsuleAvailable = videoOffer != null &&
+                BrowserVideoOfferBus.belongsToPage(videoOffer, currentPageForVideo),
+            onOpenVideoCapsule = { toggleVideoCapsule() },
             onEnterFullscreen = {
                 browserFullscreen = true
                 phoneChromeVisible = false

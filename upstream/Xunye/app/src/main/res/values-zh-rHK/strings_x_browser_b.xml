@@ -28,9 +28,11 @@
     <string name="x_browser_b_saved_page_title">已保存網頁</string>
     <string name="x_browser_b_find_no_match">無匹配</string>
     <string name="x_browser_b_external_app_blocked">已阻止打開其它應用</string>
-    <string name="x_browser_b_pick_cancelled">已取消點選屏蔽</string>
+    <string name="x_browser_b_pick_cancelled">已取消多選屏蔽</string>
     <string name="x_browser_b_downloads_unavailable">下載頁不可用</string>
     <string name="x_browser_b_video_capsule_shown">已顯示淨視膠囊</string>
+    <string name="x_browser_b_video_capsule_enabled">已開啟自動啟用淨視</string>
+    <string name="x_browser_b_video_capsule_disabled">已關閉自動啟用淨視</string>
     <string name="x_browser_b_no_playable_video">當前頁未檢測到可播放視頻</string>
     <string name="x_browser_b_omnibox_hint">搜索或輸入網址</string>
     <string name="x_browser_b_no_back_history">沒有可後退的頁面</string>
@@ -42,7 +44,7 @@
     <string name="x_browser_b_extreme_purge_off">已關閉極致淨化</string>
     <string name="x_browser_b_popup_blocked">已阻止彈出窗口</string>
     <string name="x_browser_b_scroll_handle">滾動滑塊，按住拖動</string>
-    <string name="x_browser_b_pick_closed">已關閉點選屏蔽</string>
+    <string name="x_browser_b_pick_closed">已關閉多選屏蔽</string>
     <string name="x_browser_b_audio_listen_started">已開始聽音頻</string>
     <string name="x_browser_b_pip_unsupported">當前系統不支持畫中畫</string>
     <string name="x_browser_b_opened_new_tab">已在新標籤頁打開</string>

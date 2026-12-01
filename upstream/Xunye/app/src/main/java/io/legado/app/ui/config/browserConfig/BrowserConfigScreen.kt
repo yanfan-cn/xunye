@@ -170,7 +170,6 @@ private fun BrowserConfigBody(
                     }
                     SwitchSettingItem(
                         title = stringResource(R.string.x_settings_video_floating_ball),
-                        description = stringResource(R.string.x_settings_video_floating_ball_desc),
                         checked = videoFloatingBall,
                         onCheckedChange = {
                             videoFloatingBall = it

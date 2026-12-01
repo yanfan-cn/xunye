@@ -73,6 +73,8 @@ object BrowserUiTokens {
     val ControlSmall = 28.dp
     val ReaderFabSize = 56.dp
     val BottomBarHeight = 56.dp
+    /** SPEC-290: multi-select pick bar total width = 30% of screen width. */
+    const val PickBarWidthFraction = 0.30f
 
     /**
      * SPEC-024: gap above floating function bar + reader FAB.

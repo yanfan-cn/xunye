@@ -6,20 +6,21 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -73,6 +74,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Home tab: multi-tab NTP ↔ session (SPEC-012/018/108).
@@ -98,6 +100,8 @@ fun BrowserHomeTabScreen(
     onOpenReadingBookmark: (Book) -> Unit = {},
     onOpenBookshelf: () -> Unit = {},
     onOpenMy: () -> Unit = {},
+    /** SPEC-289: MainScreen uses this to place the tablet "My" panel below the chrome. */
+    onTabletChromeVisibleChange: (Boolean) -> Unit = {},
     /** SPEC-250: NTP「AI 助手」→ 现有 AI 对话。 */
     onOpenAiChat: () -> Unit = {},
     /** SPEC-183: shared-element scopes for the reading-list card covers. */
@@ -120,6 +124,7 @@ fun BrowserHomeTabScreen(
             onOpenReadingBookmark = onOpenReadingBookmark,
             onOpenBookshelf = onOpenBookshelf,
             onOpenMy = onOpenMy,
+            onTabletChromeVisibleChange = onTabletChromeVisibleChange,
             onOpenAiChat = onOpenAiChat,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
@@ -143,6 +148,7 @@ private fun BrowserHomeTabBody(
     onOpenReadingBookmark: (Book) -> Unit,
     onOpenBookshelf: () -> Unit,
     onOpenMy: () -> Unit,
+    onTabletChromeVisibleChange: (Boolean) -> Unit = {},
     onOpenAiChat: () -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
@@ -297,6 +303,14 @@ private fun BrowserHomeTabBody(
             animatedVisibilityScope = animatedVisibilityScope,
         )
     } else {
+    // SPEC-289: the "My" panel is a window overlay, so report the chrome state to MainScreen.
+    val tabletChromeVisible = when {
+        readerHidesBrowserChrome || browserFullscreen -> false
+        else -> chromeVisible || !logicalSessionActive || embeddedKind != null
+    }
+    LaunchedEffect(tabletChromeVisible) {
+        onTabletChromeVisibleChange(tabletChromeVisible)
+    }
     TabletBrowserShell(
         address = address,
         onAddressChange = { address = it },
@@ -380,10 +394,7 @@ private fun BrowserHomeTabBody(
         onOpenBookshelf = onOpenBookshelf,
         onOpenMy = onOpenMy,
         // SPEC-208/242: reader or toolbox fullscreen hides tab+omnibox chrome.
-        chromeVisible = when {
-            readerHidesBrowserChrome || browserFullscreen -> false
-            else -> chromeVisible || !logicalSessionActive || embeddedKind != null
-        },
+        chromeVisible = tabletChromeVisible,
         // NTP/reader: pin chrome in layout. Web session: overlay for auto-hide (SPEC-130).
         pinChromeInLayout = when {
             readerHidesBrowserChrome || browserFullscreen -> false
@@ -511,38 +522,29 @@ private fun BrowserHomeTabBody(
                 )
             }
         }
-        // SPEC-257/266: tablet 净读 enter/exit — slide only (no fade over liquid-glass reader chrome).
+        // SPEC-290: tablet reader enter/exit uses a layout offset (no full-screen graphics layer).
         val overlayUrl = embeddedReaderUrl
         val showEmbeddedReader = embeddedKind != null && !overlayUrl.isNullOrBlank()
         var exitKind by remember { mutableStateOf<TabletEmbeddedReaderKind?>(null) }
         var exitUrl by remember { mutableStateOf<String?>(null) }
         if (embeddedKind != null) exitKind = embeddedKind
         if (!overlayUrl.isNullOrBlank()) exitUrl = overlayUrl
-        AnimatedVisibility(
-            visible = showEmbeddedReader,
-            modifier = Modifier
-                .fillMaxSize()
-                .zIndex(2f),
-            enter = slideInVertically(
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 5 },
-            ),
-            exit = slideOutVertically(
-                animationSpec = tween(220, easing = FastOutSlowInEasing),
-                targetOffsetY = { it / 6 },
-            ),
-        ) {
-            val kind = exitKind
-            val url = exitUrl
-            if (kind != null && !url.isNullOrBlank()) {
-                // Key by tab+url so switching tabs remounts the correct reader (SPEC-208).
-                androidx.compose.runtime.key(active?.id, url, kind) {
-                    TabletEmbeddedReaderHost(
-                        kind = kind,
-                        bookUrl = url,
-                        onClose = { closeEmbeddedReader() },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+        // SPEC-292: switching tabs must cut over immediately; keying by tab disposes the
+        // previous reader slide instead of playing its 220ms exit first.
+        androidx.compose.runtime.key(active?.id) {
+            EmbeddedReaderSlide(visible = showEmbeddedReader) {
+                val kind = exitKind
+                val url = exitUrl
+                if (kind != null && !url.isNullOrBlank()) {
+                    // Key by tab+url so switching tabs remounts the correct reader (SPEC-208).
+                    androidx.compose.runtime.key(active?.id, url, kind) {
+                        TabletEmbeddedReaderHost(
+                            kind = kind,
+                            bookUrl = url,
+                            onClose = { closeEmbeddedReader() },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }
@@ -550,6 +552,54 @@ private fun BrowserHomeTabBody(
     }
     } // tablet shell
     } // AnimatedContent
+}
+
+/**
+ * SPEC-290: reader slide using layout offset instead of a full-screen graphics layer.
+ * The reader stays composed during the slide and is released only after it leaves.
+ */
+@Composable
+private fun EmbeddedReaderSlide(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var rendered by remember { mutableStateOf(visible) }
+    var wasVisible by remember { mutableStateOf(visible) }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(2f),
+    ) {
+        val fullHeight = constraints.maxHeight.toFloat()
+        val offsetY = remember(fullHeight) {
+            Animatable(if (visible) fullHeight else 0f)
+        }
+        LaunchedEffect(visible, fullHeight) {
+            if (visible) {
+                if (!wasVisible) {
+                    // Fresh open: start just below the viewport; reopening mid-exit
+                    // continues from the current offset instead of jumping.
+                    if (!rendered) offsetY.snapTo(fullHeight)
+                    wasVisible = true
+                }
+                rendered = true
+                offsetY.animateTo(0f, tween(280, easing = FastOutSlowInEasing))
+            } else if (rendered) {
+                wasVisible = false
+                offsetY.animateTo(fullHeight, tween(220, easing = FastOutSlowInEasing))
+                rendered = false
+            }
+        }
+        if (rendered) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, offsetY.value.roundToInt()) },
+            ) {
+                content()
+            }
+        }
+    }
 }
 
 @Composable

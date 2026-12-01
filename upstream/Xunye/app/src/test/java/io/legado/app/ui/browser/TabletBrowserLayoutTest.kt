@@ -1,5 +1,6 @@
 package io.legado.app.ui.browser
 
+import androidx.compose.ui.unit.dp
 import io.legado.app.ui.theme.ChromeSurfaceStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,9 +104,25 @@ class TabletBrowserLayoutTest {
     }
 
     @Test
-    fun toolboxWidthPortraitHalfLandscapeForty() {
-        assertEquals(0.5f, TabletBrowserLayout.toolboxWidthFraction(portrait = true))
-        assertEquals(0.4f, TabletBrowserLayout.toolboxWidthFraction(portrait = false))
+    fun tabletPanelWidthUsesLongEdgeInBothOrientations() {
+        // SPEC-289: 40% of the long edge, so portrait and landscape share one width.
+        assertEquals(512.dp, TabletBrowserLayout.tabletPanelWidthDp(800, 1280))
+        assertEquals(512.dp, TabletBrowserLayout.tabletPanelWidthDp(1280, 800))
+        assertEquals(384.dp, TabletBrowserLayout.tabletPanelWidthDp(600, 960))
+    }
+
+    @Test
+    fun myPanelTopInsetBelowTabletChrome() {
+        // SPEC-289: tab strip 40dp + function bar 54dp; hidden chrome leaves no gap.
+        assertEquals(94.dp, TabletBrowserLayout.myPanelTopInsetDp(chromeVisible = true))
+        assertEquals(0.dp, TabletBrowserLayout.myPanelTopInsetDp(chromeVisible = false))
+    }
+
+    @Test
+    fun tabletOmniboxSuggestUsesSeventyPercentWidth() {
+        // SPEC-290: candidate panel under the tablet omnibox is 70% of the screen.
+        assertEquals(0.70f, TabletBrowserLayout.TabletOmniboxSuggestWidthFraction)
+        assertEquals(0.30f, BrowserUiTokens.PickBarWidthFraction)
     }
 
     @Test
@@ -279,7 +296,5 @@ class TabletBrowserLayoutTest {
         assertFalse(
             TabletBrowserLayout.thumbMatchesScreenAspect(isTablet = false, landscape = false),
         )
-        // SPEC-133 baseline untouched: tablet toolbox stays 55%.
-        assertEquals(0.55f, TabletBrowserLayout.tabletToolboxHeightFraction())
     }
 }

@@ -25,12 +25,43 @@ object BrowserTabThumbnailStore {
     private val _revision = MutableStateFlow(0)
     val revision: StateFlow<Int> = _revision.asStateFlow()
 
+    /**
+     * SPEC-287: set while a tabs/my overlay covers the session. PixelCopy reads the window
+     * surface, so capturing then would store the overlay itself as the thumbnail.
+     * Nested overlays are counted so the last one to close re-enables capture.
+     */
+    private var captureOverlayDepth = 0
+
+    val captureAllowed: Boolean
+        @Synchronized get() = captureOverlayDepth == 0
+
+    @Synchronized
+    fun beginCaptureOverlay() {
+        captureOverlayDepth += 1
+    }
+
+    @Synchronized
+    fun endCaptureOverlay() {
+        captureOverlayDepth = (captureOverlayDepth - 1).coerceAtLeast(0)
+    }
+
     @Volatile
     private var appContext: Context? = null
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun init(context: Context) {
         appContext = context.applicationContext
+        clearIfCacheVersionChanged(context.applicationContext)
+    }
+
+    /** SPEC-287: v1 wrote tab-page screenshots; drop them once and regenerate. */
+    private fun clearIfCacheVersionChanged(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_VERSION, 0) == CACHE_VERSION) return
+        runCatching { dir(context).listFiles()?.forEach { it.delete() } }
+        prefs.edit().putInt(KEY_VERSION, CACHE_VERSION).apply()
+        bitmaps.clear()
+        _revision.update { it + 1 }
     }
 
     fun put(tabId: String, bitmap: Bitmap) {
@@ -118,4 +149,8 @@ object BrowserTabThumbnailStore {
 
     private fun dir(ctx: Context): File =
         File(ctx.filesDir, "tab_thumbs")
+
+    private const val PREFS = "tab_thumbs_meta"
+    private const val KEY_VERSION = "version"
+    private const val CACHE_VERSION = 2
 }

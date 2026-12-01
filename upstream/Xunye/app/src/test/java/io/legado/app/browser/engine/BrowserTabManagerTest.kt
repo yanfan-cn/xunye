@@ -203,6 +203,38 @@ class BrowserTabManagerTest {
     }
 
     @Test
+    fun openUserUrlOnTabletReusesActiveTab() {
+        BrowserTabManager.openUrlInActive("https://a.example/read")
+        val oldId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.openUserUrl(
+            "https://b.example/search",
+            omniboxLabel = "搜索词",
+            reuseActiveTab = true,
+        )
+        assertEquals(1, BrowserTabManager.tabs.value.size)
+        val active = BrowserTabManager.activeTab()!!
+        assertEquals(oldId, active.id)
+        assertEquals("https://b.example/search", active.url)
+        assertEquals("搜索词", active.omniboxLabel)
+    }
+
+    @Test
+    fun tabGridTitleUsesPageEvenWhenHomeAndFallsBackToHost() {
+        val titled = BrowserTab(
+            id = "titled",
+            url = "https://example.com/a",
+            title = "Example",
+            incognito = false,
+            showHome = true,
+        )
+        assertEquals("Example", BrowserTabManager.tabGridTitle(titled, "新标签页"))
+        val untitled = titled.copy(title = "")
+        assertEquals("example.com", BrowserTabManager.tabGridTitle(untitled, "新标签页"))
+        val blank = titled.copy(url = null, title = "")
+        assertEquals("新标签页", BrowserTabManager.tabGridTitle(blank, "新标签页"))
+    }
+
+    @Test
     fun lockedTabSurvivesCloseAllButCanBeClosedIndividually() {
         val keepId = BrowserTabManager.activeTabId.value
         BrowserTabManager.setTabLocked(keepId, true)

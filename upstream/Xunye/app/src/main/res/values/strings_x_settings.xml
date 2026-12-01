@@ -14,8 +14,8 @@
     <string name="x_settings_hide_browser_bar_phone_desc">Collapse the top and bottom bars automatically when scrolling down</string>
     <string name="x_settings_restore_last_page">Restore the last page on launch</string>
     <string name="x_settings_restore_last_page_desc">Restore tabs that were open last time</string>
-    <string name="x_settings_video_player_prompt">Prompt to open detected videos in the player</string>
-    <string name="x_settings_video_player_prompt_desc">Prompt when a playable video appears on the page</string>
+    <string name="x_settings_video_player_prompt">Auto-enable video capsule</string>
+    <string name="x_settings_video_player_prompt_desc">Show the video capsule automatically when a playable video appears</string>
     <string name="x_settings_video_floating_ball">Video floating ball</string>
     <string name="x_settings_video_floating_ball_desc">Show the floating ball directly when a video is detected</string>
     <string name="x_settings_show_search_history">Show search history</string>

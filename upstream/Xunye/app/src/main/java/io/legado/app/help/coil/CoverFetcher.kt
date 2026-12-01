@@ -27,6 +27,14 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
+/**
+ * SPEC-291: schemes handled by [CoverFetcher]. `pdf-page` must be accepted here or the
+ * PDF branch in [CoverFetcher.fetch] is unreachable and Coil has no fetcher for those pages.
+ */
+internal fun isCoverFetcherSchemeSupported(scheme: String?): Boolean =
+    scheme == "http" || scheme == "https" || scheme == "data" ||
+        scheme.equals("pdf-page", ignoreCase = true)
+
 class CoverFetcher(
     private val url: String,
     private val options: Options,
@@ -71,10 +79,14 @@ class CoverFetcher(
         val mangaBook = options.extras[CoverExtras.MangaBookUrl]
             ?.let { bookUrl -> withContext(Dispatchers.IO) { appDb.bookDao.getBook(bookUrl) } }
         val pdfPage = pdfMangaPageIndex(url)
-        if (isManga && pdfPage != null && mangaBook != null) {
+        if (url.startsWith("pdf-page://", ignoreCase = true)) {
+            // SPEC-291: never fall through to HTTP/OkHttp for a PDF page request.
+            if (!isManga) throw IOException("PDF page request without manga extras: $url")
+            val book = mangaBook ?: throw IOException("PDF manga book missing: $url")
+            val page = pdfPage ?: throw IOException("Invalid PDF page URL: $url")
             val bytes = withContext(Dispatchers.IO) {
-                PdfFile.getImage(mangaBook, pdfPage.toString())?.use { it.readBytes() }
-            } ?: throw IOException("PDF page $pdfPage")
+                PdfFile.getImage(book, page.toString())?.use { it.readBytes() }
+            } ?: throw IOException("PDF page $page")
             return SourceFetchResult(
                 source = ImageSource(
                     source = Buffer().write(bytes),
@@ -268,7 +280,7 @@ class CoverFetcher(
     ) : Fetcher.Factory<coil3.Uri> {
         override fun create(data: coil3.Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             val scheme = data.scheme
-            if (scheme != "http" && scheme != "https" && scheme != "data") return null
+            if (!isCoverFetcherSchemeSupported(scheme)) return null
 
             val isManga = options.extras[CoverExtras.Manga] == true
             val loadOnlyWifi = options.extras[CoverExtras.LoadOnlyWifi] == true

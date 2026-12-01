@@ -168,6 +168,7 @@ fun BookInfoScreen(
     groups: ImmutableList<BookGroup>,
     onIntent: (BookInfoIntent) -> Unit,
     onBack: () -> Unit,
+    onOpenWebLink: (String) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     sharedCoverKey: String? = null,
@@ -228,6 +229,7 @@ fun BookInfoScreen(
             groups = groups,
             onIntent = onIntent,
             onBack = onBack,
+            onOpenWebLink = onOpenWebLink,
             sharedTransitionScope = sharedTransitionScope,
             animatedVisibilityScope = animatedVisibilityScope,
             // Drop the key once the fade has settled so the page underneath can
@@ -277,6 +279,7 @@ private fun BookInfoScreenContent(
     groups: ImmutableList<BookGroup>,
     onIntent: (BookInfoIntent) -> Unit,
     onBack: () -> Unit,
+    onOpenWebLink: (String) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
     sharedCoverKey: String?,
@@ -468,6 +471,7 @@ private fun BookInfoScreenContent(
                                             onRemarkClick = { onIntent(BookInfoIntent.RemarkClick) },
                                             bookSource = state.bookSource,
                                             onJumpToAnotherApp = jumpToAnotherApp,
+                                            onOpenWebLink = onOpenWebLink,
                                             onIntroButtonClick = { name, click ->
                                                 onIntent(
                                                     BookInfoIntent.IntroButtonClick(
@@ -1457,6 +1461,7 @@ private fun BookInfoSummary(
     onRemarkClick: () -> Unit,
     bookSource: BookSource?,
     onJumpToAnotherApp: (Uri) -> Unit,
+    onOpenWebLink: (String) -> Unit,
     onIntroButtonClick: (name: String, click: String) -> Unit,
     onIntroImageClick: (click: String) -> Unit,
     onIntroImageLongClick: (source: String) -> Unit,
@@ -1537,6 +1542,7 @@ private fun BookInfoSummary(
                 ?.substringBefore(","),
             bookSource = bookSource,
             onJumpToAnotherApp = onJumpToAnotherApp,
+            onOpenWebLink = onOpenWebLink,
             onButtonClick = onIntroButtonClick,
             onImageClick = onIntroImageClick,
             onImageLongClick = onIntroImageLongClick,
@@ -1557,6 +1563,7 @@ private fun BookInfoIntro(
     baseUrl: String?,
     bookSource: BookSource?,
     onJumpToAnotherApp: (Uri) -> Unit,
+    onOpenWebLink: (String) -> Unit,
     onButtonClick: (name: String, click: String) -> Unit,
     onImageClick: (click: String) -> Unit,
     onImageLongClick: (source: String) -> Unit,
@@ -1608,10 +1615,22 @@ private fun BookInfoIntro(
             onImageLongClick = onImageLongClick,
         )
 
-        is BookInfoIntroContent.Plain -> AnimatedTextLine(
-            text = c.text,
-            style = LegadoTheme.typography.bodyMedium,
-        )
+        is BookInfoIntroContent.Plain -> {
+            val webLink = remember(c.text) { bookIntroWebLink(c.text) }
+            if (webLink != null) {
+                Text(
+                    text = c.text,
+                    style = LegadoTheme.typography.bodyMedium,
+                    color = LegadoTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { onOpenWebLink(webLink) },
+                )
+            } else {
+                AnimatedTextLine(
+                    text = c.text,
+                    style = LegadoTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 

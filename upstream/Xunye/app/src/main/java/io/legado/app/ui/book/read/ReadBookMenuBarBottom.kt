@@ -248,7 +248,9 @@ internal fun MenuBottomBar(
                 pageButtons.chunked(itemsPerRow).forEach { rowButtons ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
+                        // SPEC-292: top-align so a taller wrapped label in one column does
+                        // not push the other columns' icons down.
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         rowButtons.forEach { button ->
@@ -259,8 +261,9 @@ internal fun MenuBottomBar(
                                 backdrop = backdrop,
                                 glassEnabled = buttonGlassEnabled,
                                 labelColor = labelColor,
-                                // SPEC-276: 每格均分宽度，标签才能在本格内换行而不压到相邻键。
-                                modifier = Modifier.weight(1f),
+                                // SPEC-290: restore 1.0.7 fixed slots so the first/last icon
+                                // centers line up with the prev/next chapter buttons.
+                                modifier = Modifier.width(if (buttonGlassEnabled) 48.dp else 40.dp),
                             )
                         }
                     }

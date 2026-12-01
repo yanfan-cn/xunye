@@ -19,24 +19,55 @@ import java.util.Locale
 object LocalizedAssets {
 
     fun readText(context: Context, fileName: String): String =
-        open(context, fileName)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        readText(context, fileName, language = null)
 
-    fun open(context: Context, fileName: String): InputStream? {
-        for (path in candidates(context, fileName)) {
+    /**
+     * SPEC-287: resolve against the in-app language directly. Onboarding must not wait for
+     * the platform locale to refresh (it can still be the system locale right after a pick).
+     * `null`/`auto` keeps the platform/system fallback used by other callers.
+     */
+    fun readText(context: Context, fileName: String, language: String?): String =
+        open(context, fileName, language)?.bufferedReader()?.use { it.readText() }.orEmpty()
+
+    fun open(context: Context, fileName: String): InputStream? =
+        open(context, fileName, language = null)
+
+    fun open(context: Context, fileName: String, language: String?): InputStream? {
+        for (path in candidates(context, fileName, language)) {
             runCatching { return context.assets.open(path) }
         }
         return null
     }
 
-    internal fun candidates(context: Context, fileName: String): List<String> {
-        val directory = assetDirectory(effectiveLocale(context))
-        return buildList {
+    internal fun candidates(context: Context, fileName: String): List<String> =
+        candidates(context, fileName, language = null)
+
+    internal fun candidates(
+        context: Context,
+        fileName: String,
+        language: String?,
+    ): List<String> {
+        val directory = assetDirectory(
+            explicitLocale(language) ?: effectiveLocale(context),
+        )
+        return candidatePaths(fileName, directory)
+    }
+
+    /** SPEC-287: explicit app language wins; `auto`/unknown falls back to platform. */
+    internal fun explicitLocale(language: String?): Locale? = when (language) {
+        "zh" -> Locale.SIMPLIFIED_CHINESE
+        "tw" -> Locale.TRADITIONAL_CHINESE
+        "en" -> Locale.ENGLISH
+        else -> null
+    }
+
+    private fun candidatePaths(fileName: String, directory: String?): List<String> =
+        buildList {
             if (directory != null) add("$directory/$fileName")
             // 旧包没有繁体目录：先回落简体原文，再回落英文译文。
             if (directory != null && directory != BASE) add("$BASE/$fileName")
             if (directory != EN) add("$EN/$fileName")
         }
-    }
 
     private fun effectiveLocale(context: Context): Locale? {
         val appLocales = AppCompatDelegate.getApplicationLocales()

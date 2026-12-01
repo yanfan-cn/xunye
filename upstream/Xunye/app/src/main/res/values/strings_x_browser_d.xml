@@ -66,7 +66,7 @@
     <string name="x_browser_d_listen_video">Listen to video</string>
     <string name="x_browser_d_no_audio_track">This video has no audio track</string>
     <string name="x_browser_d_video_audio_background">Listening in the background</string>
-    <string name="x_browser_d_open_with">Open video with Xunye</string>
+    <string name="x_browser_d_open_with">Xunye Player</string>
     <string name="x_browser_d_screenshot">Screenshot</string>
     <string name="x_browser_d_rotate">Rotate</string>
     <string name="x_browser_d_speed">Playback speed</string>

@@ -278,10 +278,13 @@ object BrowserSessionHolder {
      * this **before** [parkActive] so the copy still sees the attached page.
      */
     fun captureActiveThumbnail() {
+        if (!BrowserTabThumbnailStore.captureAllowed) return
         val id = sessionKey ?: return
         val h = active?.host ?: return
         h.capturePreviewAsync { bmp ->
-            if (bmp != null) BrowserTabThumbnailStore.put(id, bmp)
+            if (bmp != null && BrowserTabThumbnailStore.captureAllowed) {
+                BrowserTabThumbnailStore.put(id, bmp)
+            }
         }
     }
 

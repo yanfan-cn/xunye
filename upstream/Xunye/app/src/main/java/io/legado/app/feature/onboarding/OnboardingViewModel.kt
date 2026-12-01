@@ -26,13 +26,14 @@ class OnboardingViewModel(
     private val appLocaleGateway: AppLocaleGateway,
 ) : ViewModel() {
 
+    private val initialLanguage = appLocaleGateway.currentLanguage
     private val _uiState = MutableStateFlow(
         OnboardingUiState(
-            privacyPolicy = readAsset("privacyPolicy.md"),
-            featuresIntro = readAsset("onboardingFeatures.md"),
+            privacyPolicy = readAsset("privacyPolicy.md", initialLanguage),
+            featuresIntro = readAsset("onboardingFeatures.md", initialLanguage),
             theme = themeSettingsGateway.currentSettings,
             themeMode = appShellSettingsGateway.currentSettings.themeMode,
-            language = appLocaleGateway.currentLanguage,
+            language = initialLanguage,
         )
     )
     val uiState = _uiState.asStateFlow()
@@ -58,8 +59,8 @@ class OnboardingViewModel(
                 _uiState.update {
                     it.copy(
                         language = language,
-                        privacyPolicy = readAsset("privacyPolicy.md"),
-                        featuresIntro = readAsset("onboardingFeatures.md"),
+                        privacyPolicy = readAsset("privacyPolicy.md", language),
+                        featuresIntro = readAsset("onboardingFeatures.md", language),
                     )
                 }
             }
@@ -136,6 +137,6 @@ class OnboardingViewModel(
         }
     }
 
-    private fun readAsset(fileName: String): String =
-        LocalizedAssets.readText(appCtx, fileName)
+    private fun readAsset(fileName: String, language: String?): String =
+        LocalizedAssets.readText(appCtx, fileName, language)
 }

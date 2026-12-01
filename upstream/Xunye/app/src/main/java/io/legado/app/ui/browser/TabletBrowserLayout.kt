@@ -1,5 +1,7 @@
 package io.legado.app.ui.browser
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.legado.app.ui.theme.ChromeSurfaceStyle
 
 /**
@@ -31,10 +33,6 @@ object TabletBrowserLayout {
     fun phoneHomeNavAtEnd(isTablet: Boolean, landscape: Boolean): Boolean =
         !isTablet && landscape
 
-    /** SPEC-133: tablet toolbox panel height vs screen (align phone sheet ~55%). */
-    fun tabletToolboxHeightFraction(): Float = 0.55f
-
-
     /**
      * SPEC-108: history / bookmarks / downloads side drawers use half width
      * in both orientations for a stable foldable + tablet layout.
@@ -42,8 +40,24 @@ object TabletBrowserLayout {
     @Suppress("UNUSED_PARAMETER")
     fun sidePanelWidthFraction(portrait: Boolean): Float = 0.5f
 
-    /** SPEC-129 amend: floating toolbox card — portrait 50%, landscape 40% of screen width. */
-    fun toolboxWidthFraction(portrait: Boolean): Float = if (portrait) 0.5f else 0.4f
+    /**
+     * SPEC-289: tablet floating panels use 40% of the long edge, so portrait and
+     * landscape get the same physical width (e.g. 1280 long edge → 512dp).
+     */
+    const val TabletPanelWidthFraction = 0.4f
+
+    fun tabletPanelWidthDp(screenWidthDp: Int, screenHeightDp: Int): Dp =
+        (maxOf(screenWidthDp, screenHeightDp) * TabletPanelWidthFraction).dp
+
+    /** SPEC-290: tablet omnibox suggestion panel = 70% of screen width, centered. */
+    const val TabletOmniboxSuggestWidthFraction = 0.70f
+
+    /** SPEC-289: tablet browser chrome body = tab strip 40dp + function bar 54dp. */
+    val TabletChromeBodyHeight: Dp = 40.dp + BrowserUiTokens.TopBarHeight
+
+    /** SPEC-289: "My" panel starts 16dp below visible browser chrome, else below status bar. */
+    fun myPanelTopInsetDp(chromeVisible: Boolean): Dp =
+        if (chromeVisible) TabletChromeBodyHeight else 0.dp
 
     /**
      * SPEC-126: tablet never finger-swipes between bookshelf / browser home / My

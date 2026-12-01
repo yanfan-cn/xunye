@@ -31,6 +31,8 @@
     <string name="x_browser_b_pick_cancelled">Element picking cancelled</string>
     <string name="x_browser_b_downloads_unavailable">Downloads page is unavailable</string>
     <string name="x_browser_b_video_capsule_shown">Video capsule shown</string>
+    <string name="x_browser_b_video_capsule_enabled">Auto video capsule enabled</string>
+    <string name="x_browser_b_video_capsule_disabled">Auto video capsule disabled</string>
     <string name="x_browser_b_no_playable_video">No playable video detected on this page</string>
     <string name="x_browser_b_omnibox_hint">Search or enter URL</string>
     <string name="x_browser_b_no_back_history">No page to go back to</string>

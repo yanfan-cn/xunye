@@ -34,6 +34,8 @@ import io.legado.app.model.SourceCallBack
 import io.legado.app.ui.book.info.edit.BookInfoEditActivity
 import io.legado.app.ui.book.toc.TocActivityResult
 import io.legado.app.ui.login.SourceLoginJsExtensions
+import io.legado.app.ui.main.MainActivity
+import io.legado.app.ui.main.MainIntent
 import io.legado.app.ui.widget.components.filePicker.FilePickerSheet
 import io.legado.app.utils.RealPathUtil
 import io.legado.app.utils.StartActivityContract
@@ -263,6 +265,14 @@ fun BookInfoRouteScreen(
             .collectAsStateWithLifecycle(persistentListOf<BookGroup>()).value,
         onIntent = viewModel::onIntent,
         onBack = onBack,
+        onOpenWebLink = { url ->
+            // SPEC-290: write the URL before MainActivity's first frame so the browser
+            // session loads directly instead of showing the NTP first.
+            activity.startActivity(
+                MainActivity.createHomeIntent(activity)
+                    .putExtra(MainIntent.EXTRA_OPEN_BROWSER_URL, url),
+            )
+        },
         sharedTransitionScope = sharedTransitionScope,
         animatedVisibilityScope = animatedVisibilityScope,
         sharedCoverKey = sharedCoverKey,

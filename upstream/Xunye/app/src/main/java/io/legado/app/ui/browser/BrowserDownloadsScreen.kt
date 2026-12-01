@@ -521,13 +521,32 @@ private fun DownloadRow(
                     color = scheme.onSurface,
                     fontSize = 15.sp,
                 )
-                Text(
-                    statusLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = scheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                )
+                val showInlineSize = item.status == BrowserDownloadStatus.RUNNING ||
+                    item.status == BrowserDownloadStatus.PAUSED ||
+                    item.status == BrowserDownloadStatus.QUEUED
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        statusLabel,
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                    if (showInlineSize) {
+                        val size = item.sizeLabel
+                        if (size.isNotEmpty()) {
+                            Text(
+                                size,
+                                modifier = Modifier.padding(start = 6.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = scheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                            )
+                        }
+                    }
+                }
                 if (item.status == BrowserDownloadStatus.COMPLETED ||
                     item.status == BrowserDownloadStatus.FAILED
                 ) {
@@ -575,15 +594,6 @@ private fun DownloadRow(
                     )
                 } else {
                     LinearProgressIndicator(modifier = Modifier.weight(1f))
-                }
-                val size = item.sizeLabel
-                if (size.isNotEmpty()) {
-                    Text(
-                        size,
-                        maxLines = 1,
-                        color = scheme.onSurfaceVariant,
-                        fontSize = 11.sp,
-                    )
                 }
             }
         }

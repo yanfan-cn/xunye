@@ -201,7 +201,13 @@ object BrowserTabManager {
         url: String,
         incognito: Boolean? = null,
         omniboxLabel: String? = null,
+        /** SPEC-286: tablets keep the old “open in current tab” behavior. */
+        reuseActiveTab: Boolean = reuseUserUrlInActiveTab(),
     ): String {
+        if (reuseActiveTab) {
+            openUrlInActive(url, incognito, omniboxLabel)
+            return _activeId.value
+        }
         val active = activeTab()
         if (!shouldOpenUserUrlInNewTab(_tabs.value, _activeId.value)) {
             openUrlInActive(url, incognito, omniboxLabel)
@@ -226,6 +232,10 @@ object BrowserTabManager {
         val soleBlankHome = tabs.size == 1 && active.showHome && active.url.isNullOrBlank()
         return !soleBlankHome
     }
+
+    /** SPEC-286: tablet (smallest width ≥600dp) reuses the current tab. */
+    private fun reuseUserUrlInActiveTab(): Boolean =
+        appContext?.let { BrowserFormFactor.isTablet(it) } ?: false
 
     fun setTabLocked(tabId: String, locked: Boolean) {
         if (_tabs.value.none { it.id == tabId }) return
@@ -262,7 +272,6 @@ object BrowserTabManager {
         if (select) {
             // SPEC-188: leaving current page context (new tab).
             BrowserMediaSessionHooks.notifyWebContextLeft()
-            BrowserSessionHolder.captureActiveThumbnail()
             // SPEC-120: park previous tab session (do not destroy/reload).
             BrowserSessionHolder.parkActive()
             _activeId.value = tab.id
@@ -277,7 +286,6 @@ object BrowserTabManager {
         if (!already) {
             // SPEC-188: switch tab → stop page/native video (听音频例外).
             BrowserMediaSessionHooks.notifyWebContextLeft()
-            BrowserSessionHolder.captureActiveThumbnail()
             // SPEC-120: park instead of destroy — restore without network reload.
             BrowserSessionHolder.parkActive()
             _activeId.value = tabId
@@ -311,7 +319,6 @@ object BrowserTabManager {
         val next = list.filterNot { it.id == tabId }
         _tabs.value = next
         if (_activeId.value == tabId) {
-            BrowserSessionHolder.captureActiveThumbnail()
             val fallback = next.getOrNull(idx.coerceAtMost(next.lastIndex)) ?: next.first()
             BrowserSessionHolder.parkActive()
             _activeId.value = fallback.id
@@ -325,7 +332,6 @@ object BrowserTabManager {
      */
     private fun resetToSingleHomeTab() {
         BrowserMediaSessionHooks.notifyWebContextLeft()
-        BrowserSessionHolder.captureActiveThumbnail()
         BrowserTabThumbnailStore.clear()
         BrowserTabEmbeddedReaderStore.clearAll()
         appContext?.let { BrowserTabWebStateStore.clear(it) }
@@ -364,7 +370,6 @@ object BrowserTabManager {
         val activeClosed = _activeId.value in closedIds
         if (activeClosed) {
             BrowserMediaSessionHooks.notifyWebContextLeft()
-            BrowserSessionHolder.captureActiveThumbnail()
         }
         closable.forEach { tab ->
             BrowserTabEmbeddedReaderStore.clear(tab.id)
@@ -397,7 +402,6 @@ object BrowserTabManager {
         val activeWasClosed = _activeId.value in closedIds
         if (activeWasClosed) {
             BrowserMediaSessionHooks.notifyWebContextLeft()
-            BrowserSessionHolder.captureActiveThumbnail()
         }
         closable.forEach {
             BrowserTabEmbeddedReaderStore.clear(it.id)
@@ -475,7 +479,6 @@ object BrowserTabManager {
         if (id.isEmpty() || _tabs.value.none { it.id == id }) return
         // SPEC-188: back to NTP leaves the webpage.
         BrowserMediaSessionHooks.notifyWebContextLeft()
-        BrowserSessionHolder.captureActiveThumbnail()
         _tabs.update { list ->
             list.map {
                 if (it.id == id) it.copy(showHome = true) else it
@@ -512,6 +515,13 @@ object BrowserTabManager {
     /** Label for tabs grid / strip. SPEC-267: NTP (`showHome`) uses [homeLabel]. */
     fun tabDisplayTitle(tab: BrowserTab, homeLabel: String = ""): String =
         if (tab.showHome) homeLabel else displayTitle(tab.title, tab.url, homeLabel)
+
+    /**
+     * SPEC-287: the tabs grid must identify the page even when the tab is temporarily
+     * showing the home page. Title > host > "new tab".
+     */
+    fun tabGridTitle(tab: BrowserTab, homeLabel: String = ""): String =
+        displayTitle(tab.title, tab.url, homeLabel)
 
     /**
      * SPEC-125: idle address bar / chrome label — page title, else host, else fallback.

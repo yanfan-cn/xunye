@@ -15,6 +15,8 @@ object MainIntent {
     const val EXTRA_BROWSER_NEW_TAB = "browserNewTab"
     /** SPEC-164: desktop shortcut → switch main pager tab (`bookshelf` / `home`). */
     const val EXTRA_HOME_TAB = "homeTab"
+    /** SPEC-290: open a browser URL immediately, before the first main frame. */
+    const val EXTRA_OPEN_BROWSER_URL = "openBrowserUrl"
     const val HOME_TAB_BOOKSHELF = "bookshelf"
     const val HOME_TAB_HOME = "home"
     const val EXTRA_CACHE_GROUP_ID = "extra_cache_group_id"

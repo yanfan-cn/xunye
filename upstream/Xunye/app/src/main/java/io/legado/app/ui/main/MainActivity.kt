@@ -9,6 +9,7 @@ import android.text.format.DateUtils
 import android.view.InputDevice
 import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserKernelCompat
+import io.legado.app.browser.engine.BrowserTabManager
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.compose.BackHandler
@@ -367,6 +368,8 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
         }
 
         if (checkStartupRoute()) return
+        // SPEC-290: book-detail web links are written before the first main frame.
+        consumeOpenBrowserUrl(intent)
 
         // 智能自启：如果上次是手动开启状态（web_service_auto 为 true），则自启；
         // 本地网络权限缺失时先申请，磁贴等入口也通过该 extra 转发到这里。
@@ -420,6 +423,8 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // SPEC-290: consume the link before routing so the browser never shows NTP first.
+        consumeOpenBrowserUrl(intent)
         // SPEC-164: shortcut extras (new tab / bookshelf tab) even when already on Home.
         MainShortcutBus.consumeIntentExtras(intent)
         if (intent.getBooleanExtra(MainIntent.EXTRA_OPEN_READ_ALOUD_PLAYER, false)) {
@@ -978,6 +983,15 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
         }
         // SPEC-190: 阅读器是独立 Activity，恢复由其自身的 saved state 负责，
         // MainActivity 不再保存阅读路由。
+    }
+
+    private fun consumeOpenBrowserUrl(intent: Intent?) {
+        if (intent == null) return
+        val url = intent.getStringExtra(MainIntent.EXTRA_OPEN_BROWSER_URL)?.trim().orEmpty()
+        if (url.isEmpty()) return
+        intent.removeExtra(MainIntent.EXTRA_OPEN_BROWSER_URL)
+        BrowserTabManager.openUserUrl(url)
+        MainShortcutBus.requestBrowserHomeNow()
     }
 
     private fun Intent.hasExplicitStartRoute(): Boolean {

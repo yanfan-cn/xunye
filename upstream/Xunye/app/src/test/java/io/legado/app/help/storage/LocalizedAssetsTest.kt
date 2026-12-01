@@ -50,6 +50,14 @@ class LocalizedAssetsTest {
         assertNull(LocalizedAssets.assetDirectory(null))
     }
 
+    @Test
+    fun explicitAppLanguageMapsToLocale() {
+        assertEquals(Locale.SIMPLIFIED_CHINESE, LocalizedAssets.explicitLocale("zh"))
+        assertEquals(Locale.TRADITIONAL_CHINESE, LocalizedAssets.explicitLocale("tw"))
+        assertEquals(Locale.ENGLISH, LocalizedAssets.explicitLocale("en"))
+        assertNull(LocalizedAssets.explicitLocale("auto"))
+    }
+
     /**
      * 防止把 `zh-Hant` 脚本写成简体：Hant 且国家不是 HK 时走台湾目录。
      */

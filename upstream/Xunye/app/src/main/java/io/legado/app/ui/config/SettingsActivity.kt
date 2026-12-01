@@ -207,6 +207,7 @@ private fun settingsFamilyEntryProvider(
                 onNavigateToAiFromTranslation = { backStack.add(MainRouteSettingsAi) },
                 onOpenClearBrowsingData = { backStack.add(MainRouteBrowserClearData) },
                 onOpenBrowserPrivacy = { backStack.add(MainRouteBrowserPrivacy) },
+                onOpenPickBlock = { backStack.add(MainRouteBrowserPickBlock) },
             )
         } else {
             ConfigNavScreen(

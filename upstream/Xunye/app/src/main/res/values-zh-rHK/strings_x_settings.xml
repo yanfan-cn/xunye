@@ -14,8 +14,8 @@
     <string name="x_settings_hide_browser_bar_phone_desc">網頁向下滾動時自動收起頂欄和底欄</string>
     <string name="x_settings_restore_last_page">啓動時恢復上次瀏覽頁面</string>
     <string name="x_settings_restore_last_page_desc">恢復上次未關閉的標籤頁</string>
-    <string name="x_settings_video_player_prompt">檢測到視頻時提示用播放器打開</string>
-    <string name="x_settings_video_player_prompt_desc">網頁出現可播放視頻時提示</string>
+    <string name="x_settings_video_player_prompt">自動啟用淨視</string>
+    <string name="x_settings_video_player_prompt_desc">檢測到可播放視頻時自動顯示淨視膠囊</string>
     <string name="x_settings_video_floating_ball">淨視懸浮球</string>
     <string name="x_settings_video_floating_ball_desc">檢測到視頻時直接顯示懸浮球</string>
     <string name="x_settings_show_search_history">顯示搜索記錄</string>
@@ -35,9 +35,9 @@
     <string name="x_settings_block_popups_desc">攔截網頁嘗試打開的新窗口</string>
     <string name="x_settings_block_external_apps">阻止打開其它應用</string>
     <string name="x_settings_block_external_apps_desc">攔截網頁跳轉其它應用</string>
-    <string name="x_settings_pick_block">點選屏蔽</string>
+    <string name="x_settings_pick_block">多選屏蔽</string>
     <string name="x_settings_pick_block_count">已有 %1$d 條規則 · 查看 / 多選刪除</string>
-    <string name="x_settings_pick_block_desc">按域名管理點選屏蔽規則</string>
+    <string name="x_settings_pick_block_desc">按域名管理多選屏蔽規則</string>
 
     <string name="x_settings_album_cover_added">已添加相冊封面</string>
     <string name="x_settings_random_match_cover">隨機匹配封面</string>

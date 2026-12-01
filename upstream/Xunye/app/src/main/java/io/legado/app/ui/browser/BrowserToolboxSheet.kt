@@ -15,7 +15,10 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +32,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -432,6 +438,11 @@ fun BrowserToolboxBody(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     /**
+     * SPEC-286: tablet non-editing panel — content wraps and scrolls only when taller than
+     * the available height (no fixed 55% screen height / empty bottom band).
+     */
+    wrapContent: Boolean = false,
+    /**
      * SPEC-111/214: true → solid cell fills (filled chrome / legacy crash avoidance).
      * Liquid glass callers set false so panel/cells use glass.
      */
@@ -440,6 +451,15 @@ fun BrowserToolboxBody(
     val scheme = LegadoTheme.colorScheme
     val chromeStyle = currentChromeSurfaceStyle()
     CompositionLocalProvider(LocalToolboxSolidSurfaces provides solidSurfaces) {
+    if (wrapContent && !editing) {
+        ToolboxWrappedContent(
+            order = order,
+            actions = actions,
+            onDismiss = onDismiss,
+            onEditingChange = onEditingChange,
+            modifier = modifier,
+        )
+    } else {
     Column(modifier = modifier) {
         if (!editing) {
             Column(
@@ -650,7 +670,255 @@ fun BrowserToolboxBody(
             }
         }
     }
+    }
     } // CompositionLocalProvider SPEC-111
+}
+
+@Composable
+private fun ToolboxWebBackground(actions: BrowserToolboxActions) {
+    val scheme = LegadoTheme.colorScheme
+    val chromeStyle = currentChromeSurfaceStyle()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (toolboxWebBgUsesNestedSurface(chromeStyle)) {
+                    Modifier.toolboxWebBgSurface().clip(ToolboxWebBgShape)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(
+            stringResource(R.string.x_browser_a_page_background),
+            color = scheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        Spacer(Modifier.height(6.dp))
+        ThemeModeSelector(
+            selectedMode = webDarkToSelector(actions.webDarkMode),
+            onModeSelected = { value ->
+                actions.onWebDarkModeChange(selectorToWebDark(value))
+            },
+            iconsOnly = true,
+        )
+    }
+}
+
+@Composable
+private fun toolboxShortcutDefs(): List<ToolboxGridDef> = listOf(
+    ToolboxGridDef(
+        "shortcut_bookmarks",
+        stringResource(R.string.bookmark),
+        Symbols.Bookmarks,
+    ),
+    ToolboxGridDef(
+        "shortcut_history",
+        stringResource(R.string.x_browser_a_history),
+        Symbols.History,
+    ),
+    ToolboxGridDef(
+        "shortcut_downloads",
+        stringResource(R.string.action_download),
+        Symbols.Download,
+    ),
+    ToolboxGridDef(
+        "shortcut_settings",
+        stringResource(R.string.setting),
+        Symbols.Settings,
+    ),
+)
+
+/** SPEC-286: one cell implementation shared by the lazy grid and the wrapping tablet panel. */
+@Composable
+private fun ToolboxGridCell(
+    def: ToolboxGridDef,
+    actions: BrowserToolboxActions,
+    onDismiss: () -> Unit,
+    onEditingChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = LegadoTheme.colorScheme
+    val shortcut = def.id.startsWith("shortcut_")
+    ToolboxCell(
+        icon = def.icon,
+        label = def.label,
+        tint = when {
+            shortcut -> scheme.primary
+            def.id == "eye_protection" ->
+                if (actions.eyeProtectionEnabled) scheme.primary else scheme.onSurface
+            def.id == "ad_block" ->
+                if (actions.adBlockEnabled) scheme.primary else scheme.onSurface
+            def.id == "video_capsule" ->
+                if (actions.videoCapsuleAvailable) scheme.primary
+                else scheme.onSurface.copy(alpha = 0.38f)
+            else -> scheme.onSurface
+        },
+        iconFilled = when {
+            shortcut -> true
+            def.id == "eye_protection" -> actions.eyeProtectionEnabled
+            def.id == "ad_block" -> actions.adBlockEnabled
+            def.id == "video_capsule" -> actions.videoCapsuleAvailable
+            def.id == "add_bookmark" -> actions.pageBookmarked
+            else -> false
+        },
+        onClick = {
+            when (def.id) {
+                "shortcut_bookmarks" -> {
+                    onDismiss()
+                    actions.onOpenBookmarks()
+                }
+                "shortcut_history" -> {
+                    onDismiss()
+                    actions.onOpenHistory()
+                }
+                "shortcut_downloads" -> {
+                    onDismiss()
+                    actions.onOpenDownloads()
+                }
+                "shortcut_settings" -> {
+                    onDismiss()
+                    actions.onOpenSettings()
+                }
+                "customize" -> onEditingChange(true)
+                "new_incognito" -> {
+                    onDismiss()
+                    actions.onNewIncognitoTab()
+                }
+                "add_bookmark" -> {
+                    onDismiss()
+                    actions.onAddBookmark()
+                }
+                "save_page" -> {
+                    onDismiss()
+                    actions.onSavePage()
+                }
+                "share" -> {
+                    onDismiss()
+                    actions.onShare()
+                }
+                "copy_link" -> {
+                    onDismiss()
+                    actions.onCopyLink()
+                }
+                "pick_block" -> {
+                    onDismiss()
+                    actions.onPickBlock()
+                }
+                "ad_block" -> actions.onToggleAdBlock()
+                "ua_toggle" -> actions.onToggleUa()
+                "eye_protection" -> actions.onToggleEyeProtection()
+                "text_zoom" -> {
+                    onDismiss()
+                    actions.onOpenTextZoom()
+                }
+                "find_in_page" -> {
+                    onDismiss()
+                    actions.onFindInPage()
+                }
+                "translate" -> {
+                    onDismiss()
+                    actions.onTranslatePage()
+                }
+                "video_capsule" -> {
+                    onDismiss()
+                    actions.onOpenVideoCapsule()
+                }
+                "fullscreen" -> {
+                    onDismiss()
+                    actions.onEnterFullscreen()
+                }
+            }
+        },
+        onLongClick = when (def.id) {
+            "eye_protection" -> {
+                {
+                    onDismiss()
+                    actions.onOpenEyeProtectionSettings()
+                }
+            }
+            "translate" -> {
+                {
+                    onDismiss()
+                    actions.onOpenTranslationSettings()
+                }
+            }
+            else -> null
+        },
+        modifier = modifier,
+    )
+}
+
+/** SPEC-286: content-sized tablet panel; scrolls only when it exceeds the available height. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToolboxWrappedContent(
+    order: List<String>,
+    actions: BrowserToolboxActions,
+    onDismiss: () -> Unit,
+    onEditingChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val defs = remember(
+        order,
+        actions.adBlockEnabled,
+        actions.uaMode,
+        actions.eyeProtectionEnabled,
+        actions.textZoomPercent,
+        actions.videoCapsuleAvailable,
+    ) {
+        order.mapNotNull { id -> gridDef(id, actions) }
+    }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val cellWidth = ((maxWidth - ToolboxCellGap * 3) / 4).coerceAtLeast(0.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(ToolboxContentTopInset))
+            ToolboxWebBackground(actions)
+            Spacer(Modifier.height(ToolboxCellGap))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = 4,
+                horizontalArrangement = Arrangement.spacedBy(ToolboxCellGap),
+                verticalArrangement = Arrangement.spacedBy(ToolboxCellGap),
+            ) {
+                toolboxShortcutDefs().forEach { def ->
+                    ToolboxGridCell(
+                        def = def,
+                        actions = actions,
+                        onDismiss = onDismiss,
+                        onEditingChange = onEditingChange,
+                        modifier = Modifier.width(cellWidth),
+                    )
+                }
+                defs.forEach { def ->
+                    ToolboxGridCell(
+                        def = def,
+                        actions = actions,
+                        onDismiss = onDismiss,
+                        onEditingChange = onEditingChange,
+                        modifier = Modifier.width(cellWidth),
+                    )
+                }
+                ToolboxGridCell(
+                    def = ToolboxGridDef(
+                        "customize",
+                        stringResource(R.string.x_browser_a_customize_order),
+                        Symbols.Tune,
+                    ),
+                    actions = actions,
+                    onDismiss = onDismiss,
+                    onEditingChange = onEditingChange,
+                    modifier = Modifier.width(cellWidth),
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
 }
 
 private fun gridDef(id: String, actions: BrowserToolboxActions): ToolboxGridDef? = when (id) {

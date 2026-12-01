@@ -79,6 +79,7 @@ fun TabletSettingsScreen(
     onNavigateToAiFromTranslation: () -> Unit,
     onOpenClearBrowsingData: () -> Unit = {},
     onOpenBrowserPrivacy: () -> Unit = {},
+    onOpenPickBlock: () -> Unit = {},
 ) {
     var selected by rememberSaveable { mutableStateOf(initialPane.name) }
     val selectedPane = TabletSettingsPane.entries
@@ -172,6 +173,7 @@ fun TabletSettingsScreen(
                             onBackClick = onBackClick,
                             onOpenClearBrowsingData = onOpenClearBrowsingData,
                             onOpenPrivacy = onOpenBrowserPrivacy,
+                            onOpenPickBlock = onOpenPickBlock,
                         )
                         TabletSettingsPane.Theme -> ThemeConfigRouteScreen(
                             onBackClick = onBackClick,

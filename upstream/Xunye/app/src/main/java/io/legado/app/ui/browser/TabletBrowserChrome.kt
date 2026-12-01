@@ -10,6 +10,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -17,11 +19,14 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,9 +60,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -293,7 +301,8 @@ fun TabletBrowserShell(
                     },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(horizontal = 16.dp)
+                        // SPEC-290: tablet candidates use 70% of the screen width.
+                        .fillMaxWidth(TabletBrowserLayout.TabletOmniboxSuggestWidthFraction)
                         .padding(
                             top = 8.dp +
                                 if (useOverlayChrome && showBrowserChrome) {
@@ -304,17 +313,20 @@ fun TabletBrowserShell(
                         ),
                 )
             }
-            // SPEC-025/080/111: dim for side drawers / floating toolbox.
+            // SPEC-025/080/111: side drawers / floating toolbox.
             val showSideDrawer = sidePanel == TabletSidePanel.Bookmarks ||
                 sidePanel == TabletSidePanel.History ||
                 sidePanel == TabletSidePanel.Downloads
             val showToolboxCard = sidePanel == TabletSidePanel.Toolbox
+            // SPEC-290: no dark scrim — keep a transparent tap layer only.
             if (showSideDrawer || showToolboxCard) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(scheme.scrim.copy(alpha = 0.32f))
-                        .clickable { onSidePanelChange(TabletSidePanel.None) },
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { onSidePanelChange(TabletSidePanel.None) },
                 )
             }
             // SPEC-121/126/130: toolbox under chrome.
@@ -392,7 +404,19 @@ fun TabletBrowserShell(
                     modifier = Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(TabletBrowserLayout.sidePanelWidthFraction(portrait))
+                        // SPEC-290: no scrim — separate the drawer with shadow + hairline.
+                        .shadow(
+                            elevation = 8.dp,
+                            shape = RectangleShape,
+                            ambientColor = Color.Transparent,
+                            spotColor = scheme.scrim.copy(alpha = 0.30f),
+                        )
                         .background(scheme.surfaceContainerHigh)
+                        .border(
+                            width = 1.dp,
+                            color = scheme.outlineVariant.copy(alpha = 0.45f),
+                            shape = RectangleShape,
+                        )
                         .clickable(enabled = false) {},
                 ) {
                     when (sidePanel) {
@@ -436,7 +460,8 @@ fun TabletBrowserShell(
                     }
                 }
             }
-            // SPEC-079: no enter/exit animation (match phone Nav None).
+            // SPEC-293: no transition for the tabs page — even layout-offset slides of the
+            // full thumbnail grid were still janky on tablet. Instant switch like the old UI.
             if (sidePanel == TabletSidePanel.Tabs) {
                 Box(
                     modifier = Modifier
@@ -748,37 +773,62 @@ private fun TabletToolboxFloatingCard(
     val toolboxPrefs = remember { BrowserToolboxPrefs(context) }
     var toolboxOrder by remember { mutableStateOf(toolboxPrefs.orderedIds()) }
     var toolboxEditing by remember { mutableStateOf(false) }
+    val configuration = LocalConfiguration.current
     val panelShape = RoundedCornerShape(24.dp)
-    val portrait = LocalConfiguration.current.orientation ==
-        Configuration.ORIENTATION_PORTRAIT
-    val widthFraction = TabletBrowserLayout.toolboxWidthFraction(portrait)
-    // SPEC-133: fixed height like phone sheet — LazyVerticalGrid.weight needs a bounded parent.
-    // Do NOT wrap BrowserToolboxBody in verticalScroll (conflicts with the grid).
-    val toolboxHeight = LocalConfiguration.current.screenHeightDp.dp *
-        TabletBrowserLayout.tabletToolboxHeightFraction()
     // SPEC-214 ②: tablet toolbox always solid (slide-only enter; no panel glass).
     val solidToolbox = TabletBrowserLayout.tabletToolboxUsesSolidSurfaces(
         currentChromeSurfaceStyle(),
     )
-    // SPEC-257: align with bookmarks/history side drawer (full-width slide, no short /4 hop).
+    // SPEC-290: toolbox grows from the top-end anchor (no shared slide with "My").
     AnimatedVisibility(
         visible = visible,
         modifier = Modifier
             .fillMaxSize()
             .padding(top = 16.dp + extraTopPadding, end = 16.dp),
-        enter = slideInHorizontally { it },
-        exit = slideOutHorizontally { it },
+        enter = fadeIn(tween(160)) + scaleIn(
+            animationSpec = tween(180, easing = ToolboxEnterEasing),
+            initialScale = 0.94f,
+            transformOrigin = TransformOrigin(1f, 0f),
+        ),
+        exit = fadeOut(tween(120)) + scaleOut(
+            animationSpec = tween(160, easing = ToolboxExitEasing),
+            targetScale = 0.96f,
+            transformOrigin = TransformOrigin(1f, 0f),
+        ),
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopEnd,
         ) {
+            val availableHeight = maxHeight
+            // SPEC-289: same physical width in portrait/landscape (40% of the long edge).
+            val panelWidth = TabletBrowserLayout.tabletPanelWidthDp(
+                screenWidthDp = configuration.screenWidthDp,
+                screenHeightDp = configuration.screenHeightDp,
+            ).coerceAtMost(maxWidth)
             Column(
                 Modifier
-                    .fillMaxWidth(widthFraction)
-                    .height(toolboxHeight)
+                    .width(panelWidth)
+                    .then(
+                        // SPEC-286: non-editing panel wraps its content; editing keeps a
+                        // bounded height because LazyVerticalGrid needs one for drag reorder.
+                        if (toolboxEditing) Modifier.height(availableHeight)
+                        else Modifier.heightIn(max = availableHeight),
+                    )
+                    // SPEC-290: no scrim — shadow + hairline separate the panel.
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = panelShape,
+                        ambientColor = Color.Transparent,
+                        spotColor = scheme.scrim.copy(alpha = 0.30f),
+                    )
                     .clip(panelShape)
                     .background(scheme.surface, panelShape)
+                    .border(
+                        width = 1.dp,
+                        color = scheme.outlineVariant.copy(alpha = 0.55f),
+                        shape = panelShape,
+                    )
                     .clickable(enabled = false) {}
                     .padding(16.dp),
             ) {
@@ -807,6 +857,7 @@ private fun TabletToolboxFloatingCard(
                     editing = toolboxEditing,
                     onEditingChange = { toolboxEditing = it },
                     solidSurfaces = solidToolbox,
+                    wrapContent = !toolboxEditing,
                     actions = BrowserToolboxActions(
                         onOpenBookmarks = { onSidePanelChange(TabletSidePanel.Bookmarks) },
                         onOpenHistory = { onSidePanelChange(TabletSidePanel.History) },
@@ -890,9 +941,13 @@ private fun TabletToolboxFloatingCard(
                         pageTranslated = sessionActions?.pageTranslated == true,
                     ),
                     onDismiss = { onSidePanelChange(TabletSidePanel.None) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier = if (toolboxEditing) {
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
                 )
             }
         }

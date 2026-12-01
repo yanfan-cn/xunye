@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- SPEC-274 batch 1: 浏览器标签页 / 点选屏蔽 / 工具箱 / 新标签页（简体中文回退） -->
+    <!-- SPEC-274 batch 1: 浏览器标签页 / 多选屏蔽 / 工具箱 / 新标签页（简体中文回退） -->
     <string name="x_browser_a_tabs_empty_incognito">没有无痕标签页</string>
     <string name="x_browser_a_tabs_empty">没有打开的标签页</string>
     <string name="x_browser_a_close_all">全部关闭</string>
@@ -12,14 +12,14 @@
     <string name="x_browser_a_mode_incognito">无痕 (%1$d)</string>
     <string name="x_browser_a_tab_web">网页</string>
 
-    <string name="x_browser_a_pick_block">点选屏蔽</string>
+    <string name="x_browser_a_pick_block">多选屏蔽</string>
     <string name="x_browser_a_selected_count">已选 %1$d</string>
     <string name="x_browser_a_no_rule_selected">未选择规则</string>
     <string name="x_browser_a_deleted">已删除</string>
     <string name="x_browser_a_multi_select">多选删除</string>
     <string name="x_browser_a_rules">规则</string>
     <string name="x_browser_a_no_custom_rules">暂无自定义规则</string>
-    <string name="x_browser_a_pick_block_hint">在浏览器工具箱点「点选屏蔽」后点选页面元素，再点确认即可添加</string>
+    <string name="x_browser_a_pick_block_hint">在浏览器工具箱点「多选屏蔽」后点选页面元素，再点确认即可添加</string>
     <string name="x_browser_a_delete_rule_hint">点击删除此规则</string>
     <string name="x_browser_a_clear_host_rules">清空该域名全部规则</string>
 

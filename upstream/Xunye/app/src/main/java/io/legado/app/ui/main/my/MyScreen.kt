@@ -43,7 +43,6 @@ import io.legado.app.ui.widget.components.settingItem.ClickableSettingItem
 import io.legado.app.ui.widget.components.settingItem.SwitchSettingItem
 import io.legado.app.ui.widget.components.topbar.GlassMediumFlexibleTopAppBar
 import io.legado.app.ui.widget.components.topbar.GlassTopAppBarDefaults
-import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.compose.koinViewModel
 
@@ -55,7 +54,8 @@ fun MyRouteScreen(
     viewModel: MyViewModel = koinViewModel(),
     onOpenSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
-    onNavigate: (PrefClickEvent) -> Unit
+    onNavigate: (PrefClickEvent) -> Unit,
+    panel: Boolean = false,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -87,6 +87,7 @@ fun MyRouteScreen(
         onOpenSettings = onOpenSettings,
         onNavigateToChat = onNavigateToChat,
         onNavigate = onNavigate,
+        panel = panel,
     )
 }
 
@@ -98,8 +99,26 @@ fun MyScreen(
     onOpenSettings: () -> Unit,
     onNavigateToChat: () -> Unit,
     onNavigate: (PrefClickEvent) -> Unit,
+    panel: Boolean = false,
 ) {
-    val context = LocalContext.current
+    if (panel) {
+        // SPEC-289: tablet floating panel — no scaffold/title bar, content-sized height.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            MyEntries(
+                state = state,
+                onIntent = onIntent,
+                onOpenSettings = onOpenSettings,
+                onNavigateToChat = onNavigateToChat,
+                onNavigate = onNavigate,
+            )
+        }
+        return
+    }
     val scrollBehavior = GlassTopAppBarDefaults.defaultScrollBehavior()
     AppScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -108,7 +127,6 @@ fun MyScreen(
         topBar = {
             GlassMediumFlexibleTopAppBar(
                 title = stringResource(R.string.my),
-                actions = {},
                 scrollBehavior = scrollBehavior
             )
         }
@@ -124,74 +142,84 @@ fun MyScreen(
                     )
                 )
         ) {
-            // SPEC-059: hide rules; merge Web service with former「其它」; no「其它」title; no exit
-            SplicedColumnGroup(
-                title = ""
-            ) {
-                WebServiceSettingBlock(
-                    uiState = state,
-                    onToggleWebService = {
-                        onIntent(MyIntent.ToggleWebService)
-                    },
-                    onNavigate = onNavigate
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.ai_chat),
-                    symbol = Symbols.AutoAwesome,
-                    onClick = onNavigateToChat
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.setting),
-                    symbol = Symbols.Settings,
-                    onClick = {
-                        onOpenSettings()
-                    }
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.bookmark),
-                    symbol = Symbols.Bookmark,
-                    onClick = {
-                        onNavigate(PrefClickEvent.OpenBrowserBookmarks)
-                    }
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.read_record),
-                    symbol = Symbols.History,
-                    onClick = {
-                        onNavigate(PrefClickEvent.OpenReadRecord)
-                    }
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.download_setting),
-                    symbol = Symbols.Download,
-                    onClick = {
-                        onNavigate(PrefClickEvent.OpenBrowserDownloads)
-                    }
-                )
-                // SPEC-205: 原阅读列表「添加本地」迁此，更名文件管理；软件更新改到设置页。
-                ClickableSettingItem(
-                    title = stringResource(R.string.file_manage),
-                    symbol = Symbols.FolderOpen,
-                    onClick = {
-                        onNavigate(PrefClickEvent.OpenLocalImport)
-                    }
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.ads),
-                    symbol = Symbols.Block,
-                    onClick = {
-                        context.toastOnUi(R.string.feature_coming_soon)
-                    }
-                )
-                ClickableSettingItem(
-                    title = stringResource(R.string.about),
-                    symbol = Symbols.Info,
-                    onClick = {
-                        onNavigate(PrefClickEvent.OpenAbout)
-                    }
-                )
-            }
+            MyEntries(
+                state = state,
+                onIntent = onIntent,
+                onOpenSettings = onOpenSettings,
+                onNavigateToChat = onNavigateToChat,
+                onNavigate = onNavigate,
+            )
         }
+    }
+}
+
+/** SPEC-059/205/289: shared "My" entries — no "广告" placeholder. */
+@Composable
+private fun MyEntries(
+    state: MyUiState,
+    onIntent: (MyIntent) -> Unit,
+    onOpenSettings: () -> Unit,
+    onNavigateToChat: () -> Unit,
+    onNavigate: (PrefClickEvent) -> Unit,
+) {
+    SplicedColumnGroup(
+        title = ""
+    ) {
+        WebServiceSettingBlock(
+            uiState = state,
+            onToggleWebService = {
+                onIntent(MyIntent.ToggleWebService)
+            },
+            onNavigate = onNavigate
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.ai_chat),
+            symbol = Symbols.AutoAwesome,
+            onClick = onNavigateToChat
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.setting),
+            symbol = Symbols.Settings,
+            onClick = {
+                onOpenSettings()
+            }
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.bookmark),
+            symbol = Symbols.Bookmark,
+            onClick = {
+                onNavigate(PrefClickEvent.OpenBrowserBookmarks)
+            }
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.read_record),
+            symbol = Symbols.History,
+            onClick = {
+                onNavigate(PrefClickEvent.OpenReadRecord)
+            }
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.download_setting),
+            symbol = Symbols.Download,
+            onClick = {
+                onNavigate(PrefClickEvent.OpenBrowserDownloads)
+            }
+        )
+        // SPEC-205: 原阅读列表「添加本地」迁此，更名文件管理；软件更新改到设置页。
+        ClickableSettingItem(
+            title = stringResource(R.string.file_manage),
+            symbol = Symbols.FolderOpen,
+            onClick = {
+                onNavigate(PrefClickEvent.OpenLocalImport)
+            }
+        )
+        ClickableSettingItem(
+            title = stringResource(R.string.about),
+            symbol = Symbols.Info,
+            onClick = {
+                onNavigate(PrefClickEvent.OpenAbout)
+            }
+        )
     }
 }
 
