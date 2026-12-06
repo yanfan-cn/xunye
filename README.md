@@ -14,7 +14,7 @@
   - **默认 Aloha 包**（捆绑 Chromium）：**Android 10+**（API 29）。Aloha Core / 现行 Chromium 按上游以 Android 10 为最低支持。
   - **无 Aloha 正式版**（`systemWv`，使用系统 WebView）：**Android 8+**（自 **1.0.8** 发布包起；此前版本为 Android 9+）。体积更小，无捆绑 Chromium，与 Aloha 版同版本号、同签名并存；能力与默认包不完全等同（见 SPEC-222/273）。
   - **systemWv 在 Android 8 上的限制：翻译需要 Android 9+**。Android 8 不含可用的本机翻译引擎（Bergamot / Foxlet 要求 API 28），设置中会隐藏该选项并回退到在线翻译；其余功能按 systemWv 已知能力清单运行。
-- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；正式 Release 见 `version-release.properties`（当前正式线自 **1.0.x**）。最新正式版为 **1.0.8**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载已签名 APK。
+- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；正式 Release 见 `version-release.properties`（自 **1.1** 起按 `主版本.次版本` 命名，每次发布 +0.1）。最新正式版为 **1.2**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载已签名 APK。
 
 底栏三个主入口：**浏览器**、**阅读列表**、**我的**。
 
@@ -135,7 +135,7 @@ cd D:\cursor\Xunye\upstream\Xunye
 - 默认产品（Aloha / Chromium）：`assembleAlohaDebug` 或 `assembleAlohaRelease`（需 **Android 10+**）。**默认只构建这一版。**
 - 无 Aloha 正式版（系统 WebView）：按需构建 `assembleSystemWvDebug` / `assembleSystemWvRelease`（**Android 8+**；Android 8 上禁用 Bergamot，翻译会回退在线）；仅在明确需要时构建，但每次改动都要保证 `compileSystemWvDebugKotlin` 通过。
 
-版本与 APK 命名约定见 SPEC-108 / SPEC-244（`巡页` + `MAJOR.MINOR.PATCH` 或 `-beta`）。正式包亦可从 [GitHub Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a）。
+版本与 APK 命名约定见 SPEC-108 / SPEC-244 / SPEC-311（正式包 `巡页` + `主版本.次版本`，Debug 为 `MAJOR.MINOR.PATCH-beta`）。正式包亦可从 [GitHub Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a）。
 
 ## 下载
 
@@ -146,10 +146,10 @@ cd D:\cursor\Xunye\upstream\Xunye
 | `xunye-<版本>.apk` | Aloha Core（捆绑 Chromium） | Android 10+ |
 | `xunye-<版本>-systemwv.apk` | 系统 WebView（无 Aloha） | Android 8+（翻译需 Android 9+） |
 
-当前正式版 **1.0.8**：
+当前正式版 **1.2**：
 
-- [`xunye-1.0.8.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.0.8/xunye-1.0.8.apk)（Aloha，约 143 MB）
-- [`xunye-1.0.8-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.0.8/xunye-1.0.8-systemwv.apk)（systemWv，约 36 MB）
+- [`xunye-1.2.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2.apk)（Aloha，约 143 MB）
+- [`xunye-1.2-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2-systemwv.apk)（systemWv，约 36 MB）
 
 ## 开源许可
 
