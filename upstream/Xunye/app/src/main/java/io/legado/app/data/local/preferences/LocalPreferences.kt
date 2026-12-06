@@ -36,6 +36,8 @@ object LocalPreferencesKeys {
     val PRIVATE_VERIFY_ON_ENTER_GROUP = booleanPreferencesKey("private_verify_on_enter_group")
     val PRIVATE_VERIFY_ON_OPEN_BOOK = booleanPreferencesKey("private_verify_on_open_book")
     val PRIVATE_VERIFY_ON_APP_START = booleanPreferencesKey("private_verify_on_app_start")
+    val PRIVATE_VERIFY_ON_INCOGNITO_TABS =
+        booleanPreferencesKey("private_verify_on_incognito_tabs")
     val PRIVATE_UNLOCK_SCOPE = stringPreferencesKey("private_unlock_scope")
 
     // 私密功能总开关：关掉即整体休眠（不验证、不脱敏、不守卫），密码与标记都留着

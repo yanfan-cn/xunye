@@ -64,27 +64,39 @@ val versionMajor = versionProps.getProperty("VERSION_MAJOR", "1").toInt()
 val versionMinor = versionProps.getProperty("VERSION_MINOR", "0").toInt()
 val versionPatch = versionProps.getProperty("VERSION_PATCH", "0").toInt()
 val projectVersionName = if (useReleaseVersion) {
-    "$versionMajor.$versionMinor.$versionPatch"
+    // SPEC-311: release 版本号 = MAJOR.MINOR（如 1.1），每次发布 +0.1。
+    "$versionMajor.$versionMinor"
 } else {
     "$versionMajor.$versionMinor.$versionPatch-beta"
 }
 
 if (assembleLeaves.isNotEmpty()) {
-    val (nextMajor, nextMinor, nextPatch) = odometerBump(versionMajor, versionMinor, versionPatch)
     val nextCode = versionCodeValue + 1
+    // SPEC-311: release 按 0.1 递进（1.1 → 1.2 → … → 1.9 → 2.0）；debug 保持里程表规则。
+    val bump = if (useReleaseVersion) {
+        val bumpedMinor = versionMinor + 1
+        if (bumpedMinor > 9) {
+            Triple(versionMajor + 1, 0, 0)
+        } else {
+            Triple(versionMajor, bumpedMinor, 0)
+        }
+    } else {
+        odometerBump(versionMajor, versionMinor, versionPatch)
+    }
+    val (nextMajor, nextMinor, nextPatch) = bump
     versionProps.setProperty("VERSION_MAJOR", nextMajor.toString())
     versionProps.setProperty("VERSION_MINOR", nextMinor.toString())
     versionProps.setProperty("VERSION_PATCH", nextPatch.toString())
     versionProps.setProperty("VERSION_CODE", nextCode.toString())
     versionProps.remove("VERSION_TENTHS")
     val storeComment = if (useReleaseVersion) {
-        "SPEC-244 bumped after release assemble (odometer 0-9; no -beta)"
+        "SPEC-311 bumped after release assemble (minor +0.1; no -beta)"
     } else {
         "Bumped after assemble (odometer 0-9 per digit)"
     }
     versionPropsFile.outputStream().use { versionProps.store(it, storeComment) }
     val nextLabel = if (useReleaseVersion) {
-        "$nextMajor.$nextMinor.$nextPatch"
+        "$nextMajor.$nextMinor"
     } else {
         "$nextMajor.$nextMinor.$nextPatch-beta"
     }

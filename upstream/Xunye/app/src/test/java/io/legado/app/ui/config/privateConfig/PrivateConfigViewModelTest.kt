@@ -63,6 +63,19 @@ class PrivateConfigViewModelTest {
     }
 
     @Test
+    fun incognitoTabsToggle_persistsThroughPrivateAccessGateway() = runBlocking {
+        val accessGateway = FakePrivateAccessGateway()
+        val viewModel = createViewModel(privateAccessGateway = accessGateway)
+        idleMainLooper()
+
+        viewModel.onIntent(PrivateConfigIntent.SetVerifyOnIncognitoTabs(true))
+        idleMainLooper()
+
+        assertTrue(accessGateway.settingsValue.verifyOnIncognitoTabs)
+        assertTrue(viewModel.uiState.value.settings.verifyOnIncognitoTabs)
+    }
+
+    @Test
     fun unlockScope_persistsEveryTime() = runBlocking {
         val accessGateway = FakePrivateAccessGateway()
         val viewModel = createViewModel(privateAccessGateway = accessGateway)

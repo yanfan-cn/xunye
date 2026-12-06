@@ -31,4 +31,11 @@ data class PrivateAccessSettings(
      * 0 表示"离开即失效"，>0 表示这段时间内回来不重验。
      */
     val backgroundGraceSeconds: Int = 0,
+    /**
+     * 标签页切到「无痕」分段时是否先验证（SPEC-294）。
+     *
+     * 只拦标签页分段；主页按钮、长按/菜单「在无痕中打开」不在此列。放在末尾是为
+     * 了不破坏按位置构造的调用方。
+     */
+    val verifyOnIncognitoTabs: Boolean = false,
 )

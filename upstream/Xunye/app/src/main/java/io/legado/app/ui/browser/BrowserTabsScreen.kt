@@ -68,13 +68,19 @@ import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.browser.engine.BrowserTab
 import io.legado.app.browser.engine.BrowserTabManager
 import io.legado.app.browser.engine.BrowserTabThumbnailStore
+import io.legado.app.domain.gateway.PrivateAccessGateway
+import io.legado.app.domain.model.PrivateAccessState
+import io.legado.app.domain.model.PrivateUnlockTarget
+import io.legado.app.domain.model.settings.PrivateAccessSettings
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.AppScaffold
 import io.legado.app.ui.widget.components.icon.SymbolIcon
 import io.legado.app.ui.widget.components.icon.Symbols
+import io.legado.app.ui.widget.components.privacy.IncognitoTabsVerifyDialog
 import io.legado.app.ui.widget.components.topbar.TopBarActionButton
 import io.legado.app.ui.widget.components.topbar.TopBarButtonStyle
 import io.legado.app.ui.widget.components.topbar.TopBarNavigationButton
+import org.koin.compose.koinInject
 
 @Composable
 fun BrowserTabsScreen(
@@ -106,14 +112,58 @@ private fun BrowserTabsBody(
     val context = LocalContext.current
     val thumbRev by BrowserTabThumbnailStore.revision.collectAsStateWithLifecycle()
     val activeIncognito = tabs.firstOrNull { it.id == activeId }?.incognito == true
-    var showIncognito by remember { mutableStateOf(activeIncognito) }
+    // SPEC-294: 标签页切到无痕分段前验证。设置与访问状态用 null 初始值等待首帧，
+    // 避免"设置还没到就先显示无痕列表"的泄漏窗口。
+    val privateGateway: PrivateAccessGateway = koinInject()
+    val accessState by privateGateway.state.collectAsStateWithLifecycle(initialValue = null)
+    val accessSettings by privateGateway.settings.collectAsStateWithLifecycle(initialValue = null)
+    val access = accessState ?: PrivateAccessState()
+    val settings = accessSettings ?: PrivateAccessSettings()
+    val gateActive = settings.enabled && access.hasPassword && settings.verifyOnIncognitoTabs
+    // 这里不用 isIncognitoTabsGranted() 的“总开关关闭即放行”短路：gateActive 已经
+    // 包含总开关，避免 state/settings 两条 flow 到达顺序造成一帧误放行。
+    val granted = access.isUnlocked || access.incognitoTabsGranted
+    var verifiedNow by remember { mutableStateOf(false) }
+    val effectiveGranted = granted || verifiedNow
+    var showIncognito by remember { mutableStateOf(false) }
+    var verifyRequested by remember { mutableStateOf(false) }
+    var initialModeApplied by remember { mutableStateOf(false) }
+    val modeReady = accessState != null && accessSettings != null
+    fun selectMode(next: Boolean) {
+        // 设置/密码状态尚未到达时不允许切到无痕，避免抢在 gateActive 计算前绕过。
+        if (next && !modeReady) return
+        if (next) {
+            if (!gateActive || effectiveGranted) {
+                showIncognito = true
+            } else {
+                verifyRequested = true
+            }
+        } else {
+            // 「每次验证」频率下，离开无痕分段即撤销；其它频率由 gateway 自行忽略。
+            if (gateActive) privateGateway.revoke(PrivateUnlockTarget.IncognitoTabs)
+            verifiedNow = false
+            showIncognito = false
+        }
+    }
+    LaunchedEffect(accessState, accessSettings) {
+        if (initialModeApplied) return@LaunchedEffect
+        if (accessState == null || accessSettings == null) return@LaunchedEffect
+        initialModeApplied = true
+        showIncognito = activeIncognito && !gateActive
+    }
+    LaunchedEffect(gateActive, effectiveGranted) {
+        if (gateActive && !effectiveGranted && showIncognito) showIncognito = false
+    }
     // SPEC-257: warm disk thumbs into memory. SPEC-287: never capture the grid itself.
     LaunchedEffect(Unit) {
         BrowserTabThumbnailStore.preloadFromDisk(tabs.map { it.id })
     }
     DisposableEffect(Unit) {
         BrowserTabThumbnailStore.beginCaptureOverlay()
-        onDispose { BrowserTabThumbnailStore.endCaptureOverlay() }
+        onDispose {
+            BrowserTabThumbnailStore.endCaptureOverlay()
+            privateGateway.revoke(PrivateUnlockTarget.IncognitoTabs)
+        }
     }
 
     val normalCount = tabs.count { !it.incognito }
@@ -128,6 +178,18 @@ private fun BrowserTabsBody(
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val columns = if (isTablet) 4 else TabletBrowserLayout.phoneTabsColumns(landscape)
 
+    // SPEC-299: 「全部关闭」只作用于当前分段；该分段全锁定时提示而不是静默无反应。
+    fun closeAllInCurrentSegment() {
+        val closed = BrowserTabManager.closeAllOfMode(showIncognito)
+        if (!closed) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.x_browser_a_close_all_locked),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     // SPEC-079: no liquid-glass backdrop / content sampling on tabs page.
     AppScaffold(
         disableContentSampling = true,
@@ -137,13 +199,13 @@ private fun BrowserTabsBody(
                 showIncognito = showIncognito,
                 normalCount = normalCount,
                 incognitoCount = incognitoCount,
-                onShowIncognitoChange = { showIncognito = it },
+                onShowIncognitoChange = { selectMode(it) },
                 onBack = onBack,
                 showCloseAll = isTablet,
                 applyStatusBarInsets = applyStatusBarInsets,
                 onCloseAll = {
-                    // SPEC-080/282: close every unlocked tab; manager reports all-locked.
-                    BrowserTabManager.closeAll()
+                    // SPEC-299: 顶栏 CloseAll 与底部 ✕ 同语义，只关当前分段。
+                    closeAllInCurrentSegment()
                 },
                 onNewTab = {
                     BrowserTabManager.openNewTab(
@@ -229,7 +291,8 @@ private fun BrowserTabsBody(
                         .clip(CircleShape)
                         .background(scheme.surfaceContainerLow)
                         .clickable {
-                            BrowserTabManager.closeAll()
+                            // SPEC-299: 只清空当前分段（常规/无痕互不影响）。
+                            closeAllInCurrentSegment()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -242,6 +305,18 @@ private fun BrowserTabsBody(
                 }
             }
         }
+    }
+
+    if (verifyRequested) {
+        IncognitoTabsVerifyDialog(
+            onDismiss = { verifyRequested = false },
+            onVerified = {
+                verifyRequested = false
+                verifiedNow = true
+                showIncognito = true
+            },
+            gateway = privateGateway,
+        )
     }
 }
 
@@ -458,6 +533,12 @@ private fun TabCard(
     } else {
         0.75f
     }
+    // SPEC-303: 有缩略图时按位图自身比例显示。固定 0.75 框会把 0.552 的截图
+    // 上下裁掉约 26%，看起来就是被压扁；按图比例铺满即不裁也不变形。
+    val previewAspect = preview?.let { bmp ->
+        if (bmp.height <= 0) null else bmp.width.toFloat() / bmp.height.toFloat()
+    }?.takeIf { it in 0.3f..3f }
+    val effectiveAspect = previewAspect ?: thumbAspect
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -510,7 +591,7 @@ private fun TabCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(thumbAspect)
+                .aspectRatio(effectiveAspect)
                 .padding(horizontal = BrowserUiTokens.SpaceSm)
                 .padding(bottom = BrowserUiTokens.SpaceSm)
                 .clip(RoundedCornerShape(BrowserUiTokens.SpaceLg))

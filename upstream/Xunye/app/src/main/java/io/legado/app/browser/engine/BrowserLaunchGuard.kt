@@ -6,18 +6,17 @@ import android.os.Looper
 import android.util.Log
 
 /**
- * SPEC-278: launch circuit breaker for "restore last page on startup".
+ * SPEC-278/295: launch circuit breaker for "restore last page on startup".
  *
- * Why: a navigation Bundle that the kernel cannot restore may abort the process
- * (native crash — not catchable by `runCatching`). Nothing deleted the bad file,
- * so every cold start replayed it and the user could never open the app again.
+ * SPEC-278 wrote a sentinel only when a restore was queued and cleared it after
+ * [SURVIVAL_DELAY_MS]. That missed native aborts in the WebView warm-up or after
+ * the snapshot was handed over, which is why the original Xiaomi 15 / Honor 500
+ * Pro report was not fixed. SPEC-295 reads the OS process-exit history on
+ * Android 11+ as the primary crash signal and keeps the sentinel as a fallback
+ * for older devices/OEMs.
  *
- * Rule: a sentinel is written when this process queues a restore and cleared once
- * the app has survived [SURVIVAL_DELAY_MS]. If the sentinel is still set on the
- * next launch, the previous launch died inside the restore path, so this launch
- * skips page restore entirely, drops the bad snapshot and tells the user once.
- * Two restore crashes without a successful restore in between switch the restore
- * preference off (user can re-enable).
+ * Two consecutive crashes (no normal launch in between) clear the tab session and
+ * turn restore-on-launch off so the next launch always lands on the browser home.
  *
  * Only stage names and counters are stored — never URLs, titles or typed text.
  */
@@ -34,10 +33,11 @@ object BrowserLaunchGuard {
     private const val KEY_STREAK = "restore_crash_streak"
     private const val KEY_STAGE = "last_stage"
     private const val KEY_NOTICE = "pending_notice"
+    private const val KEY_LAST_EXIT_TS = "last_handled_exit_ts"
 
     private const val SURVIVAL_DELAY_MS = 5_000L
 
-    enum class Notice { SKIPPED, DISABLED }
+    enum class Notice { SKIPPED, DISABLED, CRASH_HOME }
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -47,8 +47,15 @@ object BrowserLaunchGuard {
     @Volatile
     private var survivalScheduled = false
 
+    /** SPEC-295: this launch is a recovery launch; do not create the warm-up WebView. */
+    @Volatile
+    private var suppressWarm = false
+
+    fun shouldSuppressWarm(): Boolean = suppressWarm
+
     /**
-     * Read + clear the sentinel. Must run before any restore is queued.
+     * Read + clear the sentinel and classify the previous process exit. Must run before
+     * any restore is queued.
      * When [Decision.skipRestore] is true the caller must not load the previous
      * snapshot nor its URL.
      */
@@ -58,7 +65,21 @@ object BrowserLaunchGuard {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val previousInflight = prefs.getBoolean(KEY_INFLIGHT, false)
         val previousStreak = prefs.getInt(KEY_STREAK, 0)
-        val decision = BrowserLaunchGuardCore.decide(previousInflight, previousStreak)
+        // SPEC-295: on a fresh install/cleared data there is no baseline. Do not treat
+        // old crash records from before this install as current consecutive crashes.
+        val hasExitBaseline = prefs.contains(KEY_LAST_EXIT_TS)
+        val lastExitTs = prefs.getLong(KEY_LAST_EXIT_TS, 0L)
+        val previousExit = if (hasExitBaseline) {
+            BrowserExitHistory.classify(app, lastExitTs)
+        } else {
+            LaunchExit(LaunchExitKind.NONE)
+        }
+        val decision = BrowserLaunchGuardCore.decide(
+            previousInflight = previousInflight,
+            previousStreak = previousStreak,
+            previousExit = previousExit.kind,
+        )
+        suppressWarm = decision.skipRestore || decision.disableRestore
         // SPEC-278: commit, not apply. The sentinel must be on disk before the restore
         // bundle is handed to the kernel; a native abort would otherwise lose the
         // write and the next launch would replay the same bad snapshot forever.
@@ -66,18 +87,34 @@ object BrowserLaunchGuard {
             .putBoolean(KEY_INFLIGHT, false)
             .putInt(KEY_STREAK, decision.crashStreak)
             .putString(KEY_STAGE, STAGE_INIT)
+        if (!hasExitBaseline) {
+            editor.putLong(KEY_LAST_EXIT_TS, System.currentTimeMillis())
+        } else if (previousExit.timestamp > 0L) {
+            editor.putLong(KEY_LAST_EXIT_TS, previousExit.timestamp)
+        }
         if (decision.skipRestore) {
             Log.w(TAG, "previous launch died during restore (streak=${decision.crashStreak})")
             editor.putString(KEY_NOTICE, Notice.SKIPPED.name)
         }
         if (decision.disableRestore) {
             runCatching { BrowserChromePrefs(app).restoreSessionOnLaunch = false }
-            editor.putString(KEY_NOTICE, Notice.DISABLED.name)
-            Log.w(TAG, "restore-on-launch disabled after repeated crashes")
+            editor.putString(KEY_NOTICE, Notice.CRASH_HOME.name)
+            Log.w(TAG, "crash loop: restore disabled and home forced")
         }
         runCatching { editor.commit() }
             .onFailure { Log.w(TAG, "init: commit failed: ${it.message}") }
+        if (decision.disableRestore) scheduleSurvivalReset()
         return decision
+    }
+
+    /**
+     * SPEC-295: if the home-forced launch stays alive, reset the streak so one later
+     * crash does not immediately force home again.
+     */
+    private fun scheduleSurvivalReset() {
+        if (survivalScheduled) return
+        survivalScheduled = true
+        runCatching { handler.postDelayed({ markSurvived() }, SURVIVAL_DELAY_MS) }
     }
 
     /** Call right before a restore is queued for the active tab. */
@@ -151,15 +188,33 @@ object BrowserLaunchGuardCore {
     /**
      * @param previousInflight sentinel left behind by the previous launch
      * @param previousStreak   consecutive crash count carried over
+     * @param previousExit     SPEC-295: OS-reported exit of the previous process;
+     *                         UNKNOWN keeps the old sentinel-only behavior.
      */
-    fun decide(previousInflight: Boolean, previousStreak: Int): Decision {
+    fun decide(
+        previousInflight: Boolean,
+        previousStreak: Int,
+        previousExit: LaunchExitKind = LaunchExitKind.UNKNOWN,
+    ): Decision {
+        val crashed = when (previousExit) {
+            LaunchExitKind.CRASH -> true
+            LaunchExitKind.NORMAL -> false
+            // No new OS record since the last handled exit: fall back to the sentinel.
+            LaunchExitKind.NONE -> previousInflight
+            LaunchExitKind.UNKNOWN -> previousInflight
+        }
+        // A normal exit (user swipe / system reclaim / force stop) breaks the streak.
         // A skipped launch is not a successful restore: keep the count so a second
         // restore crash still escalates to "disable" (SPEC-278 AC-03). Only
         // markSurvived() — called after a restore actually succeeded — resets it.
-        val streak = if (previousInflight) previousStreak + 1 else previousStreak
+        val streak = when {
+            previousExit == LaunchExitKind.NORMAL -> 0
+            crashed -> previousStreak + 1
+            else -> previousStreak
+        }
         return Decision(
-            skipRestore = previousInflight,
-            disableRestore = previousInflight && streak >= DISABLE_AFTER_CRASHES,
+            skipRestore = crashed,
+            disableRestore = crashed && streak >= DISABLE_AFTER_CRASHES,
             crashStreak = streak,
         )
     }

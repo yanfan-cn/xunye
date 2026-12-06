@@ -132,6 +132,7 @@ import io.legado.app.browser.engine.BrowserOmniboxSuggest
 import io.legado.app.browser.engine.reselectAllOmniboxText
 import io.legado.app.browser.engine.BrowserOpenBridge
 import io.legado.app.browser.engine.BrowserPageHealth
+import io.legado.app.browser.engine.BrowserPaintProbe
 import io.legado.app.browser.engine.BrowserReaderPrefs
 import io.legado.app.browser.engine.BrowserScrollMemory
 import io.legado.app.browser.engine.BrowserScrollIndicatorPolicy
@@ -292,6 +293,12 @@ fun BrowserSessionScreen(
     navEpoch: Long = 0L,
     onPageMeta: ((url: String, title: String) -> Unit)? = null,
     tabletEmbedded: Boolean = false,
+    /**
+     * SPEC-306: an overlay panel (tablet side panel / landscape tabs overlay) owns the
+     * system back gesture while it is open. The session must not consume it — otherwise
+     * the page silently goes back underneath the panel.
+     */
+    backGestureBlocked: Boolean = false,
     onBindActions: ((BrowserSessionActions) -> Unit)? = null,
     onScrollDirection: ((String) -> Unit)? = null,
 ) {
@@ -519,6 +526,12 @@ fun BrowserSessionScreen(
     var dismissedVideoPromptUrl by remember { mutableStateOf<String?>(null) }
     // SPEC-282: at most one automatic reload per URL when the finished page is blank.
     var blankRetryUrl by remember { mutableStateOf<String?>(null) }
+    // SPEC-300: 首帧卡住的两级恢复计数与去抖时间。
+    var blankKickCount by remember { mutableStateOf(0) }
+    var blankKickAt by remember { mutableStateOf(0L) }
+    // SPEC-301: 「DOM 有内容但一帧没上屏」的判定令牌与一次性重载记录。
+    var paintCheckToken by remember { mutableStateOf(0) }
+    var paintRetryUrl by remember { mutableStateOf<String?>(null) }
     val videoOffer by BrowserVideoOfferBus.offer.collectAsStateWithLifecycle()
     // SPEC-145 R6: 页面检测到多个视频时，胶囊展示完整列表。
     val playlistOffers by BrowserVideoOfferBus.offers.collectAsStateWithLifecycle()
@@ -804,6 +817,61 @@ fun BrowserSessionScreen(
             return it
         }
         return null
+    }
+
+    /**
+     * SPEC-301: 首帧未绘制的判定与三级恢复。
+     *
+     * 判据必须同时成立：DOM 有实质内容（否则是真空页，交给 SPEC-282 的空白探针）+
+     * 当前帧整块同色（说明一帧都没画上屏）。恢复按实测有效的“切后台再回前台”递增。
+     */
+    fun runPaintCheck(host: AwContentsHostView, pageUrl: String, token: Int, level: Int) {
+        if (token != paintCheckToken) return
+        if (clientRef?.lastError != null) return
+        if (mainFrameLoading) return
+        if (!host.isAttachedToWindow) return
+        if (host.visibility != android.view.View.VISIBLE) return
+        host.evaluateJavaScript(
+            BrowserPaintProbe.CONTENT_PROBE_JS,
+            BrowserJsCallback { raw ->
+                if (token != paintCheckToken) return@BrowserJsCallback
+                if (!BrowserPaintProbe.hasContent(raw)) {
+                    Log.i("Diag301", "skip no-content url=$pageUrl level=$level")
+                    return@BrowserJsCallback
+                }
+                host.sampleUniformAsync { uniform ->
+                    if (token != paintCheckToken) return@sampleUniformAsync
+                    if (!uniform) {
+                        Log.i("Diag301", "paint ok url=$pageUrl level=$level")
+                        return@sampleUniformAsync
+                    }
+                    Log.i("Diag301", "paint stuck url=$pageUrl level=$level probe=$raw")
+                    when (level) {
+                        0 -> {
+                            BrowserSessionHolder.kickActiveFrame(deep = false)
+                            scope.launch {
+                                delay(1600)
+                                runPaintCheck(host, pageUrl, token, 1)
+                            }
+                        }
+
+                        1 -> {
+                            BrowserSessionHolder.kickActiveFrame(deep = true)
+                            scope.launch {
+                                delay(1600)
+                                runPaintCheck(host, pageUrl, token, 2)
+                            }
+                        }
+
+                        else -> if (BrowserPageHealth.shouldAutoReload(pageUrl, paintRetryUrl)) {
+                            paintRetryUrl = pageUrl
+                            Log.i("Diag301", "paint still stuck, reload once url=$pageUrl")
+                            resolveSessionHost()?.reload()
+                        }
+                    }
+                }
+            },
+        )
     }
 
     suspend fun openNovelReader(
@@ -1184,6 +1252,10 @@ fun BrowserSessionScreen(
         contentDisposition: String,
         mimeType: String,
     ) {
+        // SPEC-298: cloud-disk download endpoints reject requests without the detail
+        // page as Referer (HTTP 403). The download item persists this value for
+        // retry/resume as well.
+        val pageUrl = clientRef?.lastUrl.orEmpty().ifBlank { address.text }
         fun start() {
             val result = BrowserDownloadHelper.enqueue(
                 context = context,
@@ -1192,6 +1264,7 @@ fun BrowserSessionScreen(
                 contentDisposition = contentDisposition,
                 mimeType = mimeType,
                 incognito = incognito,
+                referer = pageUrl,
             )
             if (result.ok) {
                 showDownloadBanner(result.fileName.ifBlank { context.getString(R.string.x_browser_b_file) })
@@ -1498,7 +1571,10 @@ fun BrowserSessionScreen(
         }
     }
 
-    BackHandler(enabled = sessionLifecycleState.isAtLeast(Lifecycle.State.RESUMED)) {
+    BackHandler(
+        enabled = sessionLifecycleState.isAtLeast(Lifecycle.State.RESUMED) &&
+            !backGestureBlocked,
+    ) {
         when {
             videoCustomView != null -> requestExitVideoFullscreen()
             pickMode -> {
@@ -1946,6 +2022,8 @@ fun BrowserSessionScreen(
                                             onClick = {
                                                 val open = onOpenTabs
                                                 if (open != null) {
+                                                    // SPEC-299: 进标签页前补抓缩略图。
+                                                    BrowserSessionHolder.captureActiveThumbnail()
                                                     open()
                                                 } else {
                                                     showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))
@@ -2202,14 +2280,26 @@ fun BrowserSessionScreen(
                         },
                         userAgentProvider = { BrowserUa.resolve(context) },
                         onBlankPage = { url ->
-                            // SPEC-282: one-shot blank watchdog. Never on an error page
-                            // and never twice for the same URL.
-                            if (clientRef?.lastError == null &&
-                                BrowserPageHealth.shouldAutoReload(url, blankRetryUrl)
-                            ) {
-                                blankRetryUrl = url
-                                Log.i("Diag282", "blank page auto-reload once url=$url")
-                                resolveSessionHost()?.reload()
+                            // SPEC-282/300: 页面已完成却没有可见内容。先做渲染恢复：
+                            // 第一次轻量踢帧，第二次重建表面；仍无效才允许一次自动重载。
+                            if (clientRef?.lastError == null) {
+                                val now = SystemClock.uptimeMillis()
+                                if (now - blankKickAt >= 1000L) {
+                                    blankKickAt = now
+                                    val level = blankKickCount
+                                    blankKickCount = level + 1
+                                    if (level < 2) {
+                                        Log.i(
+                                            "Diag300",
+                                            "blank detect url=$url level=$level",
+                                        )
+                                        BrowserSessionHolder.kickActiveFrame(deep = level > 0)
+                                    } else if (BrowserPageHealth.shouldAutoReload(url, blankRetryUrl)) {
+                                        blankRetryUrl = url
+                                        Log.i("Diag282", "blank page auto-reload once url=$url")
+                                        resolveSessionHost()?.reload()
+                                    }
+                                }
                             }
                         },
                         onDownloadRequested = { url, ua, disposition, mime, _ ->
@@ -2410,8 +2500,10 @@ fun BrowserSessionScreen(
                                 }
                                 applyAdShield(url)
                                 maybeAutoOpenReader(url)
-                                // SPEC-282: if this finished page still has no visible
-                                // text/media, allow one automatic reload.
+                            }
+                            // SPEC-282/300: 首帧卡住的判定必须覆盖前进/后退页面（此前被跳过）。
+                            // 探针只读 DOM，不改页面结构，也不恢复滚动位置。
+                            if (BrowserPageHealth.isEligibleUrl(url)) {
                                 hostRef?.evaluateJavaScript(
                                     BrowserPageHealth.BLANK_PROBE_JS,
                                     null,
@@ -2435,6 +2527,19 @@ fun BrowserSessionScreen(
                             // SPEC-123 diag: per-page viewport probe.
                             hostRef?.let {
                                 io.legado.app.browser.engine.BrowserDiagProbe.run(it, url)
+                            }
+                            // SPEC-301: 页面完成后 1.2 秒判定“有内容但一帧没上屏”。
+                            // 每次完成页都重置令牌，旧页面的异步回调随之作废。
+                            if (BrowserPageHealth.isEligibleUrl(url)) {
+                                paintCheckToken += 1
+                                paintRetryUrl = null
+                                val paintToken = paintCheckToken
+                                scope.launch {
+                                    delay(1200)
+                                    if (paintToken != paintCheckToken) return@launch
+                                    val host = resolveSessionHost() ?: return@launch
+                                    runPaintCheck(host, url, paintToken, 0)
+                                }
                             }
                             // SPEC-254/262: detect translate eligibility (no ask bar).
                             if (url != translateDetectUrl) {
@@ -2566,11 +2671,19 @@ fun BrowserSessionScreen(
 
             // SPEC-134: pick-block bar replaces normal bottom chrome (phone + tablet).
             if (pickMode) {
+                // SPEC-305: phone portrait keeps the 1.0.7 full-width bar with 16dp side
+                // gutters; phone landscape and tablet keep the 30% centered capsule.
+                val pickBarWidth = if (phoneSplitChrome) {
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = BrowserUiTokens.PagePaddingH)
+                } else {
+                    Modifier.fillMaxWidth(BrowserUiTokens.PickBarWidthFraction)
+                }
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        // SPEC-290: three-key pick bar = 30% of screen width.
-                        .fillMaxWidth(BrowserUiTokens.PickBarWidthFraction)
+                        .then(pickBarWidth)
                         .padding(bottom = floatingBottomPad)
                         .padding(top = floatingChromeTopGap),
                 ) {
@@ -2786,6 +2899,8 @@ fun BrowserSessionScreen(
                                             3 -> {
                                                 val open = onOpenTabs
                                                 if (open != null) {
+                                                    // SPEC-299: 进标签页前补抓缩略图。
+                                                    BrowserSessionHolder.captureActiveThumbnail()
                                                     open()
                                                 } else {
                                                     showSnack(context.getString(R.string.x_browser_b_tabs_coming_soon))

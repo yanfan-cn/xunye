@@ -365,6 +365,9 @@ internal fun ToolButtonItem(
             Spacer(Modifier.height(2.dp))
             // SPEC-292: English labels may need more than two lines. Let the column grow
             // naturally; the row is top-aligned so every icon keeps the same y position.
+            // SPEC-308: ≤4 字标签（中文全部、英文短词）固定单行，不折行、不省略；
+            // 图标格 48dp 放不下时允许向两侧空隙轻微溢出（字号与图标位置不变）。
+            val compactLabel = button.description.length <= 4
             Text(
                 text = button.description,
                 style = LegadoTheme.typography.labelSmall.copy(
@@ -373,11 +376,11 @@ internal fun ToolButtonItem(
                 fontSize = 9.sp,
                 lineHeight = 11.sp,
                 color = labelColor,
-                maxLines = 5,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = if (compactLabel) 1 else 5,
+                softWrap = !compactLabel,
+                overflow = if (compactLabel) TextOverflow.Visible else TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                // SPEC-276: 文字限制在本格宽度内并留边距，禁止向相邻键溢出。
+                // SPEC-276/308: 长标签仍限制在本格宽度内；短标签单行，只允许极小溢出。
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp),

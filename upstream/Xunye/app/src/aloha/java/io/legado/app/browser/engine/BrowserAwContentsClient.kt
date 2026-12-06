@@ -277,6 +277,16 @@ class BrowserAwContentsClient(
             onScrollDirection?.invoke(msg.removePrefix(SCROLL_PREFIX).trim())
             return true
         }
+        // SPEC-299: 站点脚本的报错是「网页加载不出来/黑屏」的关键线索，此前完全没有落日志。
+        // 只记录 WARNING 及以上；URL 去掉查询串、消息截断，避免把令牌或正文带进 logcat。
+        if (consoleMessage.messageLevel() >= AwConsoleMessage.MESSAGE_LEVEL_WARNING) {
+            val where = (consoleMessage.sourceId() ?: lastUrl).orEmpty().substringBefore('?')
+            Log.w(
+                "XunyeConsole",
+                "level=${consoleMessage.messageLevel()} " +
+                    "at=${where.take(200)} :: ${msg.take(300)}",
+            )
+        }
         return false
     }
 

@@ -334,6 +334,33 @@ object BrowserSessionHolder {
         }
     }
 
+    /**
+     * SPEC-300：页面完成但一直没有可见内容时的渲染恢复。
+     *
+     * @param deep false 只暂停/恢复；true 把宿主从视图树摘下再挂回，强制重建表面，
+     *             用来复现「切后台再回前台就恢复」的效果。
+     */
+    fun kickActiveFrame(deep: Boolean): Boolean = synchronized(sessionLock) {
+        val host = active?.host ?: return false
+        if (!deep) {
+            runCatching { host.kickFrameLight() }
+            Log.i(TAG, "diag300 kick light key=$sessionKey")
+            return true
+        }
+        val parent = host.parent as? ViewGroup ?: return false
+        runCatching {
+            val params = host.layoutParams
+            parent.removeView(host)
+            parent.addView(host, params)
+            host.kickFrameHeavy()
+        }.onFailure {
+            Log.w(TAG, "diag300 kick heavy failed: ${it.message}")
+            return false
+        }
+        Log.i(TAG, "diag300 kick heavy key=$sessionKey")
+        return true
+    }
+
     /** SPEC-120: push current privacy prefs to active + parked hosts. */
     fun applyPrivacyToAllSessions() {
         active?.host?.applyPrivacySettings()

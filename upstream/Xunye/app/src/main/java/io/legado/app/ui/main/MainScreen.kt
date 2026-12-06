@@ -442,10 +442,17 @@ fun MainScreen(
     }
     val labelVisibilityMode = mainUiState.labelVisibilityMode
     val isUnlabeled = labelVisibilityMode == "unlabeled"
+    // SPEC-312: 手机横屏的浏览器主页自带右侧竖导航（SPEC-133/170）。此时按「无主导轨」
+    // 处理：不画左侧 WideNavigationRail，同时让主页的右侧导航/浮动导航重新生效。
+    val phoneLandscapeHome = onBrowserHome &&
+        !isTabletFormFactor &&
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val effectiveUseRail = useRail && !phoneLandscapeHome
     val useFloatingBottomBar =
         shouldUseHomePlaybackCapsule(
             onMainRoute = true, showBottomView = mainUiState.showBottomView,
-            useFloatingBottomBar = mainUiState.useFloatingBottomBar, useRail = useRail,
+            useFloatingBottomBar = mainUiState.useFloatingBottomBar,
+            useRail = effectiveUseRail,
         )
     // SPEC-056: liquid glass follows global chromeSurfaceStyle (API 13+ when selected).
     val useLiquidGlass = useFloatingBottomBar &&
@@ -462,8 +469,9 @@ fun MainScreen(
             WideNavigationRailValue.Collapsed
     )
 
+    // SPEC-312: 手机横屏浏览器主页只保留主页自带的右侧竖导航，不再叠加主界面导轨。
     Row(modifier = Modifier.fillMaxSize()) {
-        if (useRail && mainUiState.showBottomView) {
+        if (effectiveUseRail && mainUiState.showBottomView) {
             WideNavigationRail(
                 state = navState,
                 header = {
@@ -565,7 +573,7 @@ fun MainScreen(
             modifier = Modifier.weight(1f),
             bottomBar = {
                 if (
-                    !useRail &&
+                    !effectiveUseRail &&
                     mainUiState.showBottomView &&
                     !useFloatingBottomBar &&
                     !hideMainBottomBarForBrowserSession

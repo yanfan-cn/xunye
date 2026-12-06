@@ -55,6 +55,7 @@
     <string name="x_browser_a_customize_home">Customize homepage</string>
     <string name="x_browser_a_exit_incognito">Exit incognito</string>
     <string name="x_browser_a_incognito_mode">Incognito</string>
+    <string name="x_browser_a_continue_last_page">Continue from last page</string>
     <string name="x_browser_a_incognito_exited">Exited incognito browsing</string>
     <string name="x_browser_a_incognito_entered">Entered incognito browsing</string>
     <string name="x_browser_a_search_hint">Search or enter URL in %1$s</string>

@@ -134,6 +134,17 @@ fun PrivateConfigScreen(
                             onIntent(PrivateConfigIntent.SetVerifyOnAppStart(it))
                         }
                     )
+                    SwitchSettingItem(
+                        title = stringResource(R.string.private_verify_on_incognito_tabs),
+                        description = stringResource(
+                            R.string.private_verify_on_incognito_tabs_summary
+                        ),
+                        checked = state.settings.verifyOnIncognitoTabs,
+                        enabled = state.hasLocalPassword,
+                        onCheckedChange = {
+                            onIntent(PrivateConfigIntent.SetVerifyOnIncognitoTabs(it))
+                        }
+                    )
                     DropdownListSettingItem(
                         title = stringResource(R.string.private_unlock_scope_title),
                         description = stringResource(R.string.private_unlock_scope_summary),

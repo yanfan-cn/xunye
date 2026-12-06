@@ -13,8 +13,14 @@ object BrowserTabPersist {
     private const val KEY_ACTIVE = "active_id"
 
     fun save(context: Context, tabs: List<BrowserTab>, activeId: String) {
+        // SPEC-302: 无痕标签永不落盘 —— 关掉 App 就不该在下次启动出现。
+        val persistable = tabs.filterNot { it.incognito }
+        if (persistable.isEmpty()) {
+            clear(context)
+            return
+        }
         val arr = JSONArray()
-        tabs.forEach { tab ->
+        persistable.forEach { tab ->
             // SPEC-278: never let unbounded user text reach SharedPreferences.
             arr.put(
                 JSONObject()
@@ -30,11 +36,14 @@ object BrowserTabPersist {
                     .put("locked", tab.locked),
             )
         }
+        // SPEC-302: active 指向无痕标签时回退到第一个常规标签，避免下次启动找不到。
+        val persistedActive = activeId.takeIf { id -> persistable.any { it.id == id } }
+            ?: persistable.first().id
         context.applicationContext
             .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_TABS, arr.toString())
-            .putString(KEY_ACTIVE, activeId)
+            .putString(KEY_ACTIVE, persistedActive)
             .apply()
     }
 

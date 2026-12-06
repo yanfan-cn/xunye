@@ -120,6 +120,7 @@ import io.legado.app.R
 import io.legado.app.browser.engine.BingWallpaperClient
 import io.legado.app.browser.engine.BrowseStore
 import io.legado.app.browser.engine.BrowserChromePrefs
+import io.legado.app.browser.engine.BrowserContinueStore
 import io.legado.app.browser.engine.NtpCapsuleInk
 import io.legado.app.browser.engine.NtpWallpaperIds
 import io.legado.app.browser.engine.NtpWallpaperPalette
@@ -299,6 +300,9 @@ fun BrowserNtpScreen(
     }
     var engineMenu by remember { mutableStateOf(false) }
     var customizeMenu by remember { mutableStateOf(false) }
+    // SPEC-296: one-shot "continue last page" offer for this process.
+    var continueOffer by remember { mutableStateOf<BrowserContinueStore.LastPage?>(null) }
+    var showContinueBanner by remember { mutableStateOf(false) }
     var editShortcut by remember { mutableStateOf<BrowserShortcut?>(null) }
     var addingShortcut by remember { mutableStateOf(false) }
     var coverBook by remember { mutableStateOf<Book?>(null) }
@@ -365,6 +369,35 @@ fun BrowserNtpScreen(
 
     var firstFrameDone by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { firstFrameDone = true }
+
+    // SPEC-296: only the first non-incognito home visit of this process gets the offer.
+    // Restore-on-launch and the prompt are mutually exclusive, so never show both.
+    LaunchedEffect(
+        incognito,
+        tabletLayout,
+        chromePrefs.continueBrowsingPrompt,
+        chromePrefs.restoreSessionOnLaunch,
+    ) {
+        if (incognito ||
+            // SPEC-309: 平板不显示「继续浏览」卡片（平板默认直接恢复上次网页）。
+            tabletLayout ||
+            !chromePrefs.continueBrowsingPrompt ||
+            chromePrefs.restoreSessionOnLaunch
+        ) {
+            // If the offer is already on screen, switching to incognito or turning
+            // restore/prompt back on must remove it immediately.
+            showContinueBanner = false
+            return@LaunchedEffect
+        }
+        val page = BrowserContinueStore.consumeOffer() ?: return@LaunchedEffect
+        continueOffer = page
+        showContinueBanner = true
+    }
+    LaunchedEffect(showContinueBanner) {
+        if (!showContinueBanner) return@LaunchedEffect
+        delay(5_000L)
+        showContinueBanner = false
+    }
 
     LaunchedEffect(dailyWallpaper, firstFrameDone) {
         if (!firstFrameDone) return@LaunchedEffect
@@ -791,6 +824,42 @@ fun BrowserNtpScreen(
                 )
             }
             }
+
+        BrowserContinueBrowsingBanner(
+            // SPEC-309: 卡片只在手机出现；平板不显示。
+            visible = showContinueBanner && continueOffer != null && !tabletLayout,
+            text = stringResource(R.string.x_browser_a_continue_last_page),
+            onContinue = {
+                val page = continueOffer
+                showContinueBanner = false
+                // SPEC-304: 「继续浏览」不是用户发起的新打开，必须在当前标签回到上次网页，
+                // 不能走 openUserUrl（会按 SPEC-282 新建标签，违反 SPEC-302 AC-02）。
+                if (page != null) {
+                    BrowserTabManager.openUrlInActive(page.url, omniboxLabel = page.title)
+                }
+            },
+            onClose = { showContinueBanner = false },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .zIndex(3f)
+                .then(
+                    if (tabletLayout) {
+                        Modifier.padding(
+                            // SPEC-302: 与功能键 16dp；SPEC-309 再上移 8dp。
+                            top = 8.dp + BrowserUiTokens.ControlMedium + 8.dp,
+                            end = BrowserUiTokens.PagePaddingH,
+                        )
+                    } else {
+                        Modifier
+                            .statusBarsPadding()
+                            .padding(
+                                // SPEC-309: 与右上角三个按键间距 16dp → 8dp（上移 8dp）。
+                                top = BrowserUiTokens.NtpTopBarHeight + 8.dp,
+                                end = BrowserUiTokens.PagePaddingH,
+                            )
+                    },
+                ),
+        )
 
         // SPEC-126: tablet — full-width scroll so left/right blank areas also scroll;
         // content column stays 75%/55% centered; no large bottom placeholder.

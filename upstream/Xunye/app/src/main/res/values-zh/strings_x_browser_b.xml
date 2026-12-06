@@ -90,4 +90,5 @@
     <string name="x_browser_b_input_too_long_rejected">内容过长，无法打开（最多 %1$d 个字符）</string>
     <string name="x_browser_b_restore_skipped">上次启动异常，已跳过页面恢复，标签页均回到启动页</string>
     <string name="x_browser_b_restore_disabled">启动时反复闪退，已关闭「启动时恢复上次页面」，可在设置中重新开启</string>
+    <string name="x_browser_b_crash_home">连续闪退 2 次，已回到浏览器主页并关闭「启动时恢复上次页面」。可在设置中重新开启</string>
 </resources>

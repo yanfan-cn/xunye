@@ -14,12 +14,14 @@
     <string name="x_settings_hide_browser_bar_phone_desc">網頁向下滾動時自動收起頂欄和底欄</string>
     <string name="x_settings_restore_last_page">啟動時恢復上次瀏覽頁面</string>
     <string name="x_settings_restore_last_page_desc">恢復上次未關閉的標籤頁</string>
+    <string name="x_settings_continue_last_page">繼續瀏覽彈窗</string>
+    <string name="x_settings_continue_last_page_desc">進入主頁時在右上角顯示 5 秒提示，可繼續開啟上次網頁。不能與「啟動時還原上次頁面」同時開啟。</string>
     <string name="x_settings_video_player_prompt">自動啟用淨視</string>
     <string name="x_settings_video_player_prompt_desc">檢測到可播放影片時自動顯示淨視膠囊</string>
     <string name="x_settings_video_floating_ball">淨視懸浮球</string>
     <string name="x_settings_video_floating_ball_desc">檢測到影片時直接顯示懸浮球</string>
     <string name="x_settings_show_search_history">顯示搜尋記錄</string>
-    <string name="x_settings_show_search_history_desc">主頁搜尋框顯示最近 5 條搜尋記錄</string>
+    <string name="x_settings_show_search_history_desc">搜尋欄顯示最近 5 條記錄</string>
     <string name="x_settings_reader_mode">淨讀模式</string>
     <string name="x_settings_enter_reader_mode">進入淨讀模式</string>
     <string name="x_settings_reader_mode_summary">當前：%1$s（點選切換：手動 / 自動識別 / 站點自動）</string>

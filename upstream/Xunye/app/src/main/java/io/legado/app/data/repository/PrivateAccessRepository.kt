@@ -49,6 +49,9 @@ class PrivateAccessRepository(
     private val grantedBookUrlsFlow = MutableStateFlow<Set<String>>(emptySet())
     private val grantedGroupIdsFlow = MutableStateFlow<Set<Long>>(emptySet())
 
+    /** SPEC-294：仅「每次验证」频率下使用，记录标签页无痕分段刚验证过 */
+    private val grantedIncognitoTabsFlow = MutableStateFlow(false)
+
     private val biometricStatusFlow = MutableStateFlow(
         BiometricUnlockLauncher.detectStatus(appContext)
     )
@@ -82,6 +85,10 @@ class PrivateAccessRepository(
         .getBoolean(LocalPreferencesKeys.PRIVATE_VERIFY_ON_APP_START.name, false)
         .distinctUntilChanged()
 
+    private val verifyOnIncognitoTabsFlow = settingsRepository
+        .getBoolean(LocalPreferencesKeys.PRIVATE_VERIFY_ON_INCOGNITO_TABS.name, false)
+        .distinctUntilChanged()
+
     private val unlockScopeFlow = settingsRepository
         .getString(
             LocalPreferencesKeys.PRIVATE_UNLOCK_SCOPE.name,
@@ -109,6 +116,8 @@ class PrivateAccessRepository(
         )
     }.combine(backgroundGraceFlow) { settings, graceSeconds ->
         settings.copy(backgroundGraceSeconds = graceSeconds)
+    }.combine(verifyOnIncognitoTabsFlow) { settings, verifyOnIncognitoTabs ->
+        settings.copy(verifyOnIncognitoTabs = verifyOnIncognitoTabs)
     }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override suspend fun updateSettings(transform: (PrivateAccessSettings) -> PrivateAccessSettings) {
@@ -120,6 +129,8 @@ class PrivateAccessRepository(
                 LocalPreferencesKeys.PRIVATE_VERIFY_ON_ENTER_GROUP.name to next.verifyOnEnterGroup,
                 LocalPreferencesKeys.PRIVATE_VERIFY_ON_OPEN_BOOK.name to next.verifyOnOpenBook,
                 LocalPreferencesKeys.PRIVATE_VERIFY_ON_APP_START.name to next.verifyOnAppStart,
+                LocalPreferencesKeys.PRIVATE_VERIFY_ON_INCOGNITO_TABS.name to
+                        next.verifyOnIncognitoTabs,
                 LocalPreferencesKeys.PRIVATE_UNLOCK_SCOPE.name to next.unlockScope.name,
                 LocalPreferencesKeys.PRIVATE_ENABLED.name to next.enabled,
                 LocalPreferencesKeys.PRIVATE_BACKGROUND_GRACE_SECONDS.name to
@@ -147,6 +158,8 @@ class PrivateAccessRepository(
         )
     }.combine(appStartVerifiedFlow) { state, appStartVerified ->
         state.copy(isAppStartVerified = appStartVerified)
+    }.combine(grantedIncognitoTabsFlow) { state, grantedIncognitoTabs ->
+        state.copy(incognitoTabsGranted = grantedIncognitoTabs)
     }.combine(enabledFlow) { state, enabled ->
         // 总开关必须接进 state：所有"要不要验证/要不要脱敏"的判定都读 state.isTargetGranted，
         // 只把它放进 settings 的话，开关对验证与脱敏完全不起作用
@@ -203,6 +216,9 @@ class PrivateAccessRepository(
 
                     is PrivateUnlockTarget.Group ->
                         grantedGroupIdsFlow.value = grantedGroupIdsFlow.value + target.groupId
+
+                    PrivateUnlockTarget.IncognitoTabs ->
+                        grantedIncognitoTabsFlow.value = true
                 }
             }
         }
@@ -226,6 +242,9 @@ class PrivateAccessRepository(
 
             is PrivateUnlockTarget.Group ->
                 grantedGroupIdsFlow.value = grantedGroupIdsFlow.value - target.groupId
+
+            PrivateUnlockTarget.IncognitoTabs ->
+                grantedIncognitoTabsFlow.value = false
         }
     }
 
@@ -271,6 +290,7 @@ class PrivateAccessRepository(
         appStartVerifiedFlow.value = false
         grantedBookUrlsFlow.value = emptySet()
         grantedGroupIdsFlow.value = emptySet()
+        grantedIncognitoTabsFlow.value = false
     }
 
     /**
@@ -314,7 +334,10 @@ class PrivateAccessRepository(
             ?: PrivateUnlockScope.AppSession,
         enabled = AppConfigStore.getBoolean(LocalPreferencesKeys.PRIVATE_ENABLED.name) ?: false,
         backgroundGraceSeconds =
-            AppConfigStore.getInt(LocalPreferencesKeys.PRIVATE_BACKGROUND_GRACE_SECONDS.name) ?: 0
+            AppConfigStore.getInt(LocalPreferencesKeys.PRIVATE_BACKGROUND_GRACE_SECONDS.name) ?: 0,
+        verifyOnIncognitoTabs = AppConfigStore.getBoolean(
+            LocalPreferencesKeys.PRIVATE_VERIFY_ON_INCOGNITO_TABS.name
+        ) ?: false
     )
 
 }

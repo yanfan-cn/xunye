@@ -107,7 +107,10 @@ class AwContentsHostView @JvmOverloads constructor(
             /* doNotUpdateSelectionOnMutatingSelectionRange= */ false,
         )
         settings.javaScriptEnabled = true
-        settings.domStorageEnabled = !incognito
+        // SPEC-299: 无痕也必须允许网页本地存储，否则澎湃等站点启动即抛异常。
+        // 真实隔离由 [BrowserIncognitoStorageJs] 在文档起始把 localStorage 换成内存实现，
+        // 常规页面仍读写默认配置的真实存储。
+        settings.domStorageEnabled = true
         // Wide viewport ON, overview OFF: overview mode often squashes mobile chrome.
         settings.setUseWideViewPort(true)
         settings.setLoadWithOverviewMode(false)
@@ -181,6 +184,15 @@ class AwContentsHostView @JvmOverloads constructor(
         )
         awContents = contents
         awSettings = settings
+        if (incognito) {
+            // SPEC-299: 文档起始注入内存版 localStorage，保证无痕不落盘、常规不受影响。
+            runCatching {
+                contents.addDocumentStartJavaScript(
+                    BrowserIncognitoStorageJs.SCRIPT,
+                    arrayOf("*"),
+                )
+            }.onFailure { Log.w(TAG, "incognito memory storage script: ${it.message}") }
+        }
         val mode = if (BrowserDrawMode.preferHardware()) "hardware DrawFn" else "software"
         Log.i(TAG, "AwContents attached (incognito=$incognito, $mode)")
         Log.i(
@@ -431,6 +443,90 @@ class AwContentsHostView @JvmOverloads constructor(
         runOnChromeUi { awContents?.onPause() }
     }
 
+    /**
+     * SPEC-301: 页面已完成且 DOM 有内容，却一帧都没画上屏时，PixelCopy 拿到的是
+     * 一块整色、接近纯黑的表面。这里只回答「这一帧是不是没画」，不解释页面内容。
+     */
+    fun sampleUniformAsync(onDone: (Boolean) -> Unit) {
+        capturePreviewAsync(64) { bmp ->
+            if (bmp == null) {
+                onDone(false)
+                return@capturePreviewAsync
+            }
+            val unpainted = runCatching { looksUnpainted(bmp) }.getOrDefault(false)
+            runCatching { bmp.recycle() }
+            onDone(unpainted)
+        }
+    }
+
+    /**
+     * 整块同色**且**接近纯黑才算没画。只判“同色”会把大面积纯色的正常页面
+     * （纯白开屏、全屏黑底播放器）误判成卡死；卡住的表面实测是黑的。
+     */
+    private fun looksUnpainted(bmp: Bitmap): Boolean {
+        val w = bmp.width
+        val h = bmp.height
+        if (w <= 0 || h <= 0) return false
+        var min = 255
+        var max = 0
+        var sum = 0L
+        var count = 0L
+        val row = IntArray(w)
+        var y = 0
+        while (y < h) {
+            bmp.getPixels(row, 0, w, 0, y, w, 1)
+            for (p in row) {
+                val r = (p shr 16) and 0xFF
+                val g = (p shr 8) and 0xFF
+                val b = p and 0xFF
+                if (r < min) min = r
+                if (r > max) max = r
+                if (g < min) min = g
+                if (g > max) max = g
+                if (b < min) min = b
+                if (b > max) max = b
+                if (max - min > 2) return false
+                sum += (r + g + b) / 3
+                count++
+            }
+            y++
+        }
+        if (count == 0L) return false
+        return sum / count <= 12L
+    }
+
+    /**
+     * SPEC-300/301: 页面已完成却一直不绘制时，轻量踢一次渲染。
+     * 关键是复刻“切后台再回前台”的窗口可见性变化：只做 onPause/onResume 不会触发重新合成。
+     */
+    fun kickFrameLight() {
+        val contents = awContents ?: return
+        runCatching { contents.viewMethods.onWindowVisibilityChanged(View.INVISIBLE) }
+        runCatching { contents.onPause() }
+        post {
+            runCatching { contents.viewMethods.onWindowVisibilityChanged(View.VISIBLE) }
+            runCatching { contents.onResume() }
+            runCatching { postInvalidateOnAnimation() }
+        }
+    }
+
+    /**
+     * SPEC-300/301: 轻量恢复无效后，重建渲染表面。
+     * 调用方需先把本 View 从父容器摘下再挂回，这里负责通知 AwContents 的窗口/可见性变化。
+     */
+    fun kickFrameHeavy() {
+        val contents = awContents ?: return
+        runCatching { contents.viewMethods.onWindowVisibilityChanged(View.INVISIBLE) }
+        runCatching { contents.onPause() }
+        post {
+            runCatching { contents.viewMethods.onAttachedToWindow() }
+            runCatching { contents.viewMethods.onWindowVisibilityChanged(View.VISIBLE) }
+            runCatching { contents.onResume() }
+            requestLayout()
+            invalidate()
+        }
+    }
+
     /** SPEC-267: current document URL after restoreState / navigation. */
     fun currentUrl(): String? {
         val gurl = runCatching { awContents?.url }.getOrNull() ?: return null
@@ -481,6 +577,8 @@ class AwContentsHostView @JvmOverloads constructor(
                         PixelCopy.OnPixelCopyFinishedListener { result ->
                             if (result == PixelCopy.SUCCESS) {
                                 val scaled = downscaleOrNull(full, w, h, maxWidthPx)
+                                // SPEC-301: 采样/截图频率提高后，全尺寸副本必须回收。
+                                if (scaled !== full) runCatching { full.recycle() }
                                 if (scaled != null) {
                                     Log.i("Diag124", "thumb pixelcopy ok ${w}x${h} -> ${scaled.width}x${scaled.height}")
                                     onDone(scaled)

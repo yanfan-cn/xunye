@@ -44,6 +44,7 @@ sealed interface PrivateConfigIntent {
     data class SetVerifyOnEnterGroup(val enabled: Boolean) : PrivateConfigIntent
     data class SetVerifyOnOpenBook(val enabled: Boolean) : PrivateConfigIntent
     data class SetVerifyOnAppStart(val enabled: Boolean) : PrivateConfigIntent
+    data class SetVerifyOnIncognitoTabs(val enabled: Boolean) : PrivateConfigIntent
     data class SetUnlockScope(val scope: PrivateUnlockScope) : PrivateConfigIntent
 
     /** "离开应用前有效"频率下的宽限期（秒），0 = 离开即失效 */

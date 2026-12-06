@@ -35,14 +35,17 @@ class BrowserTabManagerTest {
     }
 
     @Test
-    fun closeAllOfModeLeavesHomeTabWhenEmpty() {
-        // SPEC-234: 按模式全关后若列表为空，保底一个常规主页标签。
+    fun closeAllOfModeLeavesSameModeHomeTabWhenEmpty() {
+        // SPEC-299：✕ 只关当前分段；该分段关空后补一个**同分段**主页标签，不跳段。
         BrowserTabManager.openNewTab(incognito = true, select = true)
         BrowserTabManager.closeAllOfMode(incognito = true)
-        assertEquals(1, BrowserTabManager.tabs.value.size)
-        val home = BrowserTabManager.tabs.value.first()
-        assertTrue(home.showHome)
-        assertTrue(!home.incognito)
+        val left = BrowserTabManager.tabs.value
+        assertEquals(2, left.size)
+        assertTrue(left.any { !it.incognito && it.showHome })
+        val incognitoHome = left.first { it.incognito }
+        assertTrue(incognitoHome.showHome)
+        assertTrue(incognitoHome.url.isNullOrBlank())
+        assertEquals(incognitoHome.id, BrowserTabManager.activeTabId.value)
     }
 
     @Test
@@ -61,13 +64,15 @@ class BrowserTabManagerTest {
 
     @Test
     fun closeAllOfModeKeepsOtherMode() {
+        // SPEC-299：关闭常规分段不删除无痕标签；常规分段关空后补常规主页标签。
         BrowserTabManager.openNewTab(incognito = false, select = true)
         BrowserTabManager.openNewTab(incognito = false, select = false)
-        BrowserTabManager.openNewTab(incognito = true, select = false)
+        val incognitoId = BrowserTabManager.openNewTab(incognito = true, select = false)
         BrowserTabManager.closeAllOfMode(incognito = false)
         val left = BrowserTabManager.tabs.value
-        assertEquals(1, left.size)
-        assertTrue(left.all { it.incognito })
+        assertEquals(2, left.size)
+        assertTrue(left.any { it.id == incognitoId })
+        assertTrue(left.any { !it.incognito && it.showHome })
     }
 
     @Test
@@ -200,6 +205,25 @@ class BrowserTabManagerTest {
         assertEquals(3, BrowserTabManager.tabs.value.size)
         assertTrue(BrowserTabManager.tabs.value.any { it.id == homeId })
         assertEquals("https://new.example/", BrowserTabManager.activeTab()!!.url)
+    }
+
+    @Test
+    fun openUserUrlFromRestoredHomeWithUrlCreatesNewTab() {
+        // SPEC-304：重启恢复后停在主页但仍保留旧网址，不属于「唯一空白主页」，必须新建。
+        BrowserTabManager.openUrlInActive("https://a.example/read")
+        val oldId = BrowserTabManager.activeTabId.value
+        BrowserTabManager.clearActiveToNtp()
+        assertTrue(BrowserTabManager.activeTab()!!.showHome)
+        assertEquals("https://a.example/read", BrowserTabManager.activeTab()!!.url)
+
+        BrowserTabManager.openUserUrl("https://b.example/", omniboxLabel = "b")
+
+        assertEquals(2, BrowserTabManager.tabs.value.size)
+        val old = BrowserTabManager.tabs.value.first { it.id == oldId }
+        assertEquals("https://a.example/read", old.url)
+        assertTrue(old.showHome)
+        assertEquals("https://b.example/", BrowserTabManager.activeTab()!!.url)
+        assertEquals("b", BrowserTabManager.activeTab()!!.omniboxLabel)
     }
 
     @Test

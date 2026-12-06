@@ -1544,6 +1544,10 @@
     <string name="private_verify_on_open_book_summary">Ask for verification before opening a book marked as private.</string>
     <string name="private_verify_on_app_start">Verify on app start</string>
     <string name="private_verify_on_app_start_summary">Ask for verification right after the app starts, instead of on first private access.</string>
+    <string name="private_verify_on_incognito_tabs">Incognito tabs</string>
+    <string name="private_verify_on_incognito_tabs_summary">Ask for verification when switching to the incognito tab section.</string>
+    <string name="private_incognito_tabs_verify_title">Incognito tabs</string>
+    <string name="private_incognito_tabs_verify_subtitle">Verify to view incognito tabs.</string>
     <string name="private_unlock_scope_title">Verification frequency</string>
     <string name="private_unlock_scope_summary">How long a successful verification stays valid.</string>
     <string name="private_unlock_scope_every_time">Every time</string>

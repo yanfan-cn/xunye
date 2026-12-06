@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Tablet chrome / UA / wallpaper prefs (SPEC-018). */
 class BrowserChromePrefs(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     init {
         // Keep reactive snapshot in sync for Compose collectors (SPEC-208).
@@ -97,10 +98,41 @@ class BrowserChromePrefs(context: Context) {
         get() = prefs.getBoolean(KEY_SAFE_BROWSING, true)
         set(value) = prefs.edit().putBoolean(KEY_SAFE_BROWSING, value).apply()
 
-    /** SPEC-122: restore open tabs on launch; default ON. */
+    /**
+     * SPEC-296: restore the last page on launch. Default OFF on phones.
+     * SPEC-309: default ON on tablets (no continue-browsing card there); an explicit
+     * user choice always wins, so only the "never set" case follows the form factor.
+     */
     var restoreSessionOnLaunch: Boolean
-        get() = prefs.getBoolean(KEY_RESTORE_SESSION, true)
-        set(value) = prefs.edit().putBoolean(KEY_RESTORE_SESSION, value).apply()
+        get() = if (prefs.contains(KEY_RESTORE_SESSION)) {
+            prefs.getBoolean(KEY_RESTORE_SESSION, false)
+        } else {
+            BrowserFormFactor.isTablet(appContext)
+        }
+        set(value) {
+            // Do not overwrite the prompt preference here: the getter already reports
+            // the prompt as OFF while restore is ON, so turning restore off again can
+            // restore the user's previous prompt choice (default ON).
+            prefs.edit().putBoolean(KEY_RESTORE_SESSION, value).apply()
+        }
+
+    /**
+     * SPEC-296: show the "continue last page" banner on the first home visit after
+     * launch. Default ON; forced OFF while restore-on-launch is ON.
+     */
+    var continueBrowsingPrompt: Boolean
+        get() = if (restoreSessionOnLaunch) {
+            false
+        } else {
+            prefs.getBoolean(KEY_CONTINUE_PROMPT, true)
+        }
+        set(value) {
+            prefs.edit().putBoolean(KEY_CONTINUE_PROMPT, value).apply()
+            if (value) {
+                // Mutually exclusive with restore-on-launch.
+                prefs.edit().putBoolean(KEY_RESTORE_SESSION, false).apply()
+            }
+        }
 
     /**
      * SPEC-208: tablet shell embedded reader — hide browser tab+omnibox chrome.
@@ -167,6 +199,7 @@ class BrowserChromePrefs(context: Context) {
         private const val KEY_ACCEPT_3P_COOKIES = "accept_third_party_cookies"
         private const val KEY_SAFE_BROWSING = "safe_browsing_enabled"
         private const val KEY_RESTORE_SESSION = "restore_session_on_launch"
+        private const val KEY_CONTINUE_PROMPT = "continue_browsing_prompt_enabled"
         private const val KEY_HIDE_CHROME_IN_READER = "hide_browser_chrome_in_reader"
         private const val KEY_VIDEO_PLAYER_PROMPT = "video_player_prompt_enabled"
         private const val KEY_VIDEO_FLOATING_BALL = "video_floating_ball_preferred"

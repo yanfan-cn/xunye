@@ -54,6 +54,7 @@ import io.legado.app.browser.engine.BrowserDownloadKind
 import io.legado.app.browser.engine.BrowserDownloadPaths
 import io.legado.app.browser.engine.BrowserDownloadRepository
 import io.legado.app.browser.engine.BrowserDownloadStatus
+import io.legado.app.browser.engine.formatDownloadBytes
 import io.legado.app.browser.engine.BrowserMediaStorePublisher
 import io.legado.app.constant.AppConst
 import io.legado.app.ui.theme.LegadoTheme
@@ -477,18 +478,17 @@ private fun DownloadRow(
     val speed = item.speedLabel
     val statusLabel = when (item.status) {
         BrowserDownloadStatus.QUEUED -> stringResource(R.string.x_browser_d_queued)
-        BrowserDownloadStatus.RUNNING ->
-            if (speed.isNotEmpty()) {
-                stringResource(R.string.x_browser_d_downloading_speed, speed)
-            } else {
-                stringResource(R.string.x_browser_d_downloading)
-            }
+        // SPEC-298: running downloads only show the live speed, not "downloading".
+        BrowserDownloadStatus.RUNNING -> speed
         BrowserDownloadStatus.PAUSED -> stringResource(R.string.download_paused)
         BrowserDownloadStatus.COMPLETED ->
             if (item.kind == BrowserDownloadKind.PAGE) {
                 stringResource(R.string.x_browser_d_page_saved)
             } else {
-                stringResource(R.string.x_browser_d_finished)
+                // SPEC-298: completed file downloads only show the final size.
+                formatDownloadBytes(item.bytesDownloaded).ifEmpty {
+                    stringResource(R.string.x_browser_d_finished)
+                }
             }
         BrowserDownloadStatus.FAILED ->
             stringResource(R.string.x_browser_d_failed_reason, item.error ?: "")
@@ -521,8 +521,7 @@ private fun DownloadRow(
                     color = scheme.onSurface,
                     fontSize = 15.sp,
                 )
-                val showInlineSize = item.status == BrowserDownloadStatus.RUNNING ||
-                    item.status == BrowserDownloadStatus.PAUSED ||
+                val showInlineSize = item.status == BrowserDownloadStatus.PAUSED ||
                     item.status == BrowserDownloadStatus.QUEUED
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -547,7 +546,8 @@ private fun DownloadRow(
                         }
                     }
                 }
-                if (item.status == BrowserDownloadStatus.COMPLETED ||
+                if (item.status == BrowserDownloadStatus.COMPLETED &&
+                    item.kind == BrowserDownloadKind.PAGE ||
                     item.status == BrowserDownloadStatus.FAILED
                 ) {
                     val size = item.sizeLabel

@@ -91,4 +91,5 @@
     <string name="x_browser_b_input_too_long_rejected">This text is too long to open (limit: %1$d characters)</string>
     <string name="x_browser_b_restore_skipped">The last launch ended abnormally during page restore, so pages were not restored. Your tabs are back on the start page</string>
     <string name="x_browser_b_restore_disabled">Restore last page on startup was turned off after repeated crashes. You can turn it back on in Settings</string>
+    <string name="x_browser_b_crash_home">Xunye crashed twice in a row, so it reopened the browser home page and turned off restoring the last page. You can turn it back on in Settings</string>
 </resources>

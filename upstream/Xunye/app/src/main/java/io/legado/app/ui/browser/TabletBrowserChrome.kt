@@ -182,10 +182,6 @@ fun TabletBrowserShell(
     val showBrowserChrome = chromeVisible && sidePanel != TabletSidePanel.Tabs
     // Tab strip 40dp + function bar TopBarHeight — for toolbox offset under overlay chrome.
     val overlayChromeBodyHeight = 40.dp + BrowserUiTokens.TopBarHeight
-    // SPEC-080: system back closes any side panel / tabs overlay (stay in app).
-    BackHandler(enabled = sidePanel != TabletSidePanel.None) {
-        onSidePanelChange(TabletSidePanel.None)
-    }
     val useOverlayChrome = !pinChromeInLayout
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().background(scheme.surface)) {
@@ -476,6 +472,14 @@ fun TabletBrowserShell(
                         applyStatusBarInsets = false,
                     )
                 }
+            }
+            // SPEC-080/306: system back closes any side panel / tabs overlay (stay in app).
+            // Registered after `content()` and the panels on purpose: BackHandler priority is
+            // registration order, and the web session (SPEC-139) registers its own handler
+            // inside `content()`. Declaring this earlier let the session swallow the gesture
+            // (invisible page goBack, then NTP on the second press).
+            BackHandler(enabled = sidePanel != TabletSidePanel.None) {
+                onSidePanelChange(TabletSidePanel.None)
             }
         }
     }

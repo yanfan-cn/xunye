@@ -55,6 +55,7 @@
     <string name="x_browser_a_customize_home">主頁自定義</string>
     <string name="x_browser_a_exit_incognito">退出無痕</string>
     <string name="x_browser_a_incognito_mode">無痕瀏覽</string>
+    <string name="x_browser_a_continue_last_page">繼續瀏覽上次網頁</string>
     <string name="x_browser_a_incognito_exited">已退出無痕瀏覽</string>
     <string name="x_browser_a_incognito_entered">已進入無痕瀏覽</string>
     <string name="x_browser_a_search_hint">在 %1$s 中搜尋或輸入網址</string>

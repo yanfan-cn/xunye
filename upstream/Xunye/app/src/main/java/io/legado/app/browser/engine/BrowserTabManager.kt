@@ -50,10 +50,20 @@ object BrowserTabManager {
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
     val activeTabId: StateFlow<String> = _activeId.asStateFlow()
 
+    /**
+     * SPEC-295: true when this launch queued a page/snapshot restore. The startup
+     * warm-up WebView must not be created in parallel with it.
+     */
+    @Volatile
+    var restoreQueuedOnLaunch: Boolean = false
+        private set
+
     /** SPEC-122: load persisted tabs when restore-on-launch is ON. Call once from App. */
     fun init(context: Context) {
         val app = context.applicationContext
         appContext = app
+        restoreQueuedOnLaunch = false
+        BrowserContinueStore.init(app)
         BrowserTabThumbnailStore.init(app)
         BrowserSessionHolder.init(app)
         // SPEC-278: must run before anything is queued; detects an abort inside the
@@ -77,6 +87,22 @@ object BrowserTabManager {
             BrowserTabWebStateStore.clear(app)
             // User opted out: no restore attempt is pending, so drop any stale count.
             BrowserLaunchGuard.markSurvived()
+            // SPEC-302: 标签列表照常恢复，但都停在主页 —— 不排队加载、不建 WebView、
+            // 不发网络请求；页面回到当前标签由「继续浏览」或用户点标签触发。
+            val homeRestored = BrowserTabPersist.load(app)
+            if (homeRestored != null) {
+                val (list, savedActive) = homeRestored
+                val homeTabs = list.map { if (it.showHome) it else it.copy(showHome = true) }
+                val homeActive = savedActive.takeIf { id -> homeTabs.any { it.id == id } }
+                    ?: homeTabs.first().id
+                _tabs.value = homeTabs
+                _activeId.value = homeActive
+                BrowserTabThumbnailStore.preloadFromDisk(homeTabs.map { it.id })
+                android.util.Log.i(
+                    "BrowserTabManager",
+                    "restored ${homeTabs.size} tabs on home (page load skipped)",
+                )
+            }
             return
         }
         val restored = BrowserTabPersist.load(app)
@@ -116,6 +142,9 @@ object BrowserTabManager {
             !restoreUrl.isNullOrBlank() &&
             restoreUrl.startsWith("http")
         ) {
+            // SPEC-295: a real restore WebView is about to be created. Do not let the
+            // first-frame warm-up create a second one at the same time.
+            restoreQueuedOnLaunch = true
             // SPEC-278: sentinel first — if handing the snapshot to the kernel aborts
             // the process, the next launch knows and skips instead of repeating it.
             BrowserLaunchGuard.markRestoreQueued()
@@ -156,6 +185,8 @@ object BrowserTabManager {
                     } else it
                 }
             }
+            val nowIncognito = _tabs.value.firstOrNull { it.id == id }?.incognito == true
+            BrowserContinueStore.record(url, label ?: url, nowIncognito)
             persist()
             return
         }
@@ -189,6 +220,10 @@ object BrowserTabManager {
         if (BrowserSessionHolder.sessionKey == id) {
             BrowserSessionHolder.loadUrl(url)
         }
+        // SPEC-296: remember the user-initiated normal page even before load finishes;
+        // incognito navigation clears the offer instead.
+        val nowIncognito = _tabs.value.firstOrNull { it.id == id }?.incognito == true
+        BrowserContinueStore.record(url, label ?: url, nowIncognito)
         persist()
     }
 
@@ -229,6 +264,9 @@ object BrowserTabManager {
         activeId: String = _activeId.value,
     ): Boolean {
         val active = tabs.firstOrNull { it.id == activeId } ?: return false
+        // SPEC-282 §6 / SPEC-304：只有「唯一空白新标签页」才复用当前标签。
+        // 「停在主页但保留旧网址」（重启恢复、未点继续浏览）不属于空白页，必须新建；
+        // 否则用户搜索/点收藏会覆盖恢复出来的页面。
         val soleBlankHome = tabs.size == 1 && active.showHome && active.url.isNullOrBlank()
         return !soleBlankHome
     }
@@ -269,6 +307,7 @@ object BrowserTabManager {
             showHome = url.isNullOrBlank(),
         )
         _tabs.update { it + tab }
+        if (incognito) BrowserContinueStore.clear()
         if (select) {
             // SPEC-188: leaving current page context (new tab).
             BrowserMediaSessionHooks.notifyWebContextLeft()
@@ -286,9 +325,14 @@ object BrowserTabManager {
         if (!already) {
             // SPEC-188: switch tab → stop page/native video (听音频例外).
             BrowserMediaSessionHooks.notifyWebContextLeft()
+            // SPEC-299: 切走前补抓一次缩略图，避免刚打开的页面在卡片上是空白。
+            BrowserSessionHolder.captureActiveThumbnail()
             // SPEC-120: park instead of destroy — restore without network reload.
             BrowserSessionHolder.parkActive()
             _activeId.value = tabId
+            if (_tabs.value.firstOrNull { it.id == tabId }?.incognito == true) {
+                BrowserContinueStore.clear()
+            }
         }
         // SPEC-094: opening a tab from the grid restores the page when url is known.
         _tabs.update { list ->
@@ -385,7 +429,12 @@ object BrowserTabManager {
         return true
     }
 
-    /** SPEC-055/282: close only unlocked tabs in the given mode (常规 / 无痕 list). */
+    /**
+     * SPEC-299：只关闭指定分段（常规 / 无痕）的未锁定标签。
+     *
+     * 该分段被关空时补一个同分段的主页标签，界面不会突然跳到另一分段；
+     * 返回 false 表示该分段没有可关闭的标签（例如全部锁定），由调用方提示。
+     */
     fun closeAllOfMode(incognito: Boolean, keepLocked: Boolean = true): Boolean {
         val list = _tabs.value
         val closable = list.filter {
@@ -393,25 +442,27 @@ object BrowserTabManager {
         }
         if (closable.isEmpty()) return false
         val closedIds = closable.map { it.id }.toSet()
-        val next = list.filter { it.id !in closedIds }
-        if (next.isEmpty()) {
-            // SPEC-234: 全模式清空后保底一个主页标签。
-            resetToSingleHomeTab()
-            return true
-        }
+        val survivors = list.filter { it.id !in closedIds }
         val activeWasClosed = _activeId.value in closedIds
         if (activeWasClosed) {
             BrowserMediaSessionHooks.notifyWebContextLeft()
         }
-        closable.forEach {
-            BrowserTabEmbeddedReaderStore.clear(it.id)
-            BrowserTabThumbnailStore.remove(it.id)
-            appContext?.let { ctx -> BrowserTabWebStateStore.remove(ctx, it.id) }
-            BrowserSessionHolder.destroyKey(it.id)
+        closable.forEach { tab ->
+            BrowserTabEmbeddedReaderStore.clear(tab.id)
+            BrowserTabThumbnailStore.remove(tab.id)
+            appContext?.let { ctx -> BrowserTabWebStateStore.remove(ctx, tab.id) }
+            BrowserSessionHolder.destroyKey(tab.id)
+        }
+        val remaining = survivors.filter { it.incognito == incognito }
+        val next = if (remaining.isEmpty()) {
+            survivors + BrowserTab(newId(), null, "", incognito, showHome = true)
+        } else {
+            survivors
         }
         _tabs.value = next
         if (activeWasClosed) {
-            _activeId.value = next.first().id
+            val fallback = next.firstOrNull { it.incognito == incognito } ?: next.first()
+            _activeId.value = fallback.id
         }
         persist()
         return true
@@ -442,6 +493,10 @@ object BrowserTabManager {
                 } else it
             }
         }
+        // SPEC-296: the real page URL/title (after redirects) is the best offer source.
+        _tabs.value.firstOrNull { it.id == id }?.let { tab ->
+            BrowserContinueStore.record(tab.url, tab.title, tab.incognito)
+        }
         persist()
     }
 
@@ -466,6 +521,7 @@ object BrowserTabManager {
         _tabs.update { list ->
             list.map { if (it.id == id) it.copy(incognito = incognito) else it }
         }
+        if (incognito) BrowserContinueStore.clear()
         persist()
     }
 
@@ -531,11 +587,8 @@ object BrowserTabManager {
 
     private fun persist() {
         val ctx = appContext ?: return
-        if (!BrowserChromePrefs(ctx).restoreSessionOnLaunch) {
-            BrowserTabPersist.clear(ctx)
-            BrowserTabWebStateStore.clear(ctx)
-            return
-        }
+        // SPEC-302: 标签列表始终持久化（无痕标签在 store 内被过滤）。
+        // 是否「启动直接进上次网页」只由 restoreSessionOnLaunch 决定，不再清空标签。
         BrowserTabPersist.save(ctx, _tabs.value, _activeId.value)
     }
 

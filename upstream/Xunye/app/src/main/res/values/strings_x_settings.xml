@@ -14,12 +14,14 @@
     <string name="x_settings_hide_browser_bar_phone_desc">Collapse the top and bottom bars automatically when scrolling down</string>
     <string name="x_settings_restore_last_page">Restore the last page on launch</string>
     <string name="x_settings_restore_last_page_desc">Restore tabs that were open last time</string>
+    <string name="x_settings_continue_last_page">Continue browsing prompt</string>
+    <string name="x_settings_continue_last_page_desc">Show a 5-second prompt on the home page to reopen the last page. Cannot be on together with restoring the last page on launch.</string>
     <string name="x_settings_video_player_prompt">Auto-enable video capsule</string>
     <string name="x_settings_video_player_prompt_desc">Show the video capsule automatically when a playable video appears</string>
     <string name="x_settings_video_floating_ball">Video floating ball</string>
     <string name="x_settings_video_floating_ball_desc">Show the floating ball directly when a video is detected</string>
     <string name="x_settings_show_search_history">Show search history</string>
-    <string name="x_settings_show_search_history_desc">Show the last 5 searches in the home search box</string>
+    <string name="x_settings_show_search_history_desc">Show the last 5 records in the search bar</string>
     <string name="x_settings_reader_mode">Reader mode</string>
     <string name="x_settings_enter_reader_mode">Enter reader mode</string>
     <string name="x_settings_reader_mode_summary">Current: %1$s (tap to switch: manual / auto-detect / site rule)</string>

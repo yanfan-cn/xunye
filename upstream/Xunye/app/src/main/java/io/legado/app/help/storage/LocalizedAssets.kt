@@ -6,8 +6,9 @@ import java.io.InputStream
 import java.util.Locale
 
 /**
- * SPEC-274/277: user-visible assets (legal / onboarding / help) are shipped per language:
- * - `assets/`         : Simplified Chinese (source)
+ * SPEC-274/277/307: user-visible assets (legal / onboarding / help) are shipped per language.
+ * Paths below are relative to the APK's assets root (`AssetManager.open()` argument):
+ * - 简体中文（源）    : 就在 assets 根目录，读取路径直接是 `privacyPolicy.md`（不是 `assets/…`）
  * - `assets-en/`      : English
  * - `assets-zh-rTW/`  : Traditional Chinese (Taiwan)
  * - `assets-zh-rHK/`  : Traditional Chinese (Hong Kong)
@@ -61,13 +62,21 @@ object LocalizedAssets {
         else -> null
     }
 
-    private fun candidatePaths(fileName: String, directory: String?): List<String> =
+    internal fun candidatePaths(fileName: String, directory: String?): List<String> =
         buildList {
-            if (directory != null) add("$directory/$fileName")
+            if (directory != null) add(assetPath(directory, fileName))
             // 旧包没有繁体目录：先回落简体原文，再回落英文译文。
-            if (directory != null && directory != BASE) add("$BASE/$fileName")
+            if (directory != null && directory != BASE) add(assetPath(BASE, fileName))
             if (directory != EN) add("$EN/$fileName")
         }
+
+    /**
+     * SPEC-307: [BASE] 是 assets 根目录（空串）。`AssetManager.open()` 的入参相对
+     * assets 根，拼成 `assets/…` 会去找不存在的 `assets/assets/…`，简体中文文档
+     * 于是永远回落到英文。
+     */
+    private fun assetPath(directory: String, fileName: String): String =
+        if (directory.isEmpty()) fileName else "$directory/$fileName"
 
     private fun effectiveLocale(context: Context): Locale? {
         val appLocales = AppCompatDelegate.getApplicationLocales()
@@ -96,7 +105,8 @@ object LocalizedAssets {
                 locale.country.equals("HK", ignoreCase = true) ||
                 locale.script.equals("Hant", ignoreCase = true)
 
-    private const val BASE = "assets"
+    /** 简体中文文档直接放在 assets 根目录（SPEC-274/307）。 */
+    private const val BASE = ""
     private const val EN = "assets-en"
     private const val TW = "assets-zh-rTW"
     private const val HK = "assets-zh-rHK"

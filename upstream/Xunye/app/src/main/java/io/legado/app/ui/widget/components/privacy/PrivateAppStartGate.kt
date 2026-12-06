@@ -34,6 +34,7 @@ import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.widget.components.AppTextField
 import io.legado.app.ui.widget.components.alert.AppAlertDialog
 import io.legado.app.ui.widget.components.text.AppText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import kotlin.system.exitProcess
@@ -143,9 +144,9 @@ private fun PrivateAppStartVerifyScreen(gateway: PrivateAccessGateway) {
     val passwordTitle = stringResource(R.string.private_unlock_password_title)
     val passwordErrorText = stringResource(R.string.private_unlock_password_error)
 
-    fun launchUnlock() {
+    fun launchUnlock(current: PrivateAccessState = access) {
         val activity = context.findFragmentActivity()
-        if (activity != null && access.canUseBiometricShortcut) {
+        if (activity != null && current.canUseBiometricShortcut) {
             BiometricUnlockLauncher.launch(
                 activity = activity,
                 title = title,
@@ -167,7 +168,9 @@ private fun PrivateAppStartVerifyScreen(gateway: PrivateAccessGateway) {
     LaunchedEffect(Unit) {
         if (autoLaunched) return@LaunchedEffect
         autoLaunched = true
-        launchUnlock()
+        // SPEC-299: 首帧状态还是默认值，等真实隐私状态到达再决定指纹/密码，否则永远弹密码。
+        val current = runCatching { gateway.state.first() }.getOrDefault(access)
+        launchUnlock(current)
     }
 
     BackHandler { exitApp(context) }

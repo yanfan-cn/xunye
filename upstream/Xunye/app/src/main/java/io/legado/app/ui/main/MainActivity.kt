@@ -348,8 +348,15 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
             runCatching { io.legado.app.api.ShortCuts.buildShortCuts(applicationContext) }
                 .onFailure { android.util.Log.e("ShortCuts", "register", it) }
             // SPEC-257: warm Chromium after first frame so restore attach is cheaper.
-            runCatching {
-                io.legado.app.browser.engine.BrowserSessionHolder.warm(applicationContext)
+            // SPEC-295: never warm while a page restore is queued or this launch is a
+            // crash-recovery launch — two WebViews initializing together is the
+            // suspected native race on Snapdragon 8 Elite devices.
+            if (!io.legado.app.browser.engine.BrowserTabManager.restoreQueuedOnLaunch &&
+                !io.legado.app.browser.engine.BrowserLaunchGuard.shouldSuppressWarm()
+            ) {
+                runCatching {
+                    io.legado.app.browser.engine.BrowserSessionHolder.warm(applicationContext)
+                }
             }
         }
         MainShortcutBus.consumeIntentExtras(intent)
@@ -363,6 +370,8 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack,
                     toastOnUi(R.string.x_browser_b_restore_skipped)
                 io.legado.app.browser.engine.BrowserLaunchGuard.Notice.DISABLED ->
                     toastOnUi(R.string.x_browser_b_restore_disabled)
+                io.legado.app.browser.engine.BrowserLaunchGuard.Notice.CRASH_HOME ->
+                    toastOnUi(R.string.x_browser_b_crash_home)
                 null -> Unit
             }
         }

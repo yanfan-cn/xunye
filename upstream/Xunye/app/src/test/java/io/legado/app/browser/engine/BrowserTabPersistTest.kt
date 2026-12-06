@@ -38,4 +38,30 @@ class BrowserTabPersistTest {
         val old = BrowserTabPersist.load(context)
         assertFalse(old!!.first.first().locked)
     }
+
+    @Test
+    fun incognitoTabsAreNeverPersisted() {
+        val context = RuntimeEnvironment.getApplication()
+        BrowserTabPersist.clear(context)
+        val normal = BrowserTab(
+            id = "normal",
+            url = "https://example.com/a",
+            title = "A",
+            incognito = false,
+        )
+        val incognito = BrowserTab(
+            id = "secret",
+            url = "https://example.com/secret",
+            title = "S",
+            incognito = true,
+        )
+        // active 指向无痕标签时必须回退到常规标签，否则下次启动找不到 active。
+        BrowserTabPersist.save(context, listOf(normal, incognito), incognito.id)
+        val loaded = BrowserTabPersist.load(context)
+        assertNotNull(loaded)
+        val (tabs, active) = loaded!!
+        assertTrue(tabs.size == 1)
+        assertTrue(tabs.first().id == "normal")
+        assertTrue(active == "normal")
+    }
 }

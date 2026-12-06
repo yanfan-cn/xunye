@@ -124,40 +124,62 @@ private fun BrowserConfigBody(
                     )
                     SwitchSettingItem(
                         title = stringResource(R.string.x_settings_hide_browser_bar_on_scroll),
-                        description = if (isTablet) {
-                            stringResource(R.string.x_settings_hide_browser_bar_tablet_desc)
-                        } else {
-                            stringResource(R.string.x_settings_hide_browser_bar_phone_desc)
-                        },
+                        // SPEC-310: 删除小字说明，只保留标题与开关。
                         checked = autoHideTop,
                         onCheckedChange = {
                             autoHideTop = it
                             chromePrefs.autoHideTopBar = it
                         },
                     )
-                    // SPEC-122: restore open tabs on launch (default ON).
+                    // SPEC-122/296: restore open tabs on launch (default OFF now).
                     var restoreSession by remember {
                         mutableStateOf(chromePrefs.restoreSessionOnLaunch)
                     }
+                    var continuePrompt by remember {
+                        mutableStateOf(chromePrefs.continueBrowsingPrompt)
+                    }
                     SwitchSettingItem(
                         title = stringResource(R.string.x_settings_restore_last_page),
-                        description = stringResource(R.string.x_settings_restore_last_page_desc),
+                        // SPEC-310: 删除小字说明。
                         checked = restoreSession,
                         onCheckedChange = {
                             restoreSession = it
                             chromePrefs.restoreSessionOnLaunch = it
+                            // Mutually exclusive: enabling restore turns the prompt off.
+                            continuePrompt = chromePrefs.continueBrowsingPrompt
+                            // SPEC-302: 标签列表始终保留，不再因关闭该开关而清空。
                             if (!it) {
-                                io.legado.app.browser.engine.BrowserTabPersist.clear(context)
+                                io.legado.app.browser.engine.BrowserTabWebStateStore
+                                    .clear(context)
                             }
                         },
                     )
+                    // SPEC-309: 平板不显示「继续浏览」卡片，也不提供该设置项。
+                    if (!isTablet) {
+                        SwitchSettingItem(
+                            title = stringResource(R.string.x_settings_continue_last_page),
+                            // SPEC-310: 删除小字说明。
+                            checked = continuePrompt,
+                            onCheckedChange = {
+                                continuePrompt = it
+                                chromePrefs.continueBrowsingPrompt = it
+                                // Mutually exclusive: enabling the prompt turns restore off.
+                                restoreSession = chromePrefs.restoreSessionOnLaunch
+                                // SPEC-302: 不在此清空标签列表，只丢弃页面快照。
+                                if (it) {
+                                    io.legado.app.browser.engine.BrowserTabWebStateStore
+                                        .clear(context)
+                                }
+                            },
+                        )
+                    }
                     // SPEC-132: prompt to open sniffed streams in native player.
                     var videoPlayerPrompt by remember {
                         mutableStateOf(chromePrefs.videoPlayerPromptEnabled)
                     }
                     SwitchSettingItem(
                         title = stringResource(R.string.x_settings_video_player_prompt),
-                        description = stringResource(R.string.x_settings_video_player_prompt_desc),
+                        // SPEC-310: 删除小字说明。
                         checked = videoPlayerPrompt,
                         onCheckedChange = {
                             videoPlayerPrompt = it
@@ -182,6 +204,7 @@ private fun BrowserConfigBody(
                     }
                     SwitchSettingItem(
                         title = stringResource(R.string.x_settings_show_search_history),
+                        // SPEC-310: 说明改为「搜索栏显示最近5条记录」。
                         description = stringResource(R.string.x_settings_show_search_history_desc),
                         checked = showSearchHistory,
                         onCheckedChange = {

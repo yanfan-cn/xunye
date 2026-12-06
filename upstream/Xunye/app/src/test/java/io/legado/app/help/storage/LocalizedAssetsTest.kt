@@ -17,9 +17,47 @@ class LocalizedAssetsTest {
 
     @Test
     fun simplifiedChineseUsesBaseAssets() {
+        // SPEC-307: 简体中文文档在 assets 根目录，目录名为空串而不是 "assets"。
         assertEquals(
-            "assets",
+            "",
             LocalizedAssets.assetDirectory(Locale.SIMPLIFIED_CHINESE),
+        )
+    }
+
+    @Test
+    fun simplifiedChineseCandidateIsRootFile() {
+        // 回归点：曾拼成 "assets/privacyPolicy.md"（不存在的 assets/assets/…）→ 回落英文。
+        assertEquals(
+            listOf("privacyPolicy.md", "assets-en/privacyPolicy.md"),
+            LocalizedAssets.candidatePaths("privacyPolicy.md", directory = ""),
+        )
+    }
+
+    @Test
+    fun traditionalChineseCandidatesFallBackToSimplifiedThenEnglish() {
+        assertEquals(
+            listOf(
+                "assets-zh-rTW/privacyPolicy.md",
+                "privacyPolicy.md",
+                "assets-en/privacyPolicy.md",
+            ),
+            LocalizedAssets.candidatePaths("privacyPolicy.md", "assets-zh-rTW"),
+        )
+        assertEquals(
+            listOf(
+                "assets-zh-rHK/privacyPolicy.md",
+                "privacyPolicy.md",
+                "assets-en/privacyPolicy.md",
+            ),
+            LocalizedAssets.candidatePaths("privacyPolicy.md", "assets-zh-rHK"),
+        )
+    }
+
+    @Test
+    fun englishCandidatesFallBackToSimplified() {
+        assertEquals(
+            listOf("assets-en/privacyPolicy.md", "privacyPolicy.md"),
+            LocalizedAssets.candidatePaths("privacyPolicy.md", "assets-en"),
         )
     }
 

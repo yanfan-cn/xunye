@@ -1481,6 +1481,10 @@
     <string name="private_verify_on_open_book_summary">打开被标记为私密的书籍前要求验证。</string>
     <string name="private_verify_on_app_start">启动应用时验证</string>
     <string name="private_verify_on_app_start_summary">应用启动后立即要求验证，而不是等首次访问私密内容时再验证。</string>
+    <string name="private_verify_on_incognito_tabs">无痕浏览标签页</string>
+    <string name="private_verify_on_incognito_tabs_summary">在标签页切换到无痕浏览分段时要求验证。</string>
+    <string name="private_incognito_tabs_verify_title">无痕浏览标签页</string>
+    <string name="private_incognito_tabs_verify_subtitle">验证后查看无痕标签页。</string>
     <string name="private_unlock_scope_title">验证频率</string>
     <string name="private_unlock_scope_summary">验证通过后保持有效的时间。</string>
     <string name="private_unlock_scope_every_time">每次验证</string>

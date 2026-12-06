@@ -61,6 +61,8 @@ data class PrivateAccessState(
     val biometricEnabled: Boolean = false,
     val grantedBookUrls: Set<String> = emptySet(),
     val grantedGroupIds: Set<Long> = emptySet(),
+    /** SPEC-294：「每次验证」频率下，标签页无痕分段是否刚验证过 */
+    val incognitoTabsGranted: Boolean = false,
     /**
      * 私密功能总开关。关掉时 [isTargetGranted] 恒真——不验证、不脱敏、不守卫；
      * 密码与标记都留着，重新打开即刻恢复。判定集中在这里，所以各处不用各判一次。
@@ -85,6 +87,10 @@ data class PrivateAccessState(
                 isUnlocked ||
                 (bookUrl != null && bookUrl in grantedBookUrls) ||
                 (group != 0L && grantedGroupIds.any { (group and it) != 0L })
+
+    /** SPEC-294：无痕标签页分段的授权判定，与书籍/分组共用同一套总开关与进程解锁语义 */
+    fun isIncognitoTabsGranted(): Boolean =
+        !isEnabled || isUnlocked || incognitoTabsGranted
 }
 
 /**
@@ -118,4 +124,7 @@ sealed interface PrivateUnlockTarget {
 
     /** 查看某个私密分组内容 */
     data class Group(val groupId: Long) : PrivateUnlockTarget
+
+    /** SPEC-294：查看标签页的无痕分段 */
+    data object IncognitoTabs : PrivateUnlockTarget
 }

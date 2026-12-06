@@ -90,4 +90,5 @@
     <string name="x_browser_b_input_too_long_rejected">內容過長，無法開啟（最多 %1$d 個字元）</string>
     <string name="x_browser_b_restore_skipped">上次啟動異常，已跳過頁面還原，分頁均回到起始頁</string>
     <string name="x_browser_b_restore_disabled">啟動時反覆閃退，已關閉「啟動時還原上次頁面」，可在設定中重新開啟</string>
+    <string name="x_browser_b_crash_home">連續閃退 2 次，已返去瀏覽器主頁並關閉「啟動時還原上次頁面」。可喺設定中重新開啟</string>
 </resources>

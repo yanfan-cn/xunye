@@ -9,23 +9,16 @@ import org.chromium.android_webview.AwCookieManager
 object BrowserIncognitoRuntime {
     private const val TAG = "XunyeNtp"
 
-    fun browserContext(incognito: Boolean): AwBrowserContext {
-        if (!incognito) {
-            return AwBrowserContext.getDefault()
-                ?: error("AwBrowserContext.getDefault() is null")
-        }
-        return try {
-            AwBrowserContextStore.getNamedContext(
-                BrowserNtpPrefs.INCOGNITO_CONTEXT,
-                /* createIfNeeded= */ true,
-            )
-                ?: AwBrowserContext.getDefault()
-                ?: error("incognito AwBrowserContext unavailable")
-        } catch (t: Throwable) {
-            Log.w(TAG, "getNamedContext failed, fallback default: ${t.message}")
-            AwBrowserContext.getDefault()
-                ?: error("AwBrowserContext.getDefault() is null")
-        }
+    fun browserContext(@Suppress("UNUSED_PARAMETER") incognito: Boolean): AwBrowserContext {
+        // SPEC-294: this Aloha build traps (SIGTRAP in AwContentsJni.init) once a
+        // default-profile WebContents and a named-profile WebContents coexist in the
+        // same process. Entering incognito after any normal page, or warming the
+        // default profile after restoring an incognito tab, killed the app.
+        // Use the default profile for both modes until the kernel can host multiple
+        // profiles; the trade-off (shared cache/cookies/storage) is approved in
+        // SPEC-294. The leftover named context is still deleted on exit.
+        return AwBrowserContext.getDefault()
+            ?: error("AwBrowserContext.getDefault() is null")
     }
 
     fun activateCookieJar(incognito: Boolean) {

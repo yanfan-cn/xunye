@@ -469,6 +469,9 @@ private fun BrowserHomeTabBody(
                         BrowserTabManager.updateActiveMeta(pageUrl, title, sessionKey = tab.id)
                     },
                     tabletEmbedded = true,
+                    // SPEC-306: an open side panel (tabs/bookmarks/history/toolbox/downloads)
+                    // owns the system back gesture.
+                    backGestureBlocked = sidePanel != TabletSidePanel.None,
                     onBindActions = { sessionActions = it },
                     onScrollDirection = { dir ->
                         if (browserFullscreen) return@BrowserSessionScreen
@@ -691,7 +694,6 @@ private fun PhoneBrowserHome(
     val openTabs: () -> Unit = {
         if (useOverlayTabs) showTabsOverlay = true else onOpenTabs()
     }
-    BackHandler(enabled = showTabsOverlay) { showTabsOverlay = false }
 
     Box(Modifier.fillMaxSize()) {
         BrowserNtpSessionSwitch(
@@ -747,6 +749,8 @@ private fun PhoneBrowserHome(
                             )
                         },
                         tabletEmbedded = false,
+                        // SPEC-306: the landscape tabs overlay owns the system back gesture.
+                        backGestureBlocked = showTabsOverlay,
                     )
                 }
             },
@@ -765,5 +769,8 @@ private fun PhoneBrowserHome(
                 )
             }
         }
+        // SPEC-306: register after the session/overlay so this handler wins over the
+        // web session's back (registration order = BackHandler priority).
+        BackHandler(enabled = showTabsOverlay) { showTabsOverlay = false }
     }
 }

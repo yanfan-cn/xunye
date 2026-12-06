@@ -75,6 +75,9 @@ class PrivateConfigViewModel(
             is PrivateConfigIntent.SetVerifyOnAppStart ->
                 updateSettings { it.copy(verifyOnAppStart = intent.enabled) }
 
+            is PrivateConfigIntent.SetVerifyOnIncognitoTabs ->
+                updateSettings { it.copy(verifyOnIncognitoTabs = intent.enabled) }
+
             is PrivateConfigIntent.SetUnlockScope ->
                 updateSettings { it.copy(unlockScope = intent.scope) }
 
@@ -91,7 +94,8 @@ class PrivateConfigViewModel(
 
     private fun savePassword(password: String, currentPassword: String) {
         viewModelScope.launch {
-            if (_uiState.value.hasLocalPassword) {
+            val firstTime = !_uiState.value.hasLocalPassword
+            if (!firstTime) {
                 // 已有密码时，改密码 / 清密码都必须先过一次现有凭据。
                 // 走 gateway 的同一个校验入口，不另开旁路，免得两条校验逻辑漂移。
                 val verified = runCatching {
@@ -106,6 +110,12 @@ class PrivateConfigViewModel(
                 .onSuccess {
                     _uiState.update { it.copy(showPasswordDialog = false) }
                     privateAccessGateway.refreshBiometricStatus()
+                    // SPEC-299: 首次设置密码且设备支持强生物识别时，默认弹一次指纹把密码
+                    // 封装成信封；之后各验证门槛默认可走指纹，用户仍可在隐私设置里关掉。
+                    val state = _uiState.value
+                    if (firstTime && state.biometricSupported && !state.biometricEnabled) {
+                        _effects.tryEmit(PrivateConfigEffect.RequestBiometricEnvelope)
+                    }
                 }
                 .onFailure { showMessageRes(R.string.save_failed) }
         }

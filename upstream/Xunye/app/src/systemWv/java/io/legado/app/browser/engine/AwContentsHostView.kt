@@ -333,6 +333,29 @@ class AwContentsHostView @JvmOverloads constructor(
         runOnChromeUi { webView?.onPause() }
     }
 
+    /** SPEC-301: 系统 WebView 走同样的“重建一帧”动作；采样不支持时按未判定处理。 */
+    fun kickFrameLight() {
+        runOnChromeUi { webView?.onPause() }
+        post {
+            runOnChromeUi { webView?.onResume() }
+            postInvalidateOnAnimation()
+        }
+    }
+
+    fun kickFrameHeavy() {
+        runOnChromeUi { webView?.onPause() }
+        post {
+            runOnChromeUi { webView?.onResume() }
+            requestLayout()
+            invalidate()
+        }
+    }
+
+    /** SPEC-301: 系统 WebView 不做像素判定（无 PixelCopy 采样链路），一律返回 false。 */
+    fun sampleUniformAsync(onDone: (Boolean) -> Unit) {
+        onDone(false)
+    }
+
     /** SPEC-267: current document URL after restoreState / navigation. */
     fun currentUrl(): String? = webView?.url?.takeIf { it.isNotBlank() }
 

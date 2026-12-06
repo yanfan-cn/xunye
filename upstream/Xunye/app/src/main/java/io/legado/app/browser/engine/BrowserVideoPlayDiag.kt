@@ -10,7 +10,7 @@ import java.util.concurrent.Executors
  */
 object BrowserVideoPlayDiag {
     private const val TAG = "Diag225"
-    private const val PEEK_CHARS = 200
+    private const val PEEK_BYTES = 1024
     private const val CONNECT_MS = 8_000
     private const val READ_MS = 8_000
 
@@ -23,6 +23,7 @@ object BrowserVideoPlayDiag {
         playUa: String,
         headers: Map<String, String>,
         forceUserAgent: String?,
+        droppedHeaders: Set<String> = emptySet(),
     ) {
         val uaTag = when {
             !forceUserAgent.isNullOrBlank() -> "forced-desktop"
@@ -38,7 +39,9 @@ object BrowserVideoPlayDiag {
             "build isHls=${offer.isHls || offer.url.contains(".m3u8", true)} " +
                 "ua=$uaTag cookie=${cookie != null} referer=${referer != null} " +
                 "origin=${origin != null} page=${clip(offer.pageUrl, 96)} " +
-                "url=${clip(offer.url, 220)}",
+                "url=${clip(offer.url, 220)} " +
+                "hdr=${clip(headers.keys.joinToString(","), 120)} " +
+                "dropped=${clip(droppedHeaders.joinToString(","), 120)}",
         )
     }
 
@@ -65,25 +68,41 @@ object BrowserVideoPlayDiag {
                 }
                 val code = conn.responseCode
                 val type = conn.contentType.orEmpty()
+                val length = conn.contentLengthLong
                 val stream = (if (code in 200..299) conn.inputStream else conn.errorStream)
                     ?: run {
                         Log.w(TAG, "peek fail reason=${reason ?: "?"} code=$code type=$type body=<none>")
                         conn.disconnect()
                         return@execute
                     }
-                val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val prefix = readPrefix(stream, PEEK_BYTES)
+                stream.close()
                 conn.disconnect()
-                val prefix = body.trimStart().take(PEEK_CHARS).replace('\n', ' ').replace('\r', ' ')
                 Log.w(
                     TAG,
                     "peek fail reason=${reason ?: "?"} code=$code type=$type " +
-                        "len=${body.length} prefix=$prefix",
+                        "contentLength=$length read=${prefix.size} head=${hexHead(prefix)}",
                 )
             }.onFailure {
                 Log.w(TAG, "peek error reason=${reason ?: "?"} ${it.javaClass.simpleName}: ${it.message}")
             }
         }
     }
+
+    /** SPEC-297: read a small header-ish prefix, never the whole video. */
+    private fun readPrefix(stream: java.io.InputStream, max: Int): ByteArray {
+        val out = ByteArray(max)
+        var read = 0
+        while (read < max) {
+            val n = stream.read(out, read, max - read)
+            if (n <= 0) break
+            read += n
+        }
+        return if (read == max) out else out.copyOf(read)
+    }
+
+    private fun hexHead(bytes: ByteArray, max: Int = 16): String =
+        bytes.take(max).joinToString(" ") { "%02x".format(it) }
 
     private fun headerIgnoreCase(headers: Map<String, String>, name: String): String? =
         headers.entries.firstOrNull { it.key.equals(name, true) }?.value?.takeIf { it.isNotBlank() }
