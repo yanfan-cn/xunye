@@ -11,9 +11,9 @@
 - **包名**：`com.xunye.app`
 - **ABI**：仅 arm64-v8a
 - **系统要求**
-  - **Aloha 版**（捆绑 Chromium）：**Android 10+**（API 29）。
-  - **systemWv版**（`systemWv`，使用系统 WebView）：**Android 8+**。体积更小，无捆绑 Chromium，部分功能取决于系统Webview版本是否支持。
-  - **systemWv 版运行在 Android 8 上的限制：本机翻译引擎Bergamot需要 Android 9+**，设置中会隐藏该选项并改为在线翻译。
+  - **Aloha 版**（捆绑 Chromium 150）：**Android 10+**（API 29）。
+  - **systemWv版**（使用系统 WebView）：**Android 8+**。体积更小，无捆绑 Chromium，部分功能取决于系统Webview版本是否支持。
+  - **systemWv 版运行在 Android 8 上的限制：本地翻译引擎Bergamot需要 Android 9+**，设置中会隐藏该选项并改为在线翻译。
 - **版本**：Debug 见 `upstream/Xunye/app/version.properties`；Release 见 `version-release.properties`。最新正式版为 **1.2**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载APK。
 
 ## 实机截图
