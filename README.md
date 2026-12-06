@@ -4,19 +4,17 @@
   <img src="docs/readme-shots/xunye.png" alt="巡页Xunye 应用图标" width="160" />
 </p>
 
-巡页是本地优先的 Android **浏览器 + 阅读器**：在应用内打开网页，一键净读去噪后的小说正文、图文或漫画，嗅探到视频时用净视原生播放；并支持网页/净读翻译与可配置的 AI 助手。书签、历史、下载与阅读列表默认留在本机，可选 WebDAV 备份。
+巡页是本地优先的 Android **浏览器 + 阅读器**：在应用内打开网页，一键净读去噪后的小说正文、图文或漫画，嗅探到视频时用净视原生播放；并支持网页/净读翻译与可配置的 AI 助手。书签、历史、下载与阅读列表默认留在本机，可选 WebDAV/本地备份。
 
-- **展示名**：巡页Xunye（启动器图标名：**巡页**）
+- **展示名**：巡页Xunye
 - **仓库**：https://github.com/yanfan-cn/xunye
 - **包名**：`com.xunye.app`
 - **ABI**：仅 arm64-v8a
 - **系统要求**
-  - **默认 Aloha 包**（捆绑 Chromium）：**Android 10+**（API 29）。Aloha Core / 现行 Chromium 按上游以 Android 10 为最低支持。
-  - **无 Aloha 正式版**（`systemWv`，使用系统 WebView）：**Android 8+**（自 **1.0.8** 发布包起；此前版本为 Android 9+）。体积更小，无捆绑 Chromium，与 Aloha 版同版本号、同签名并存；能力与默认包不完全等同（见 SPEC-222/273）。
-  - **systemWv 在 Android 8 上的限制：翻译需要 Android 9+**。Android 8 不含可用的本机翻译引擎（Bergamot / Foxlet 要求 API 28），设置中会隐藏该选项并回退到在线翻译；其余功能按 systemWv 已知能力清单运行。
-- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；正式 Release 见 `version-release.properties`（自 **1.1** 起按 `主版本.次版本` 命名，每次发布 +0.1）。最新正式版为 **1.2**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载已签名 APK。
-
-底栏三个主入口：**浏览器**、**阅读列表**、**我的**。
+  - **Aloha 版**（捆绑 Chromium）：**Android 10+**（API 29）。
+  - **systemWv版**（`systemWv`，使用系统 WebView）：**Android 8+**。体积更小，无捆绑 Chromium，部分功能取决于系统Webview版本是否支持。
+  - **systemWv 版运行在 Android 8 上的限制：本机翻译引擎Bergamot需要 Android 9+**，设置中会隐藏该选项并改为在线翻译。
+- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；Release 见 `version-release.properties`。最新正式版为 **1.2**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载APK。
 
 ## 实机截图
 
@@ -61,10 +59,10 @@
 | 能力 | 技术来源 |
 | --- | --- |
 | 净读 | 基于 **Legado with MD3** 开发。网页抽取后进入其原生小说 / 漫画阅读器。 |
-| 净视 | 基于 **ExoPlayer**（Media3）开发的原生播放。 |
-| 浏览器内核（默认） | 源自 **Aloha Core**（捆绑 Chromium）；需 **Android 10+**。 |
-| 无 Aloha 正式版 | `systemWv` flavor 走系统 WebView（无 Aloha AAR），自 **1.0.8** 起 **Android 8+**（Android 8 上无本机翻译）；与默认版同版本号、同签名并存，**不**替代默认产品内核。 |
-| 翻译 | 默认本机 **Bergamot**（Foxlet）；可选 Google 或应用内已配置 AI。**需要 Android 9+**；Android 8 仅 systemWv 可用，且回退在线翻译。 |
+| 净视 | 基于 **ExoMedia**（Media3）开发的原生播放。 |
+| Aloha 版（推荐） | 源自 **Aloha Core**（捆绑 Chromium）；需 **Android 10+**。 |
+| systemWv版 | `systemWv` flavor 走系统 WebView。
+| 翻译 | 默认本机 **Bergamot**（Foxlet）；可选 Google 或应用内已配置 AI。 |
 | AI 助手 | 用户自备 API / 模型配置；对话与书架、目录、笔记等本地能力衔接。 |
 
 ## 主要功能
@@ -75,13 +73,7 @@
 - 书签、历史、下载；用户代理可在手机与电脑之间切换；支持 Force Dark、护眼、无痕、页内查找和字体缩放。
 - 净化包括内置广告规则拦截、阻止弹窗、可选阻止唤起其它应用，以及点选屏蔽。请求拦截和净读的正文抽取是两层能力。
 - 桌面快捷方式：收藏、新建标签、扫一扫、阅读列表。
-
-### 翻译
-
-- **网页就地翻译**：在当前页直接替换文案，无需套壳新开页；工具箱可一键译 / 还原（平板另有顶栏入口）。
-- **净读全文翻译**：进入净读后可翻译本章正文。
-- 默认本机 Bergamot，也可选用 Google 或已配置的应用 AI；自动翻译默认关闭。
-
+  
 ### 净读
 
 净读模式对当前网页做去噪阅读：用脚本做启发式抽取，滤掉壳层、广告和控件文案，再打开原生阅读器。
@@ -89,7 +81,6 @@
 - 三种模式：文本、图文混合、图片（漫画）。
 - 短按进入净读并自动判断模式；长按可选手动模式、极致净化等。
 - 可设为手动、自动识别，或按站点自动进入。无痕浏览不会自动进入净读。
-- 页面结构不适合抽取时，回到普通浏览。效果因站点而异。
 - 双击图片可全屏查看：支持双指缩放；可打开「全部照片」浏览本页缩略图。
 
 ### 净视
@@ -100,31 +91,31 @@
 - 净读正文里的视频缩略图可以一键进入净视。
 - 加密、需要鉴权，或只锁在网页播放器里的流，不一定能被嗅探到。效果因站点而异。
 
-### AI 助手
+### 网页净化
+- 广告拦截、弹窗拦截、阻止网页随意跳转或唤起其他应用；
+- 首创多选屏蔽广告，一次选择适用于相同域名下其他网页
 
-配置模型后，可从浏览器主页或「我的」进入对话。
+### 专为平板大屏适配 
+- 媲美桌面端浏览器的操作体验。
+- 朗读播放器左封面、右正文，边听边看。
+- 设置页左右双栏：左侧选分类，右侧直接调，少走回头路。
+- 平板横屏净读默认双页排版，接近纸质书；每个标签独立记住自己的阅读进度，可选净读模式下保留浏览器顶栏，方便切换网页。
+- 折叠屏展开自动切换平板布局、合上回到手机布局，网页会话不丢失。
 
-- **阅读与检索**：查书架、看目录、读已缓存原文（含相邻章节）、章节内关键词搜索；查进度与阅读统计。
-- **理解与梳理**：章节总结、人物档案与关系、世界观 / 设定、大纲层级、笔记与书签搜索。
-- **辅助创作**：按已有设定维护人物 / 事件 / 关系 / 世界观 / 大纲；续写、改写、润色建议。
-- **其他**：联网搜索实时信息、一般知识问答；记住偏好供后续对话使用。
-
-### 净读与净视
-
-| | 净读 | 净视 |
-| --- | --- | --- |
-| 目标 | 去噪阅读文章或漫画 | 用原生播放器观看网页视频 |
-| 手段 | 从页面抽取内容，进入原生阅读器 | 嗅探媒体流，进入原生播放器 |
-| 技术来源 | Legado with MD3 | ExoPlayer（Media3） |
-| 主入口 | 净读按钮 | 净视胶囊 / 悬浮球 |
+### 翻译与 AI 助手
+- 网页内一键翻译/还原 
+- 净读全文翻译，外文长篇也能顺畅读 
+- 默认本机翻译引擎，也可切换在线引擎或自己配置的 AI 
+- AI 助手可查阅读列表、看目录、读已缓存章节，总结章节、梳理人物关系与世界观，搜索笔记与书签 • 也能续写、改写、润色；支持联网搜索与一般问答。
+注：模型与密钥由用户自行配置
 
 ### 阅读列表与本地数据
 
-阅读列表、阅读界面设置、备份与恢复都在本机完成。可以选用 WebDAV，也可以选用局域网 Web 服务。数据默认留在设备上；隐私取向见应用内隐私政策。
+阅读列表、阅读界面设置、备份与恢复都在本机完成。可以备份至本地/WebDAV，也可以选用局域网 Web 服务。
 
 ## 本机构建与安装（Windows）
 
-目前以自行构建安装为主。工程与 Gradle 家目录须同盘，避免 KSP `different roots`：
+工程与 Gradle 家目录须同盘，避免 KSP `different roots`：
 
 ```powershell
 $env:GRADLE_USER_HOME = "D:\cursor\.gradle-home"
@@ -134,19 +125,10 @@ cd D:\cursor\Xunye\upstream\Xunye
 
 - 默认产品（Aloha / Chromium）：`assembleAlohaDebug` 或 `assembleAlohaRelease`（需 **Android 10+**）。**默认只构建这一版。**
 - 无 Aloha 正式版（系统 WebView）：按需构建 `assembleSystemWvDebug` / `assembleSystemWvRelease`（**Android 8+**；Android 8 上禁用 Bergamot，翻译会回退在线）；仅在明确需要时构建，但每次改动都要保证 `compileSystemWvDebugKotlin` 通过。
-
-版本与 APK 命名约定见 SPEC-108 / SPEC-244 / SPEC-311（正式包 `巡页` + `主版本.次版本`，Debug 为 `MAJOR.MINOR.PATCH-beta`）。正式包亦可从 [GitHub Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a）。
-
+- 
 ## 下载
 
 从 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a，两包同版本号、同签名）：
-
-| 安装包 | 内核 | 系统要求 |
-| --- | --- | --- |
-| `xunye-<版本>.apk` | Aloha Core（捆绑 Chromium） | Android 10+ |
-| `xunye-<版本>-systemwv.apk` | 系统 WebView（无 Aloha） | Android 8+（翻译需 Android 9+） |
-
-当前正式版 **1.2**：
 
 - [`xunye-1.2.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2.apk)（Aloha，约 143 MB）
 - [`xunye-1.2-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2-systemwv.apk)（systemWv，约 36 MB）
