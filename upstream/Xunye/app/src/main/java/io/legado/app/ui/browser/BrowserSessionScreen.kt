@@ -153,6 +153,7 @@ import io.legado.app.ui.browser.video.BrowserVideoPlaybackService
 import io.legado.app.ui.browser.video.BrowserVideoPlayerActivity
 import io.legado.app.ui.browser.video.BrowserVideoPlayerBridge
 import io.legado.app.ui.browser.video.BrowserWebMediaBridge
+import io.legado.app.ui.browser.video.VideoDurationProbe
 import io.legado.app.ui.main.MainIntent
 import io.legado.app.ui.main.MainRouteBrowserPickBlock
 import io.legado.app.ui.main.MainRouteRequestBus
@@ -212,6 +213,13 @@ import androidx.compose.runtime.LaunchedEffect
 private val TopBarHeight = BrowserUiTokens.TopBarHeight
 private val AddressFieldHeight = BrowserUiTokens.InputHeightSmall
 private val CardCorner = BrowserUiTokens.CardCorner
+
+/** SPEC-321: 读取页面内所有 video 元素时长（ms），HLS/blob 也可用。 */
+private const val VIDEO_DURATION_JS =
+    "(function(){try{var out=[];var v=document.querySelectorAll('video');" +
+        "for(var i=0;i<v.length;i++){var el=v[i];var d=el.duration;" +
+        "out.push({s:(el.currentSrc||el.src||''),d:(isFinite(d)&&d>0)?Math.round(d*1000):0});}" +
+        "return JSON.stringify(out);}catch(e){return '[]';}})()"
 
 data class BrowserSessionActions(
     val goBack: () -> Unit,
@@ -540,6 +548,37 @@ fun BrowserSessionScreen(
     // SPEC-283: the picker must not list videos sniffed from another tab/article.
     val pagePlaylistOffers = playlistOffers.filter {
         BrowserVideoOfferBus.belongsToPage(it, currentPageForVideo)
+    }
+    // SPEC-321: 时长首选页面里 video.duration（HLS/blob 也能拿到），写入缓存供胶囊与播放器使用。
+    val playlistDurationKey = pagePlaylistOffers.joinToString("|") { it.url }
+    LaunchedEffect(playlistDurationKey) {
+        if (pagePlaylistOffers.isEmpty()) return@LaunchedEffect
+        val host = BrowserSessionHolder.activeHostFor(sessionKey) ?: return@LaunchedEffect
+        val raw = runCatching { host.evalJs(VIDEO_DURATION_JS) }.getOrNull() ?: return@LaunchedEffect
+        val json = runCatching {
+            (org.json.JSONTokener(raw).nextValue() as? String) ?: raw
+        }.getOrNull() ?: return@LaunchedEffect
+        if (json.isBlank() || json == "null") return@LaunchedEffect
+        val arr = runCatching { org.json.JSONArray(json) }.getOrNull() ?: return@LaunchedEffect
+        val entries = ArrayList<Pair<String, Long>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val src = o.optString("s").orEmpty()
+            val ms = o.optLong("d", 0L)
+            if (ms > 0L) entries += src to ms
+        }
+        if (entries.isEmpty()) return@LaunchedEffect
+        pagePlaylistOffers.forEachIndexed { index, offer ->
+            val name = offer.url.substringAfterLast('/')
+            val matched = entries.firstOrNull { (src, _) ->
+                src.isNotBlank() && (
+                    offer.url == src ||
+                        offer.url.endsWith(src.substringAfterLast('/')) ||
+                        src.contains(name)
+                    )
+            } ?: entries.getOrNull(index)?.takeIf { entries.size == pagePlaylistOffers.size }
+            matched?.let { (_, ms) -> VideoDurationProbe.put(offer.url, ms) }
+        }
     }
     var videoPromptEnabled by remember {
         mutableStateOf(chromePrefs.videoPlayerPromptEnabled)
@@ -3748,6 +3787,16 @@ private fun VideoPlayerPromptCapsule(
     val pipSymbol = remember { MaterialSymbol("picture_in_picture_alt", autoMirror = false) }
     // SPEC-145 R6: 多视频列表菜单。
     var playlistMenuOpen by remember { mutableStateOf(false) }
+    // SPEC-319: 列表打开时探测并显示每条视频时长。
+    val playlistDurations = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
+    LaunchedEffect(playlist, playlistMenuOpen) {
+        if (!playlistMenuOpen) return@LaunchedEffect
+        playlist.take(12).forEach { entry ->
+            if (playlistDurations.containsKey(entry.url)) return@forEach
+            val ms = io.legado.app.ui.browser.video.VideoDurationProbe.probe(entry.url, entry.headers)
+            if (ms != null && ms > 0L) playlistDurations[entry.url] = ms
+        }
+    }
     val playlistSymbol = remember { MaterialSymbol("playlist_play", autoMirror = false) }
     // SPEC-147 R7: 播放图标换 Motion Play，颜色保持主题 primary。
     val motionPlaySymbol = remember { MaterialSymbol("motion_play", autoMirror = false) }
@@ -3841,14 +3890,29 @@ private fun VideoPlayerPromptCapsule(
                     playlist.forEach { item ->
                         DropdownMenuItem(
                             text = {
-                                Text(
-                                    text = item.title.ifBlank {
-                                        Uri.parse(item.url).host ?: item.url
-                                    },
-                                    color = scheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                // SPEC-319: 胶囊列表直接显示时长。
+                                androidx.compose.foundation.layout.Column {
+                                    Text(
+                                        text = item.title.ifBlank {
+                                            Uri.parse(item.url).host ?: item.url
+                                        },
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    io.legado.app.ui.browser.video.VideoDurationProbe
+                                        .format(
+                                            playlistDurations[item.url]
+                                                ?: VideoDurationProbe.cached(item.url),
+                                        )
+                                        ?.let { label ->
+                                            Text(
+                                                text = label,
+                                                color = scheme.onSurfaceVariant,
+                                                fontSize = 11.sp,
+                                            )
+                                        }
+                                }
                             },
                             onClick = {
                                 playlistMenuOpen = false

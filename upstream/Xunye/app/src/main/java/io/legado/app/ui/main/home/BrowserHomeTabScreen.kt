@@ -14,6 +14,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import android.content.res.Configuration
+import android.content.Context
+import android.content.ContextWrapper
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -686,6 +689,23 @@ private fun PhoneBrowserHome(
 ) {
     // SPEC-170: landscape tabs = tablet-like overlay; portrait keeps route navigation.
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // SPEC-316: 「主页横屏显示」默认关闭——关闭时手机主页锁定竖屏，打开时才随系统旋转。
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivityOrNull() }
+    val homeLandscape = io.legado.app.ui.theme.LocalAppUiConfiguration.current.appShell.homeLandscape
+    LaunchedEffect(showNtp, homeLandscape, activity) {
+        val host = activity ?: return@LaunchedEffect
+        host.requestedOrientation = if (showNtp && !homeLandscape) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     val useOverlayTabs = TabletBrowserLayout.phoneUsesTabletLikePanels(landscape)
     var showTabsOverlay by remember { mutableStateOf(false) }
     LaunchedEffect(useOverlayTabs) {
@@ -773,4 +793,11 @@ private fun PhoneBrowserHome(
         // web session's back (registration order = BackHandler priority).
         BackHandler(enabled = showTabsOverlay) { showTabsOverlay = false }
     }
+}
+
+/** SPEC-316: resolve the host Activity from a possibly wrapped Compose context. */
+private tailrec fun Context.findActivityOrNull(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivityOrNull()
+    else -> null
 }

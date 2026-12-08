@@ -26,7 +26,8 @@ class QrCodeFragment : BarcodeCameraScanFragment() {
     }
 
     override fun onScanResultCallback(result: AnalyzeResult<Result>) {
-        cameraScan.setAnalyzeImage(false)
+        // SPEC-317: 相机释放/分析器回调在低层库里有竞态，避免直接崩溃。
+        runCatching { cameraScan.setAnalyzeImage(false) }
         (activity as? QrCodeActivity)?.onScanResultCallback(result.result)
     }
 

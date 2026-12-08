@@ -169,7 +169,8 @@ private fun BrowserTabsBody(
     val normalCount = tabs.count { !it.incognito }
     val incognitoCount = tabs.count { it.incognito }
     val visibleTabs = remember(tabs, showIncognito) {
-        tabs.filter { it.incognito == showIncognito }
+        // SPEC-318: 标签页排序改为「新 → 旧」。管理器按创建顺序追加，故整体反转。
+        tabs.filter { it.incognito == showIncognito }.asReversed()
     }
     // SPEC-080: tablet tabs grid is 4 columns.
     val configuration = LocalConfiguration.current
@@ -521,24 +522,16 @@ private fun TabCard(
 ) {
     val scheme = LegadoTheme.colorScheme
     val preview = remember(tab.id, thumbRev) { BrowserTabThumbnailStore.get(tab.id) }
-    // SPEC-081: tablet thumb matches screen aspect; SPEC-182: phone landscape too.
-    // Phone portrait stays 0.75.
+    // SPEC-318: 缩略图固定宽高比——手机竖 3:4、手机横 18:9；平板竖 2:3、平板横 3:2。
     val configuration = LocalConfiguration.current
     val isTablet = BrowserFormFactor.isTablet(configuration)
     val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val thumbAspect = if (TabletBrowserLayout.thumbMatchesScreenAspect(isTablet, landscape)) {
-        val w = configuration.screenWidthDp.coerceAtLeast(1)
-        val h = configuration.screenHeightDp.coerceAtLeast(1)
-        w.toFloat() / h.toFloat()
-    } else {
-        0.75f
+    val effectiveAspect = when {
+        isTablet && landscape -> 3f / 2f
+        isTablet -> 2f / 3f
+        landscape -> 18f / 9f
+        else -> 3f / 4f
     }
-    // SPEC-303: 有缩略图时按位图自身比例显示。固定 0.75 框会把 0.552 的截图
-    // 上下裁掉约 26%，看起来就是被压扁；按图比例铺满即不裁也不变形。
-    val previewAspect = preview?.let { bmp ->
-        if (bmp.height <= 0) null else bmp.width.toFloat() / bmp.height.toFloat()
-    }?.takeIf { it in 0.3f..3f }
-    val effectiveAspect = previewAspect ?: thumbAspect
     Column(
         modifier = Modifier
             .fillMaxWidth()

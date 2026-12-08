@@ -87,6 +87,9 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 import splitties.init.appCtx
 import kotlinx.coroutines.delay
 
+/** SPEC-315: 网格开头固定 4 格（书签/历史/下载/设置），拖拽下标需减去它。 */
+private const val ToolboxFixedLeadingCells = 4
+
 /**
  * SPEC-070: Edge-style browser toolbox — pinned accent row + outline grid + reorder.
  * SPEC-097: no "工具箱" title; each cell rounded fill / liquid glass.
@@ -512,11 +515,17 @@ fun BrowserToolboxBody(
         if (editing) {
             val gridState = rememberLazyGridState()
             val reorderable = rememberReorderableLazyGridState(gridState) { from, to ->
-                onOrderChange(
-                    order.toMutableList().apply {
-                        add(to.index, removeAt(from.index))
-                    },
-                )
+                // SPEC-315: 网格前 4 格是固定的书签/历史/下载/设置，不参与拖拽；
+                // 拖拽回调给的是网格下标，必须换算成 order 下标，否则越界崩溃。
+                val fromIdx = from.index - ToolboxFixedLeadingCells
+                val toIdx = to.index - ToolboxFixedLeadingCells
+                if (fromIdx in order.indices && toIdx in order.indices) {
+                    onOrderChange(
+                        order.toMutableList().apply {
+                            add(toIdx, removeAt(fromIdx))
+                        },
+                    )
+                }
             }
             LazyVerticalGrid(
                 state = gridState,

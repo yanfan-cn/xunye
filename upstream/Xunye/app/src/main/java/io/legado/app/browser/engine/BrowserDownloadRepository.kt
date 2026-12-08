@@ -317,12 +317,23 @@ class BrowserDownloadRepository private constructor(
             throw IllegalStateException("HTTP $code")
         }
         val totalFromHeader = conn.contentLengthLong.takeIf { it >= 0 }
-        val total = when {
+        var total = when {
             code == HttpURLConnection.HTTP_PARTIAL && totalFromHeader != null ->
                 downloaded + totalFromHeader
             totalFromHeader != null && code == HttpURLConnection.HTTP_OK -> totalFromHeader
             item.totalBytes > 0 -> item.totalBytes
             else -> -1L
+        }
+        // SPEC-313: chunked/无 Content-Length 的响应再做一次 HEAD，拿到真实大小，
+        // 否则进度条只能显示不确定动画。
+        if (total <= 0L) {
+            total = probeContentLength(
+                url = item.url,
+                userAgent = effUserAgent,
+                cookie = effCookie,
+                referer = effReferer,
+                extraHeaders = effExtraHeaders,
+            )
         }
         if (code == HttpURLConnection.HTTP_OK && downloaded > 0L) {
             // Server ignored Range — restart.
@@ -696,6 +707,27 @@ class BrowserDownloadRepository private constructor(
         if (!cookie.isNullOrBlank()) conn.setRequestProperty("Cookie", cookie)
         if (!referer.isNullOrBlank()) conn.setRequestProperty("Referer", referer)
     }
+
+    /** SPEC-313: HEAD 探测总长度；失败或没有 Content-Length 时返回 -1。 */
+    private fun probeContentLength(
+        url: String,
+        userAgent: String?,
+        cookie: String?,
+        referer: String?,
+        extraHeaders: Map<String, String>,
+    ): Long = runCatching {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            requestMethod = "HEAD"
+            applyRequestHeaders(this, userAgent, cookie, referer, extraHeaders)
+        }
+        conn.connect()
+        val length = conn.contentLengthLong
+        conn.disconnect()
+        length
+    }.getOrNull()?.takeIf { it > 0L } ?: -1L
 
     /** SPEC-152: 解析持久化的完整请求头 JSON；非法/为空返回空映射。 */
     private fun parseExtraHeaders(json: String?): Map<String, String> {

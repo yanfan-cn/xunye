@@ -17,6 +17,8 @@ data class AppShellSettings(
     val useFloatingBottomBar: Boolean = true,
     val useFloatingBottomBarLiquidGlass: Boolean = true,
     val tabletInterface: String = "auto",
+    /** SPEC-316: 手机浏览器主页是否允许横屏显示（默认关闭）。 */
+    val homeLandscape: Boolean = false,
     val labelVisibilityMode: String = "auto",
     val defaultHomePage: String = "home",
     val mainNavigationOrder: String = "home,bookshelf,explore,rss,my",

@@ -147,6 +147,21 @@ fun BrowserVideoPlayerScreen(
         }
     }
     var currentOffer by remember { mutableStateOf(offer) }
+    // SPEC-319: 播放列表时长（探测得到后缓存）+ 用户是否手动选过片。
+    val probedDurations = remember { androidx.compose.runtime.mutableStateMapOf<String, Long>() }
+    var userPickedVideo by remember(offer.pageUrl) { mutableStateOf(false) }
+    LaunchedEffect(playlist) {
+        playlist.take(12).forEach { entry ->
+            if (probedDurations.containsKey(entry.url)) return@forEach
+            // SPEC-321: 页面 JS 已写入的时长直接用。
+            VideoDurationProbe.cached(entry.url)?.let {
+                probedDurations[entry.url] = it
+                return@forEach
+            }
+            val ms = VideoDurationProbe.probe(entry.url, entry.headers) ?: return@forEach
+            if (ms > 0L) probedDurations[entry.url] = ms
+        }
+    }
     // SPEC-145 R2/R3: 更多菜单 + 分辨率档位。
     var moreMenu by remember { mutableStateOf(false) }
     var qualityMenu by remember { mutableStateOf(false) }
@@ -192,6 +207,25 @@ fun BrowserVideoPlayerScreen(
     var activeDownloadId by remember { mutableStateOf<String?>(null) }
     val downloads by BrowserDownloadRepository.get(context).items.collectAsState()
     val activeDownload = downloads.firstOrNull { it.id == activeDownloadId }
+
+    // SPEC-319: 同页多个视频时默认播放最长的；用户手动选片后不再自动切换。
+    LaunchedEffect(durationMs, probedDurations.size) {
+        if (userPickedVideo || playlist.size < 2 || durationMs <= 0L) return@LaunchedEffect
+        val best = playlist.maxByOrNull { probedDurations[it.url] ?: 0L } ?: return@LaunchedEffect
+        val bestMs = probedDurations[best.url] ?: return@LaunchedEffect
+        if (best.url != currentOffer.url && bestMs > durationMs + 2_000L && positionMs < 8_000L) {
+            playing = false
+            positionMs = 0L
+            durationMs = 0L
+            pendingSeekMs = Long.MIN_VALUE
+            pendingResumeMs = 0L
+            pendingAutoStart = true
+            errorText = null
+            qualities = emptyList()
+            selectedQualityHeight = null
+            currentOffer = best
+        }
+    }
 
     fun applySpeed(speed: Float, vv: VideoView?) {
         val s = speed.coerceIn(0.5f, 3.0f)
@@ -881,24 +915,41 @@ fun BrowserVideoPlayerScreen(
                                 modifier = Modifier.size(24.dp),
                             )
                         }
+                        val menuColors = androidx.compose.material3.MaterialTheme.colorScheme
                         DropdownMenu(
                             expanded = playlistMenu,
                             onDismissRequest = { playlistMenu = false },
                             modifier = Modifier.width(300.dp),
+                            // SPEC-319: 明确容器/文字颜色，浅色模式下不再出现白字白底。
+                            containerColor = menuColors.surfaceContainerHigh,
                             // SPEC-147 R4: M3 Expressive 圆角。
                             shape = RoundedCornerShape(24.dp),
                         ) {
                             playlist.forEach { item ->
                                 DropdownMenuItem(
                                     text = {
-                                        Text(
-                                            text = item.title.ifBlank {
-                                                Uri.parse(item.url).host.orEmpty()
-                                            },
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
+                                        // SPEC-319: 播放列表显示每条视频时长。
+                                        val knownMs = probedDurations[item.url]
+                                            ?: VideoDurationProbe.cached(item.url)
+                                            ?: if (item.url == currentOffer.url) durationMs else null
+                                        androidx.compose.foundation.layout.Column {
+                                            Text(
+                                                text = item.title.ifBlank {
+                                                    Uri.parse(item.url).host.orEmpty()
+                                                },
+                                                color = menuColors.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                            if (knownMs != null && knownMs > 0L) {
+                                                Text(
+                                                    text = formatTime(knownMs),
+                                                    fontSize = 11.sp,
+                                                    color = menuColors.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
                                     },
                                     trailingIcon = {
                                         if (item.url == currentOffer.url) {
@@ -910,6 +961,7 @@ fun BrowserVideoPlayerScreen(
                                     },
                                     onClick = {
                                         playlistMenu = false
+                                        userPickedVideo = true
                                         if (item.url != currentOffer.url) {
                                             playing = false
                                             positionMs = 0L

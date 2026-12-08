@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import io.legado.app.R
+import io.legado.app.browser.engine.BrowserFormFactor
 import io.legado.app.domain.model.settings.ThemeSettings
 import io.legado.app.domain.model.settings.isEyeProtectionConfigured
 import io.legado.app.ui.theme.LegadoTheme
@@ -335,24 +337,16 @@ fun ThemeConfigScreen(
                             )
                         }
                     )
-                    ClickableSettingItem(
-                        title = stringResource(R.string.top_bottom_bar_settings),
-                        description = stringResource(R.string.top_bottom_bar_settings_summary),
-                        onClick = {
-                            onIntent(ThemeConfigIntent.ShowSheet(ThemeConfigSheet.TopBottomBar))
-                        },
-                    )
-                    DropdownListSettingItem(
-                        title = stringResource(R.string.tabletInterface),
-                        selectedValue = appShell.tabletInterface,
-                        displayEntries = stringArrayResource(R.array.tabletInterface),
-                        entryValues = stringArrayResource(R.array.tabletInterface_value),
-                        onValueChange = {
-                            onIntent(
-                                ThemeConfigIntent.SetTabletInterface(it)
-                            )
-                        }
-                    )
+                    // SPEC-316: 删除旧版「平板界面」「顶栏与底栏」入口；平板布局按屏幕尺寸自动判定。
+                    if (!BrowserFormFactor.isTablet(LocalConfiguration.current)) {
+                        SwitchSettingItem(
+                            title = stringResource(R.string.home_landscape_display),
+                            checked = appShell.homeLandscape,
+                            onCheckedChange = {
+                                onIntent(ThemeConfigIntent.SetHomeLandscape(it))
+                            }
+                        )
+                    }
                 }
 
                 SplicedColumnGroup(title = stringResource(R.string.book_info_page)) {

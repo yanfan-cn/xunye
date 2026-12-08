@@ -3480,4 +3480,5 @@
     <string name="chrome_surface_style_filled">Filled</string>
     <string name="chrome_surface_style_liquid">Liquid glass</string>
     <string name="theme_eink_display">E-Ink display</string>
+    <string name="home_landscape_display">Landscape home</string>
 </resources>

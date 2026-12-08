@@ -48,8 +48,21 @@ class QrCodeActivity : BaseActivity<ActivityQrcodeCaptureBinding>(), ScanResultC
     }
 
     override fun onScanResultCallback(result: Result?) {
+        if (isFinishing || isDestroyed) return
+        val text = result?.text
+        // SPEC-317: 桌面快捷方式直接启动本页（NEW_TASK）时没有调用方接收结果；
+        // 此时把识别结果交给主界面打开，避免“识别成功却直接退出、像闪退”。
+        if (callingActivity == null && !text.isNullOrBlank()) {
+            runCatching {
+                val intent = io.legado.app.ui.main.MainIntent.createHomeIntent(this)
+                    .putExtra(io.legado.app.ui.main.MainIntent.EXTRA_OPEN_BROWSER_URL, text)
+                startActivity(intent)
+            }
+            finish()
+            return
+        }
         val intent = Intent()
-        intent.putExtra("result", result?.text)
+        intent.putExtra("result", text)
         setResult(RESULT_OK, intent)
         finish()
     }

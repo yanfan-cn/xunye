@@ -372,15 +372,21 @@ fun BrowserNtpScreen(
 
     // SPEC-296: only the first non-incognito home visit of this process gets the offer.
     // Restore-on-launch and the prompt are mutually exclusive, so never show both.
+    val continueBannerLandscape =
+        LocalConfiguration.current.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(
         incognito,
         tabletLayout,
+        continueBannerLandscape,
         chromePrefs.continueBrowsingPrompt,
         chromePrefs.restoreSessionOnLaunch,
     ) {
         if (incognito ||
             // SPEC-309: 平板不显示「继续浏览」卡片（平板默认直接恢复上次网页）。
             tabletLayout ||
+            // SPEC-321: 手机横屏也不显示（卡片在右上角会压住顶栏/内容）。
+            continueBannerLandscape ||
             !chromePrefs.continueBrowsingPrompt ||
             chromePrefs.restoreSessionOnLaunch
         ) {
@@ -826,8 +832,9 @@ fun BrowserNtpScreen(
             }
 
         BrowserContinueBrowsingBanner(
-            // SPEC-309: 卡片只在手机出现；平板不显示。
-            visible = showContinueBanner && continueOffer != null && !tabletLayout,
+            // SPEC-309: 卡片只在手机竖屏出现；平板与手机横屏不显示。
+            visible = showContinueBanner && continueOffer != null && !tabletLayout &&
+                !continueBannerLandscape,
             text = stringResource(R.string.x_browser_a_continue_last_page),
             onContinue = {
                 val page = continueOffer

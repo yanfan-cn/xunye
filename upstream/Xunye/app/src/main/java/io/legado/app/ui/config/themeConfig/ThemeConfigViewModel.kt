@@ -119,6 +119,9 @@ class ThemeConfigViewModel(
             is ThemeConfigIntent.SetTabletInterface -> updateAppShell {
                 it.copy(tabletInterface = intent.value)
             }
+            is ThemeConfigIntent.SetHomeLandscape -> updateAppShell {
+                it.copy(homeLandscape = intent.enabled)
+            }
             is ThemeConfigIntent.SetLabelVisibilityMode -> updateAppShell {
                 it.copy(labelVisibilityMode = intent.value)
             }

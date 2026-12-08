@@ -521,7 +521,9 @@ private fun DownloadRow(
                     color = scheme.onSurface,
                     fontSize = 15.sp,
                 )
-                val showInlineSize = item.status == BrowserDownloadStatus.PAUSED ||
+                // SPEC-313: 下载中实时显示大小（原来只在暂停/排队时显示）。
+                val showInlineSize = item.status == BrowserDownloadStatus.RUNNING ||
+                    item.status == BrowserDownloadStatus.PAUSED ||
                     item.status == BrowserDownloadStatus.QUEUED
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -592,7 +594,13 @@ private fun DownloadRow(
                         progress = { p / 100f },
                         modifier = Modifier.weight(1f),
                     )
+                    Text(
+                        "$p%",
+                        color = scheme.onSurfaceVariant,
+                        fontSize = 11.sp,
+                    )
                 } else {
+                    // SPEC-313: 服务器未给总长度时不再只给“流水线”进度：右侧显示已下载量。
                     LinearProgressIndicator(modifier = Modifier.weight(1f))
                 }
             }

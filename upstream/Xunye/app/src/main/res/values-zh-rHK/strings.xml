@@ -3027,4 +3027,5 @@
     <string name="ai_restore_last_chat">啟動時恢復上次對話</string>
     <string name="ai_restore_last_chat_summary">關閉時，開啟 AI 助手預設新建對話</string>
     <string name="ai_add_model">新增模型</string>
+    <string name="home_landscape_display">首頁橫向顯示</string>
 </resources>

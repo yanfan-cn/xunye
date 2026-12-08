@@ -62,6 +62,8 @@ sealed interface ThemeConfigIntent {
     data class SetUseFloatingBottomBar(val enabled: Boolean) : ThemeConfigIntent
     data class SetUseFloatingBottomBarLiquidGlass(val enabled: Boolean) : ThemeConfigIntent
     data class SetTabletInterface(val value: String) : ThemeConfigIntent
+    /** SPEC-316: 手机浏览器主页横屏显示（默认关闭）。 */
+    data class SetHomeLandscape(val enabled: Boolean) : ThemeConfigIntent
     data class SetLabelVisibilityMode(val value: String) : ThemeConfigIntent
     data class SetMiuixMonet(val enabled: Boolean) : ThemeConfigIntent
     data class SetEInkDisplay(val enabled: Boolean) : ThemeConfigIntent

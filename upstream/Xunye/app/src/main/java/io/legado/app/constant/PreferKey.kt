@@ -355,6 +355,8 @@ object PreferKey {
 
 
     const val tabletInterface = "tabletInterface"
+    /** SPEC-316: 手机浏览器主页横屏显示。 */
+    const val homeLandscape = "homeLandscape"
     const val pureBlack = "pure_black"
     const val labelVisibilityMode = "labelVisibilityMode"
     const val menuAlpha = "menuAlpha"

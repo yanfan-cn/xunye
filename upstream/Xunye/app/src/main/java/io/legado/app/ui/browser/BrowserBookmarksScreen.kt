@@ -999,21 +999,13 @@ private fun BookmarksModeSegmentedControl(
                 .zIndex(1f),
         ) {
             BookmarksModeSegment(
-                // SPEC-276: 只有选中项显示数量，未选中只显示名称，避免英文长文案溢出。
-                label = if (showFavorites) {
-                    stringResource(R.string.x_browser_c_segment_favorites_count, favoritesCount)
-                } else {
-                    stringResource(R.string.x_browser_c_segment_favorites)
-                },
+                // SPEC-314: 切换控件不再显示收藏/书签数量。
+                label = stringResource(R.string.x_browser_c_segment_favorites),
                 selected = showFavorites,
                 onClick = { onShowFavoritesChange(true) },
             )
             BookmarksModeSegment(
-                label = if (!showFavorites) {
-                    stringResource(R.string.x_browser_c_segment_bookmarks_count, bookmarksCount)
-                } else {
-                    stringResource(R.string.x_browser_c_segment_bookmarks)
-                },
+                label = stringResource(R.string.x_browser_c_segment_bookmarks),
                 selected = !showFavorites,
                 onClick = { onShowFavoritesChange(false) },
             )

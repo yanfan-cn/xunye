@@ -14,7 +14,7 @@
   - **Aloha 版**（捆绑 Chromium 150）：**Android 10+**（API 29）。
   - **systemWv版**（使用系统 WebView）：**Android 8+**。体积更小，无捆绑 Chromium，部分功能取决于系统Webview版本是否支持。
   - **systemWv 版运行在 Android 8 上的限制：本地翻译引擎Bergamot需要 Android 9+**，设置中会隐藏该选项并改为在线翻译。
-- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；Release 见 `version-release.properties`。最新正式版为 **1.2**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载APK。
+- **版本**：Debug 见 `upstream/Xunye/app/version.properties`；Release 见 `version-release.properties`。最新正式版为 **1.4**，可在 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载APK。
 
 ## 实机截图
 
@@ -138,8 +138,8 @@ cd D:\cursor\Xunye\upstream\Xunye
 
 从 [Releases](https://github.com/yanfan-cn/xunye/releases) 下载（仅 arm64-v8a，两包同版本号、同签名）：
 
-- [`xunye-1.2.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2.apk)（Aloha，约 143 MB）
-- [`xunye-1.2-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.2/xunye-1.2-systemwv.apk)（systemWv，约 36 MB）
+- [`xunye-1.4.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.4/xunye-1.4.apk)（Aloha，约 143 MB）
+- [`xunye-1.4-systemwv.apk`](https://github.com/yanfan-cn/xunye/releases/download/v1.4/xunye-1.4-systemwv.apk)（systemWv，约 36 MB）
 
 ## 开源许可
 

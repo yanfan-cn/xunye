@@ -25,7 +25,8 @@ object BrowseStoreBackup {
     private const val VERSION = 1
 
     const val MAX_HISTORY = 100
-    const val MAX_BOOKMARKS = 1000
+    /** SPEC-314: 收藏不设条数上限（导入其它浏览器书签不再截断）。 */
+    const val MAX_BOOKMARKS = Int.MAX_VALUE
 
     data class Snapshot(
         val history: List<BrowseStore.Entry> = emptyList(),

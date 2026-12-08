@@ -283,6 +283,7 @@ internal fun Preferences.toAppShellSettings(): AppShellSettings = AppShellSettin
     useFloatingBottomBarLiquidGlass =
         compatDsBoolean(PreferKey.useFloatingBottomBarLiquidGlass) ?: true,
     tabletInterface = compatDsString(PreferKey.tabletInterface) ?: "auto",
+    homeLandscape = compatDsBoolean(PreferKey.homeLandscape) ?: false,
     labelVisibilityMode = compatDsString(PreferKey.labelVisibilityMode) ?: "auto",
     // SPEC-018: cold start lands on browser home (NTP), not bookshelf.
     defaultHomePage = compatDsString(PreferKey.defaultHomePage) ?: "home",
@@ -316,6 +317,7 @@ internal fun AppShellSettings.toPrefMap(): Map<String, Any?> = mapOf(
     PreferKey.useFloatingBottomBar to useFloatingBottomBar,
     PreferKey.useFloatingBottomBarLiquidGlass to useFloatingBottomBarLiquidGlass,
     PreferKey.tabletInterface to tabletInterface,
+    PreferKey.homeLandscape to homeLandscape,
     PreferKey.labelVisibilityMode to labelVisibilityMode,
     PreferKey.defaultHomePage to defaultHomePage,
     PreferKey.mainNavigationOrder to mainNavigationOrder,

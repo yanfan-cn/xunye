@@ -215,13 +215,6 @@ fun EditThemeSheet(
                 onCheckedChange = { data = data.copy(swipeAnimation = it) }
             )
             CompactDropdownSettingItem(
-                title = stringResource(R.string.tabletInterface),
-                selectedValue = data.tabletInterface,
-                displayEntries = stringArrayResource(R.array.tabletInterface),
-                entryValues = stringArrayResource(R.array.tabletInterface_value),
-                onValueChange = { data = data.copy(tabletInterface = it) }
-            )
-            CompactDropdownSettingItem(
                 title = stringResource(R.string.theme_manage_label_visibility),
                 selectedValue = data.labelVisibilityMode,
                 displayEntries = stringArrayResource(R.array.label_vis_mode),

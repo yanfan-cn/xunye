@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -442,12 +443,9 @@ fun MainScreen(
     }
     val labelVisibilityMode = mainUiState.labelVisibilityMode
     val isUnlabeled = labelVisibilityMode == "unlabeled"
-    // SPEC-312: 手机横屏的浏览器主页自带右侧竖导航（SPEC-133/170）。此时按「无主导轨」
-    // 处理：不画左侧 WideNavigationRail，同时让主页的右侧导航/浮动导航重新生效。
-    val phoneLandscapeHome = onBrowserHome &&
-        !isTabletFormFactor &&
-        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val effectiveUseRail = useRail && !phoneLandscapeHome
+    // SPEC-316: 平板界面选项已删除，主导轨只在平板屏幕出现；手机横屏主页不再叠加大面板，
+    // 只保留主页自带的右侧竖导航（SPEC-133/170）。
+    val effectiveUseRail = useRail && isTabletFormFactor
     val useFloatingBottomBar =
         shouldUseHomePlaybackCapsule(
             onMainRoute = true, showBottomView = mainUiState.showBottomView,
@@ -1227,7 +1225,9 @@ private fun FloatingBarLabel(text: String) {
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = Modifier
-            .fillMaxWidth()
+            // SPEC-320: 不能 fillMaxWidth——横屏侧栏是 wrap-content 的竖胶囊，
+            // 标签撑满会让整个胶囊变成横贯屏幕的大面板（SPEC-312 误判为导轨）。
+            .wrapContentWidth(Alignment.CenterHorizontally)
             .padding(horizontal = 2.dp),
         onTextLayout = { result ->
             if (result.didOverflowWidth && fontSize.value > 9f) {
