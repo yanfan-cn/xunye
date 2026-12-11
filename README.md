@@ -4,6 +4,10 @@
   <img src="docs/readme-shots/xunye.png" alt="巡页Xunye 应用图标" width="160" />
 </p>
 
+<p align="center">
+  <b>简体中文</b> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.en.md">English</a>
+</p>
+
 巡页是Android **浏览器 + 阅读器**：在应用内打开网页，一键净读去噪后的小说正文、图文或漫画，嗅探到视频时用净视原生播放；并支持网页/净读翻译与可配置的 AI 助手。书签、历史、下载与阅读列表默认留在本机，可选 WebDAV/本地备份。
 
 - **仓库**：https://github.com/yanfan-cn/xunye
